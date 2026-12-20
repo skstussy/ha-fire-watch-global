@@ -3,6 +3,10 @@
 [![Validate](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml/badge.svg)](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/skstussy/ha-fire-watch-global)](https://github.com/skstussy/ha-fire-watch-global/releases/latest)
 
+<p align="center">
+  <strong>☕ Tip Me</strong> · <a href="https://ko-fi.com/skstussy43571">Ko-fi</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU">PayPal</a>
+</p>
+
 Watch satellite heat near any saved place in Home Assistant. Compare the latest observations with surface wind and modelled particles, then play back up to seven days of local history.
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
@@ -49,4 +53,8 @@ Use Python 3.14. Install `requirements-test.txt`, then run `ruff check .`, `ruff
 
 [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/active_fire/) • [Open-Meteo](https://open-meteo.com/) • [CAMS](https://atmosphere.copernicus.eu/) • [Natural Earth](https://www.naturalearthdata.com/) • [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 
-[MIT license](LICENSE) for project code. Third-party services and data retain their own terms. Support development on [Ko-fi](https://ko-fi.com/skstussy43571) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU).
+[MIT license](LICENSE) for project code. Third-party services and data retain their own terms.
+
+<p align="center">
+  <strong>☕ Tip Me</strong> · <a href="https://ko-fi.com/skstussy43571">Ko-fi</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU">PayPal</a>
+</p>
