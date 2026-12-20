@@ -154,6 +154,8 @@ def inpe(raw, now):
         t = int(datetime.fromisoformat(row["data_hora_gmt"]).replace(tzinfo=UTC).timestamp())
         if t // DAY == now // DAY - 1:
             result.append([t, number(row["lat"], -90, 90), number(row["lon"], -180, 180)])
+    if not result:
+        raise ValueError("No verified previous-day GOES-19 samples")
     return result
 
 

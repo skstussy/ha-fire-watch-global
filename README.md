@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.7.1
+
+Zone counts include every in-radius report before display limits. Boundary interruptions preserve the previous zone baseline. Independent incident and device cooldowns start on service acceptance. Deferred evidence is rechecked. Includes federal Canadian fallback, stricter INPE dates, incomplete coverage indicators, stale particle and timing corrections and access to all saved heat labels.
+
 ## New in v0.7.0
 
 Monitor separate property zones, review agency and satellite timelines, and compare particle trends against earlier wind windows. Includes adaptive incident focus, archived wind animation, 34 visual triggers, opt-in Canadian and South Australian reports, historical INPE context, optional OpenAQ readings and retained provider diagnostics. Phone tests used simulated targets only. European, Tasmanian, Victorian and Northern Territory warnings remain manual links.

@@ -526,3 +526,20 @@ def test_analyst_review(browser):
     p.locator('[data-do="sim-intelligence"]').click()
     assert "No notification sent" in p.locator(".preview").inner_text()
     p.close()
+
+
+def test_partial_and_saved_labels(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.labels={'1,2':'Review'};c.d.agency_sources=['Unavailable'];c.d.zone_counts=[0,0,0];c.draw()}"""
+    )
+    p.locator('[data-do="view-map"]').click()
+    assert "Partial coverage" in p.locator(".zoneDeck").inner_text()
+    assert "0 reports" not in p.locator(".zoneDeck").inner_text()
+    p.locator('[data-do="view-timeline"]').click()
+    p.get_by_text("Other saved labels", exact=False).click(timeout=4000)
+    p.locator('[data-cell="1,2"]').select_option("", timeout=4000)
+    assert not p.locator('[data-cell="1,2"]').count()
+    p.close()

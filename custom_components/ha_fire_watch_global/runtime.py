@@ -7,7 +7,7 @@ from time import time, time_ns
 from zoneinfo import ZoneInfo
 
 from .alerts import deliver, previews, record
-from .command import advisory, transitions, zones
+from .command import candidates, still_current, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
 from .insight import inspect_place, reference
@@ -15,7 +15,7 @@ from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .international import local_inpe, station_report
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
-from .regional import associate, hms_url, regional, routes
+from .regional import REGIONS, associate, hms_url, regional, routes
 from .watchdesk import comparisons, events
 
 _LOGGER = logging.getLogger(__name__)
@@ -232,10 +232,18 @@ class Watch:
                 )
             except ValueError, KeyError, TypeError, IndexError, AttributeError:
                 self.data["health"]["OpenAQ"]["error"] = "No eligible recent PM2.5 reading"
-        if "CA" in agencies and "BC" in endpoints:
+        self.data["agency_sources"] = [k for k in endpoints if k.split()[0] in REGIONS]
+        if "CA" in agencies and "BC" in agencies:
+            codes = {r["id"].split("-", 1)[-1].strip().upper() for r in agencies["BC"]["rows"]}
             agencies["CA"] = {
                 **agencies["CA"],
-                "rows": [r for r in agencies["CA"]["rows"] if not r["name"].startswith("BC · ")],
+                "rows": [
+                    r
+                    for r in agencies["CA"]["rows"]
+                    if not (
+                        r["name"].startswith("BC · ") and r["name"][5:].strip().upper() in codes
+                    )
+                ],
             }
         previous = {r["id"]: r for r in self.data["reports"]}
         # Project published boundaries away from the Home Assistant event loop.
@@ -476,14 +484,18 @@ class Watch:
                     more = f" (+{len(items) - 3} more)" if len(items) > 3 else ""
                     lines.append(label + " · " + "; ".join(v[:70] for v in items[:3]) + more)
             parts["official"] = " ".join(filter(None, lines))
-        state["advisories"] = self.state.get("advisories", {})
+        state["advisories"] = {
+            target: {k: t for k, t in times.items() if 0 <= now - t < DAY}
+            for target, times in self.state.get("advisories", {}).items()
+            if target in self.opt.get("phones", []) and isinstance(times, dict)
+        }
         if (
             self.opt.get("intelligent")
             and self.opt.get("phones")
             and now >= self.data["paused"]
             and (local - start) % 24 >= (end - start) % 24
         ):
-            parts["intelligence"] = advisory(self.opt, events7, self.state, state, now)
+            parts["intelligence"] = candidates(self.data, events7, self.opt)
         if now < self.data["paused"]:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
@@ -531,6 +543,13 @@ class Watch:
                 record(self, now, "Deferred", "Expired or suppressed")
                 continue
             for key, value in pieces.items():
+                if key == "intelligence":
+                    for ident, line in value.items():
+                        if still_current(ident, self.data, state, now):
+                            parts.setdefault(key, {}).setdefault(ident, "Delayed · " + line)
+                        else:
+                            record(self, now, "Deferred", "Evidence changed")
+                    continue
                 if value and (key != "official" or not ref or prior):
                     parts[key] = (
                         (parts.get(key) or "")
@@ -539,7 +558,9 @@ class Watch:
                     )
                     if key == "official" and not report:
                         report = prior
-        message = " ".join(filter(None, parts.values()))
+        message = " ".join(
+            " ".join(v.values()) if isinstance(v, dict) else v for v in parts.values() if v
+        )
         if message and self.opt.get("phones"):
             signature = (
                 ("heat", new_ids, tuple(signals))
@@ -547,6 +568,8 @@ class Watch:
                 else (self.identity[0], self.identity[1], tuple(signals), message)
             )
             await deliver(self, message, signature, now, parts=parts, report=report)
+            if parts.get("intelligence"):
+                await self.save()
 
     async def save(self):
         """Commit alert state and the matching watchlist atomically."""

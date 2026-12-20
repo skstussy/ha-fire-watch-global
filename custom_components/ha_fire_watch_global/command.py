@@ -102,6 +102,8 @@ def trends(d, now):
             "n": len(recent),
             "delta": round(sum(recent) / len(recent) - sum(prior) / len(prior), 2)
             if min(len(recent), len(prior)) >= 2
+            and 0 <= now - rows[-1][0] <= 1800
+            and any(r["key"] == k and r.get("value") is not None for r in d.get("room", []))
             else None,
         }
     return out
@@ -127,7 +129,10 @@ def transitions(d, opt, now, last, state, muted):
                 groups.setdefault(p.get("group") or p["id"], p["id"])
     d["candidates"] = list(groups.values())[:12]
 
+    d["current_flags"] = {}
+
     def flip(name, value):
+        d["current_flags"][name] = value
         if value and old and not old.get(name):
             signals.append(name)
         new[name] = value if value is not None else old.get(name)
@@ -141,16 +146,15 @@ def transitions(d, opt, now, last, state, muted):
     flip("outside_high", elevated)
     matches = muted["outlook"][0]["aligned"]
     flip("evidence_overlap", elevated and matches if elevated is not None else None)
-    prior = old.get("outside_at", 0)
-    if outside is not None and outside >= d["threshold"]:
-        new["outside_at"] = (
-            prior
-            if old.get("high")
-            else next((r.get("t", now) for r in d["room"] if r["key"] == "outdoor"), now)
-        )
-        new["high"] = True
-    else:
-        new.update(outside_at=prior, high=False if outside is not None else old.get("high"))
+    stamp = next(
+        (r.get("t", now) for r in d["room"] if r["key"] == "outdoor" and outside is not None), 0
+    )
+    continuous = bool(stamp and 0 <= stamp - old.get("outside_sample", 0) <= 1800)
+    prior = old.get("outside_at", 0) if continuous else 0
+    high = outside is not None and outside >= d["threshold"]
+    if high and not (continuous and old.get("high")):
+        prior = stamp
+    new.update(outside_sample=stamp, outside_at=prior, high=high)
     rapid = d["trend"].get("rapid")
     flip(
         "inside_after",
@@ -167,8 +171,18 @@ def transitions(d, opt, now, last, state, muted):
             signals.append("source_recovered")
     new["zones"] = dict(old.get("zones", {}))
     new["zone_feeds"] = sorted(set(old.get("zone_feeds", [])) | set(d.get("baselines", [])))
+    d["live_zones"] = set()
+    d["crossings"] = set()
     d["zone_counts"] = [0] * 3
-    for r in d["reports"]:
+    rows = d.get("zone_rows", d["reports"])
+    d["entries"] = []
+    d["boundary_gap"] = False
+    previous_edges = old.get("mapped", {})
+    mapped = new["mapped"] = {}
+    for r in rows:
+        uid = r["id"]
+        if uid in previous_edges:
+            mapped[uid] = previous_edges[uid]
         if (
             r["missing"]
             or not available(d["health"].get(r["agency"]), now)
@@ -180,27 +194,43 @@ def transitions(d, opt, now, last, state, muted):
         if r["out"]:
             if prev is not None and uid in d["watch"]:
                 signals.append("watch_resolved")
+            mapped.pop(uid, None)
             new["zones"].pop(uid, None)
             continue
         dist = r["km"]
         if r.get("edge") is not None and available(
             d["health"].get(r.get("boundary") or r["agency"]), now
         ):
+            mapped[uid] = True
             dist = min(dist, r["edge"])
+        elif uid in previous_edges and prev is not None and dist > d["zones"][prev]["limit"]:
+            # A point-only fallback is not evidence of an outward boundary change.
+            d["boundary_gap"] = True
+            continue
         band = next((i for i, z in enumerate(d["zones"]) if dist <= z["limit"]), None)
         if band is None:
             continue
+        d["live_zones"].add(uid)
         d["zone_counts"][band] += 1
         new["zones"][uid] = band
         if r["agency"] in old.get("zone_feeds", []) and (prev is None or band < prev):
             signals.append("zone_entry")
             if d["zones"][band]["notify"]:
                 signals.append("zone_notify")
-    new["zones"] = {
-        k: v
-        for k, v in new["zones"].items()
-        if k in d["watch"] or k in d.get("ledger", {}) or any(k == r["id"] for r in d["reports"])
+                d["entries"].append(
+                    {
+                        "uid": uid,
+                        "zone": band,
+                        "name": r["name"],
+                        "distance": dist,
+                        "agency": r["agency"],
+                    }
+                )
+    retained = set(d["watch"]) | set(d.get("ledger", {})) | {r["id"] for r in rows}
+    new["mapped"] = {
+        k: True for k in set(previous_edges) | set(mapped) if k in retained and k in new["zones"]
     }
+    new["zones"] = {k: v for k, v in new["zones"].items() if k in retained}
     threshold = opt.get("edge_threshold", opt.get("inner", 5))
     new["edges"] = {
         k: v
@@ -212,26 +242,43 @@ def transitions(d, opt, now, last, state, muted):
             continue
         close = r["edge"] <= threshold
         if close and new["edges"].get(r["id"]) is False:
+            d["crossings"].add(r["id"])
             signals.append("edge_crossing")
         new["edges"][r["id"]] = close
     return list(dict.fromkeys(signals))
 
 
-def advisory(opt, signals, last, state, now):
-    sent = state["advisories"] = dict(last.get("advisories", {}))
-    lines = []
+def candidates(d, signals, opt):
+    result = {}
     for kind in signals:
-        if kind not in ADVISORIES:
-            continue
-        if kind == "zone_entry" and "zone_notify" not in signals:
-            continue
-        if kind == "source_recovered" and not opt.get("recovery_alert"):
-            continue
-        if now - sent.get(kind, 0) < 60 * opt.get("cooldown", 60):
-            continue
-        sent[kind] = now
-        lines.append(ADVISORIES[kind])
-    return " ".join(lines)
+        if kind == "zone_entry":
+            for item in d["entries"]:
+                zone = item["zone"]
+                key = f"zone:{zone}:{item['uid']}"
+                text = f"{item['uid']} · {item['name']} · {d['zones'][zone]['name']} zone · {item['distance']:.1f} km. Check agency update."
+                result[key] = text
+        elif kind == "edge_crossing":
+            for r in d["edges"]:
+                if r["id"] in d["crossings"]:
+                    result["edge:" + r["id"]] = r["id"] + " · " + ADVISORIES[kind]
+        elif kind in ADVISORIES and (kind != "source_recovered" or opt.get("recovery_alert")):
+            result[kind] = ADVISORIES[kind]
+    return result
+
+
+def still_current(key, d, state, now):
+    intel = state["intelligence"]
+    if key.startswith("zone:"):
+        _, index, uid = key.split(":", 2)
+        return intel["zones"].get(uid) == int(index) and uid in d["live_zones"]
+    if key.startswith("edge:"):
+        uid = key[5:]
+        return intel["edges"].get(uid) and any(
+            r["id"] == uid and available(d["health"].get(r["feed"]), now) for r in d["edges"]
+        )
+    if key == "source_recovered":
+        return not intel["offline"]
+    return d["current_flags"].get(key) is True
 
 
 def set_label(d, key, label):

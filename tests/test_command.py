@@ -189,11 +189,14 @@ async def test_exclusions_and_failed_call():
 
 
 def test_cooldown():
-    state = {}
-    assert not cmd.advisory({}, ["zone_entry"], {}, state, T)
-    assert cmd.advisory({}, ["zone_entry", "zone_notify"], {}, state, T)
-    assert not cmd.advisory({}, ["zone_entry", "zone_notify"], state, {}, T + 20)
-    assert cmd.advisory({}, ["zone_entry", "zone_notify"], state, {}, T + 3600)
+    from custom_components.ha_fire_watch_global.alerts import advisory
+
+    sent = {"device": {"zone:0:one": T}}
+    notices = {"zone:0:one": "first"}
+    assert not advisory({}, notices, sent, "device", T + 20)
+    assert advisory({}, notices, sent, "device", T + 3600)
+    assert advisory({}, notices, sent, "other", T + 20)
+    assert advisory({}, {"zone:1:one": "second"}, sent, "device", T + 20)
 
 
 def test_screen_performance():

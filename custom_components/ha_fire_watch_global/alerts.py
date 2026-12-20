@@ -82,6 +82,17 @@ def previews(opt):
     return rows
 
 
+def advisory(opt, notices, sent, target, now):
+    if target in opt.get("exclude_intelligence", []):
+        return {}
+    history = sent.get(target, {})
+    return {
+        key: text
+        for key, text in notices.items()
+        if now - history.get(key, 0) >= 60 * opt.get("cooldown", 60)
+    }
+
+
 async def deliver(rt, message, signature, now, alarm=False, parts=None, report=None):
     opts = rt.opt
 
@@ -90,11 +101,16 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             return None
         if alarm and target in opts.get("exclude_alarm", []):
             return None
+        routed = dict(parts or {})
+        accepted = {}
+        if isinstance(routed.get("intelligence"), dict):
+            accepted = advisory(opts, routed["intelligence"], rt.state["advisories"], target, now)
+            routed["intelligence"] = " ".join(accepted.values())
         body = (
             message
             if not parts
             else " ".join(
-                v for k, v in parts.items() if v and target not in opts.get("exclude_" + k, [])
+                v for k, v in routed.items() if v and target not in opts.get("exclude_" + k, [])
             )
         )
         if not body:
@@ -121,6 +137,8 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
         try:
             async with asyncio.timeout(15):
                 await rt.hass.services.async_call("notify", target, packet, blocking=True)
+            if accepted:
+                rt.state["advisories"].setdefault(target, {}).update(dict.fromkeys(accepted, now))
             record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
         except Exception:  # noqa: BLE001
             sent.pop(key, None)

@@ -1,4 +1,8 @@
-# Fire Watch Global 0.7.0 manual
+# Fire Watch Global 0.7.1 manual
+
+## Reliability in 0.7.1
+
+Zone counts include every in-radius report before display limits. Boundary interruptions preserve the previous zone baseline. Independent incident and device cooldowns start on service acceptance. Deferred evidence is rechecked. Includes federal Canadian fallback, stricter INPE dates, incomplete coverage indicators, stale particle and timing corrections and access to all saved heat labels.
 
 ## Updates in 0.7.0
 

@@ -403,7 +403,14 @@ def regional(data, previous, payload, now):
         if uid not in seen and now - old["seen"] <= 7 * DAY:
             reports[uid] = {**old, "missing": True, "edge": None, "rings": []}
     data["baselines"] = sorted(set(data.get("baselines", [])) | active)
-    ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
+    ordered = sorted(
+        reports.values(),
+        key=lambda r: (
+            r["missing"],
+            r["out"],
+            min(r["km"], r["edge"]) if r.get("edge") is not None else r["km"],
+        ),
+    )
     data["reports_limited"] = (
         clipped or len(ordered) > 100 or any(x.get("partial") for x in payload.values())
     )
@@ -430,6 +437,7 @@ def regional(data, previous, payload, now):
         entry = {"id": uid, "edge": edge, "feed": feed}
         data["edges"].append(entry)
         data["unlinked"].append({**entry, "published": poly.get("date"), "rings": rings})
+    data["zone_rows"] = ordered
     watched = data.get("watch", {})
     data["reports"] = sorted(ordered, key=lambda r: r["id"] not in watched)[:100]
     return signals
