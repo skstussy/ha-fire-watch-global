@@ -105,7 +105,9 @@ def capture(d, opt, now):
     }
     for r in d["outlook"]:
         if r["pm"] is not None and r["t"] >= now + 3600:
-            predictions.setdefault(r["t"], {"saved": now, "t": r["t"], "pm": r["pm"]})
+            predictions.setdefault(
+                r["t"], {"saved": now, "t": r["t"], "pm": r["pm"], "wind": r.get("wind")}
+            )
     d["predictions"] = list(predictions.values())
     checks = []
     for t, v in archive["outdoor"]:

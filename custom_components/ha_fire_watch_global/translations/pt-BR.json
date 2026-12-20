@@ -118,7 +118,11 @@
           "cooldown_outer": "Intervalo da zona externa",
           "closer_only": "Apenas entradas em zona mais próxima nestes celulares",
           "closer": "Destacar a entrada em zonas mais próximas",
-          "mode": "Perfil de alertas"
+          "mode": "Perfil de alertas",
+          "stage_sat": "Alertas de evidência · várias fontes de satélite",
+          "stage_air": "Alertas de evidência · aumento externo e interno",
+          "rise_delta": "Limite de aumento externo",
+          "hold_minutes": "Duração da prioridade contínua"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -271,7 +275,11 @@
           "cooldown_outer": "Intervalo da zona externa",
           "closer_only": "Apenas entradas em zona mais próxima nestes celulares",
           "closer": "Destacar a entrada em zonas mais próximas",
-          "mode": "Perfil de alertas"
+          "mode": "Perfil de alertas",
+          "stage_sat": "Alertas de evidência · várias fontes de satélite",
+          "stage_air": "Alertas de evidência · aumento externo e interno",
+          "rise_delta": "Limite de aumento externo",
+          "hold_minutes": "Duração da prioridade contínua"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -751,6 +759,96 @@
     "provider_degraded": {
       "name": "Fonte indisponível em três verificações seguidas",
       "description": "Fonte indisponível em três verificações seguidas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "room_pair": {
+      "name": "Aumento de partículas por divisão após o exterior",
+      "description": "Aumento de partículas por divisão após o exterior.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "room_return": {
+      "name": "Retorno ao nível habitual por monitor",
+      "description": "Retorno ao nível habitual por monitor.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "outdoor_jump": {
+      "name": "Aumento rápido de PM2.5 externo",
+      "description": "Aumento rápido de PM2.5 externo.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "multiple_rooms": {
+      "name": "Vários cômodos acima do limite",
+      "description": "Vários cômodos acima do limite.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "monitor_lost": {
+      "name": "Monitor de partículas sem dados válidos",
+      "description": "Monitor de partículas sem dados válidos.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "alarm_stale": {
+      "name": "Detector físico sem relatório recente",
+      "description": "Detector físico sem relatório recente.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "watch_support": {
+      "name": "Várias fontes térmicas em relatório acompanhado",
+      "description": "Várias fontes térmicas em relatório acompanhado.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "boundary_closer": {
+      "name": "Perímetro publicado pelo menos 100 m mais próximo",
+      "description": "Perímetro publicado pelo menos 100 m mais próximo.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "suppression_expired": {
+      "name": "Filtro térmico temporário expirou",
+      "description": "Filtro térmico temporário expirou.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "priority_held": {
+      "name": "Prioridade persistente",
+      "description": "Prioridade persistente.",
       "fields": {
         "device_id": {
           "name": "Local monitorado"

@@ -84,15 +84,19 @@ export function plot(card, points, weather, tone) {
  if(card.corridor&&card.view==='map'&&weather?.wind_speed_10m>=(card.d.wind_min??5)){
   let count=0;
   for(const p of points){
-   if(card.now-p.t>21600||p.km>100||count>=12)continue;
+   if((card.cursor||card.now)-p.t>21600||p.km>100||count>=12)continue;
    count++;
    const [x,y]=pos(p.lat,p.lon),axis=(weather.wind_direction_10m+90)*rad;
    const len=Math.min(240,Math.max(55,ppm*20));
    const fade=c.createRadialGradient(x,y,0,x,y,len);
    fade.addColorStop(0,'#f8c78c80');fade.addColorStop(1,'#fac27400');
    c.beginPath();c.moveTo(x,y);c.arc(x,y,len,axis-(card.d.angle??30)*rad,axis+(card.d.angle??30)*rad);c.closePath();
-   c.fillStyle=fade;c.fill();
+   c.save();c.globalAlpha*=card.opacity11/100;c.fillStyle=fade;c.fill();c.restore();
   }
+ }
+ if(!card.cursor)for(const m of Object.values(card.d.masks||{})){
+  if(m.until<=card.now)continue;
+  const [x,y]=pos(m.lat,m.lon);c.save();c.strokeStyle=card.paint[5];c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(x,y,m.km*ppm,0,Math.PI*2);c.stroke();c.restore()
  }
  if(card.pair){
   const base=c.getImageData(0,0,layer.width,layer.height);
@@ -185,7 +189,7 @@ export function plot(card, points, weather, tone) {
   box.querySelector('.windwave')?.remove();
   if(!card.settings.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    box.querySelector('.drift7')?.remove();
-   if(card.cursor&&card.settings.particles7!==false){
+   if(card.settings.particles7!==false){
     const trail=document.createElement('div');trail.className='drift7';trail.setAttribute('aria-hidden','true');
     const theta=(weather.wind_direction_10m+90)*rad,dx=90*Math.cos(theta),dy=90*Math.sin(theta);
     trail.style.cssText=`--x7:${dx}px;--y7:${dy}px;--angle7:${weather.wind_direction_10m+90}deg;--rate7:${Math.max(.9,5/(1+weather.wind_speed_10m/8))}s`;
@@ -271,7 +275,7 @@ export function plot(card, points, weather, tone) {
    card.line.push([a,b]);card.message='Select the end point.';
    if(card.line.length===2){
     const [u,v]=card.line[0],h=Math.sin((a-u)*rad/2)**2+Math.cos(u*rad)*Math.cos(a*rad)*Math.sin((b-v)*rad/2)**2;
-    card.message='Straight-line distance · '+card.distance(2*R*Math.asin(Math.sqrt(Math.min(1,h))))
+    card.message='Straight-line distance · '+card.distance(card.radius11=2*R*Math.asin(Math.sqrt(Math.min(1,h))))
    }
    card.draw();return
   }

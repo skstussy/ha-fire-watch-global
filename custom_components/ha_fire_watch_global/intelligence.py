@@ -86,6 +86,8 @@ def outlook(data, now):
                 "t": t,
                 "aligned": True if match else False if w and complete else None,
                 "pm": air.get(t, {}).get("pm2_5"),
+                "wind": w and w["wind_direction_10m"],
+                "speed": w and w["wind_speed_10m"],
             }
         )
     return rows

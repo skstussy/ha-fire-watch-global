@@ -118,7 +118,11 @@
           "cooldown_outer": "Intervalo zona exterior",
           "closer_only": "Solo entradas a una zona más cercana para estos móviles",
           "closer": "Destacar el paso a zonas más cercanas",
-          "mode": "Perfil de avisos"
+          "mode": "Perfil de avisos",
+          "stage_sat": "Alertas de evidencia · varias fuentes satelitales",
+          "stage_air": "Alertas de evidencia · aumento exterior e interior",
+          "rise_delta": "Umbral de aumento exterior",
+          "hold_minutes": "Duración de prioridad continua"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -271,7 +275,11 @@
           "cooldown_outer": "Intervalo zona exterior",
           "closer_only": "Solo entradas a una zona más cercana para estos móviles",
           "closer": "Destacar el paso a zonas más cercanas",
-          "mode": "Perfil de avisos"
+          "mode": "Perfil de avisos",
+          "stage_sat": "Alertas de evidencia · varias fuentes satelitales",
+          "stage_air": "Alertas de evidencia · aumento exterior e interior",
+          "rise_delta": "Umbral de aumento exterior",
+          "hold_minutes": "Duración de prioridad continua"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -751,6 +759,96 @@
     "provider_degraded": {
       "name": "Fuente no disponible en tres comprobaciones seguidas",
       "description": "Fuente no disponible en tres comprobaciones seguidas.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "room_pair": {
+      "name": "Aumento de partículas por habitación tras el exterior",
+      "description": "Aumento de partículas por habitación tras el exterior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "room_return": {
+      "name": "Regreso al nivel habitual por monitor",
+      "description": "Regreso al nivel habitual por monitor.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "outdoor_jump": {
+      "name": "Aumento rápido de PM2.5 exterior",
+      "description": "Aumento rápido de PM2.5 exterior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "multiple_rooms": {
+      "name": "Varias habitaciones por encima del umbral",
+      "description": "Varias habitaciones por encima del umbral.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "monitor_lost": {
+      "name": "Monitor de partículas sin datos válidos",
+      "description": "Monitor de partículas sin datos válidos.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "alarm_stale": {
+      "name": "Detector físico sin informe reciente",
+      "description": "Detector físico sin informe reciente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "watch_support": {
+      "name": "Varias fuentes térmicas en informe seguido",
+      "description": "Varias fuentes térmicas en informe seguido.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "boundary_closer": {
+      "name": "Perímetro publicado al menos 100 m más cerca",
+      "description": "Perímetro publicado al menos 100 m más cerca.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "suppression_expired": {
+      "name": "Caducó el filtro térmico temporal",
+      "description": "Caducó el filtro térmico temporal.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "priority_held": {
+      "name": "Prioridad persistente",
+      "description": "Prioridad persistente.",
       "fields": {
         "device_id": {
           "name": "Lugar"

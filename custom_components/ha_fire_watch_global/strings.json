@@ -118,7 +118,11 @@
           "cooldown_outer": "Outer zone cooldown",
           "closer_only": "Only send zone advisories to these phones on inward transitions",
           "closer": "Flag inward zone transitions in selected advisories",
-          "mode": "Notification profile"
+          "mode": "Notification profile",
+          "stage_sat": "Evidence alerts · multiple satellite sources",
+          "stage_air": "Evidence alerts · paired indoor and outdoor rise",
+          "rise_delta": "Outdoor jump threshold",
+          "hold_minutes": "Continuous priority duration"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -271,7 +275,11 @@
           "cooldown_outer": "Outer zone cooldown",
           "closer_only": "Only send zone advisories to these phones on inward transitions",
           "closer": "Flag inward zone transitions in selected advisories",
-          "mode": "Notification profile"
+          "mode": "Notification profile",
+          "stage_sat": "Evidence alerts · multiple satellite sources",
+          "stage_air": "Evidence alerts · paired indoor and outdoor rise",
+          "rise_delta": "Outdoor jump threshold",
+          "hold_minutes": "Continuous priority duration"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -751,6 +759,96 @@
     "provider_degraded": {
       "name": "Provider unusable for three successive refreshes",
       "description": "Provider unusable for three successive refreshes.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_pair": {
+      "name": "Paired particle rise by room",
+      "description": "Paired particle rise by room.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_return": {
+      "name": "Return to baseline by monitor",
+      "description": "Return to baseline by monitor.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "outdoor_jump": {
+      "name": "Rapid outdoor PM2.5 rise",
+      "description": "Rapid outdoor PM2.5 rise.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "multiple_rooms": {
+      "name": "Multiple rooms above threshold",
+      "description": "Multiple rooms above threshold.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "monitor_lost": {
+      "name": "Particle monitor no longer usable",
+      "description": "Particle monitor no longer usable.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "alarm_stale": {
+      "name": "Physical detector report went stale",
+      "description": "Physical detector report went stale.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "watch_support": {
+      "name": "Watched report gained multi-source heat evidence",
+      "description": "Watched report gained multi-source heat evidence.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "boundary_closer": {
+      "name": "Published boundary at least 100 m closer",
+      "description": "Published boundary at least 100 m closer.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "suppression_expired": {
+      "name": "Temporary heat filter expired",
+      "description": "Temporary heat filter expired.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "priority_held": {
+      "name": "Priority persisted",
+      "description": "Priority persisted.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

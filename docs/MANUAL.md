@@ -1,4 +1,44 @@
-# Fire Watch Global 1.0.1 manual
+# Fire Watch Global 1.1.0 manual
+
+## Updates in 1.1.0
+
+Investigate heat groups and replay the latest incident with synchronised particle graphs. Review independent room events, local annotations, forecast errors, daily conditions and provider health. Customise the Home Assistant themed overview, animate measured or forecast winds, compare places and use ten new automation triggers. Additional evidence notifications are opt-in.
+
+### Using the investigation tools
+
+Back up Home Assistant before updating. Keep the existing Global entry, restart HA and reload the dashboard. No YAML or new credentials are required. Existing phone opt-ins remain in effect. Select **Monitor only** to disable built-in phone messages. Review your own HA automations separately. Global does not load Fire Watch ZA.
+
+1. **Smoke potential** combines surface wind alignment, recent satellite heat, overhead smoke, regional modelled particles, outdoor readings and the timing of indoor changes. Select **Why** for the evidence key. Multiple clues requires alignment or overhead smoke together with elevated model or outdoor particles. Local-hour baselines and the number of reference days are shown in Home safety. These are screening rules. A missing signal cannot establish safety.
+2. **Independent episodes** start at the first observed reading at or above the configured limit. Duration covers observed samples. A later low reading is shown separately from a return to the local baseline. Gaps above 30 minutes interrupt the episode. A return requires three qualifying readings and a baseline from at least three earlier local dates.
+3. **Monitor compatibility** in Home safety lists visible PM2.5, PM10, CO, CO₂, VOC, formaldehyde, temperature and humidity candidates for administrators. Check class, location, report time and unit in HA. Choose the correct entities in Configure → Air. A name match for HCHO is only a suggestion. Tuya hardware, exposed metrics and calibration have not been verified. No monitor value can generate a physical-detector alarm.
+4. **Particle journal** searches rooms, dates and annotations. Inspect peaks, wind and nearby heat at the first check. The latest 256 events within the configured 1–7 days are retained. An administrator can add a possible source and a 240-character note. Other dashboard users cannot read these notes. They are stored locally in HA and may be included in backups.
+5. **Atmosphere** compares the earliest retained forecast made at least an hour in advance with that hour’s mean outdoor readings. Positive bias means an overestimate. Examine absolute error, unmatched hours and forecast wind sectors. Enable extended history for 90 days of comparison. A single observation can represent an hour.
+6. **Incidents** combines agency revisions, boundary snapshots, watch acknowledgement and recent place-wide notification decisions with current groups. Open a group and jump to a specific acquisition with its outdoor PM2.5 context.
+7. **Corroboration** separates repeated timestamps, named source feeds and nearby reports. Multiple pixels can be part of one observation pass. A matching feed or a short distance cannot confirm a shared incident.
+8. **Temporary heat filters** are available to administrators on Live map. Open the panel, select Draw circle, then select a centre within the watch radius and a second point 100 m to 10 km away. Choose 1, 6, 24 or 168 hours. Up to 20 circles remain visible to place readers. Labels are shared. Filtered observations remain on the map and can affect the displayed assessment. Their omission from heat alerts and derived triggers can hide a new event. Remove a circle to restore evaluation. At expiry, prior observations are remembered and current conditions can change other triggers.
+9. **Timeline → Fire conditions calendar** groups sampled maxima, warnings, reports, alarms, gaps and particle timing by UTC date. Totals are limited to months with complete recorded coverage. Fire Weather Index depends on a configured forecast source.
+10. **Regional coverage** remains opt-in. See the [feed review](#regional-feed-review) below.
+11. **Overview** opens on the selected HA theme with the map, highest usable indoor reading and the current evidence strip. The briefing and forecast remain available further down.
+12. **Wind layers** compare model now, selected forecast hours and a valid HA station. Wind particles and sectors show direction and relative speed only. Current heat is held fixed in forecast views. Replay uses archived model wind. Sector opacity is independent. Reduced motion disables the animation.
+13. **Replay last incident** jumps to the latest retained agency change, falling back to a heat group. Chapters include monitor and phone history. Step by hour, enable automatic pauses for non-heat chapters, set comparison A and move the cursor for B. Gaps break the traces. Save up to six time, speed, zoom and pause settings per user and place in this browser. Sessions expire with history. No notification is sent by replay.
+14. **Locations** supports favourites, attention or indoor PM sorting, local clocks, profiles and a shared map. Favourites are kept in this browser. Very distant sites can lie outside the local viewport. Regional observations can overlap.
+15. **Visual card editor** controls map placement, height, density, forecast and smoke widgets, graph duration, speed and wall rotation. Rotation is off by default and pauses during replay, interaction, loss of connection, hidden tabs and priority or alarm states.
+16. **Five kinds of phone updates** cover nearby heat, multi-source groups, agency reports, outdoor-before-indoor rises and physical alarm edges. These can occur independently. The two new evidence types require both the evidence master switch and their own opt-in. Profiles, target exclusions, snooze, quiet hours and cooldowns apply. Urgent alarm sound is reserved for separately enabled physical detector transitions.
+17. **Companion review** links on eligible agency updates open the configured dashboard. Review the current revision before watching or acknowledging. Open the map, replay, household view or snooze advisories for 30 minutes from the incident page. Opening a URL cannot modify a watch. Snooze never silences the physical detector category.
+18. **60 visual triggers** include paired room rise, individual monitor return, outdoor jump, multiple elevated rooms, unusable monitor, stale alarm report, extra satellite support for a watched report, a published boundary at least 100 m closer, filter expiry and sustained priority. Outdoor change defaults to 15 µg/m³ between adjacent samples. Priority defaults to 30 minutes and resets after an interruption. Trigger payloads include affected names or distances where applicable.
+19. **System → Run local health check** uses cached data. Inspect recent provider status changes, latency and hits, sensor compatibility and delivery exclusions. The snapshot estimate covers serialised dashboard data only. An accepted service call cannot prove phone delivery.
+20. **Validation** uses simulated feeds, legacy backup shapes, multi-year dates, clock changes, disconnected sensors, mock notification services, isolated HA Core and multiple browser engines. Physical devices and real emergencies are outside this test environment.
+
+### Regional feed review
+
+The following candidates were reviewed for access and reuse. This release adds no background polling for them.
+
+| Region | Finding and integration decision |
+| --- | --- |
+| Europe | [EFFIS downloads](https://forest-fire.emergency.copernicus.eu/downloads-instructions) include WMS layers. Keep image layers distinct from incident records. [MeteoAlarm](https://api.meteoalarm.org/) documents public distribution and authenticated services. Keep the selected HA warning bridge. |
+| Australia | [ACT ESA](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) separates incident feeds and warnings and identifies CC BY 4.0 terms. Verify incident types and lifecycle samples before ingestion. [Tasmania Fire Service](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) points to alerts and RSS. [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) restricts feed access. |
+| Canada and New Zealand | [Alberta](https://www.alberta.ca/wildfire-maps-and-data) lists maps and account-based data access. [Fire and Emergency NZ](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) publishes historical incident reports. Keep these as references pending a verified reusable live source. |
+| Brazil and Southern Africa | [INPE](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) offers ten-minute files. Keep conservative polling until overlap and quota tests support faster updates. [AFIS](https://afis.co.za/afisapi/) uses login and separate archive access. No account or ZA dependency is introduced. |
 
 ## Updates in 1.0.1
 
@@ -68,7 +108,7 @@ A profile only restricts already selected destinations and categories. Existing 
 
 Five additional entities cover property attention, number of positive smoke indicators, possible infiltration, equipment review due and a one-hour satellite gap. The count is unavailable when all inputs are missing. Its denominator varies. Use the card to see which inputs are present.
 
-The 50 visual triggers include nine additions for attention changes, room threshold crossings, paired particle rises, sustained particles, persistent satellite gaps, equipment review dates, multiple indicators, recorded warning expiry and a source unusable at three successive refreshes. Room events carry the relevant room names. A warning reaching its expiry time is distinct from an explicit cancellation. Provider checks may reuse a cached response. A threshold reflects the observed data, not provider uptime.
+The original 50 visual triggers include nine additions for attention changes, room threshold crossings, paired particle rises, sustained particles, persistent satellite gaps, equipment review dates, multiple indicators, recorded warning expiry and a source unusable at three successive refreshes. Room events carry the relevant room names. A warning reaching its expiry time is distinct from an explicit cancellation. Provider checks may reuse a cached response. A threshold reflects the observed data, not provider uptime.
 
 **System** lists local setup checks, feed health and troubleshooting suggestions. The native integration diagnostics export uses an allow-list of version, counts, retention, storage flags and selected provider totals. It omits coordinates, names, room values, service identifiers and keys. Keep regular HA backups. Unreadable history can prevent startup to avoid overwriting saved data.
 

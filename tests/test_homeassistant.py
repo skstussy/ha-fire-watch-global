@@ -116,6 +116,22 @@ async def test_install(tmp_path):
             assert entry.runtime_data.data["paused"] > time()
             await edit_watch(hass, conn, {**change_msg, "action": "resume"})
             assert not entry.runtime_data.data["paused"]
+            await edit_watch(hass, conn, {**change_msg, "action": "snooze30"})
+            assert 1780 < entry.runtime_data.data["paused"] - time() <= 1800
+            await edit_watch(hass, conn, {**change_msg, "action": "resume"})
+            book = entry.runtime_data.data["book"]
+            book["events"] = {
+                "example": {"note": "not public", "label": "Other", "end": int(time())}
+            }
+            conn.user.is_admin = False
+            layers(hass, conn, msg)
+            assert (
+                "note"
+                not in conn.send_result.call_args.args[1]["data"]["book"]["events"]["example"]
+            )
+            assert "book" not in snap.attributes["fwg"]
+            book["events"].clear()
+            conn.user.is_admin = True
             assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
             assert len(entry.runtime_data.listeners) == 13
             from homeassistant.helpers import device_registry as dr

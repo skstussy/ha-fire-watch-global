@@ -15,6 +15,7 @@ from .focus import monitor
 from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .international import discover, local_inpe, station_report
+from .investigation import filter_heat, refresh
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
 from .readiness import assess
@@ -73,6 +74,8 @@ class Watch:
             measurements={},
             predictions=[],
             lifecycles={},
+            book={},
+            masks={},
             room_samples={},
             milestones=[],
             route_log=[],
@@ -164,6 +167,9 @@ class Watch:
             }
             if old.get("country") == self.data["country"]:
                 self.data["lifecycles"] = old.get("lifecycles", {})
+            self.data.update(book=old.get("book", {}), masks=old.get("masks", {}))
+            if self.opt.get("outdoor") != old.get("outdoor"):
+                self.data["book"].pop("scores", None)
             self.data["milestones"] = old.get("milestones", [])[:80]
             self.data["health_log"] = old.get("health_log", {})
             self.data["feed_streak"] = old.get("feed_streak", {})
@@ -191,6 +197,11 @@ class Watch:
             if old.get("brief_settings") != self.brief_settings():
                 self.state.pop("readiness", None)
                 self.state.pop("focus", None)
+            if "focus" not in self.state or old.get("analysis_options") != [
+                self.opt.get(k) for k in ("rise_delta", "hold_minutes")
+            ]:
+                self.state.pop("insights", None)
+                self.data["book"].pop("active", None)
             self.data["predictions"] = old.get("predictions", [])
             for key in ("outdoor", "indoor"):
                 if self.opt.get(key) and old.get(key) == self.opt[key]:
@@ -466,16 +477,9 @@ class Watch:
         ]
         self.data["route"] = next(iter(self.data["routes"]), None)
         evidence = self.data if self.window is None else {**self.data, "points": self.window}
-        if self.opt.get("muted"):
-            muted = set(self.opt["muted"])
-            evidence = {
-                **evidence,
-                "points": [
-                    p
-                    for p in evidence["points"]
-                    if f"{round(p['lat'], 2)},{round(p['lon'], 2)}" not in muted
-                ],
-            }
+        kept, expired, hidden = filter_heat(evidence, self.opt, now)
+        if hidden:
+            evidence = {**evidence, "points": kept}
             evidence["outlook"] = outlook(evidence, now)
         captured = []
         state, message = notice(
@@ -488,8 +492,11 @@ class Watch:
         )
         for edge in captured:
             self.data["route_log"].append({**edge, "paused": now < self.data["paused"]})
+        state["ids"].update({p["id"]: p["t"] for p in hidden if 0 <= now - p["t"] <= DAY})
         signals = changes(evidence, now, self.opt, self.state, state)
-        new_ids = tuple(sorted(set(state["ids"]) - self.state.get("ids", {}).keys()))
+        new_ids = tuple(
+            sorted(set(state["ids"]) - self.state.get("ids", {}).keys() - {p["id"] for p in hidden})
+        )
         signals += events(
             self.data, self.opt, now, self.state, state, getattr(self.hass, "states", {})
         )
@@ -518,7 +525,7 @@ class Watch:
             self.zone,
             self.state,
             state,
-            evidence if self.opt.get("muted") else None,
+            evidence if self.opt.get("muted") or self.data["masks"] else None,
         )
         signals += monitor(
             self.data,
@@ -530,6 +537,9 @@ class Watch:
             state,
             evidence,
         )
+        signals += refresh(self.data, self.opt, now, self.state, state, expired, signals)
+        if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
+            self.revision += 1
         if signals or events7:
             self.revision += 1
         for key in self.data["unselected"] + [
@@ -622,6 +632,14 @@ class Watch:
             and (local - start) % 24 >= (end - start) % 24
         ):
             parts["intelligence"] = candidates(self.data, events7, self.opt)
+            if self.opt.get("stage_sat") and "multi_satellite" in signals:
+                parts["intelligence"]["stage_sat"] = (
+                    "Multiple satellite sources in a recent heat group. Fire unconfirmed."
+                )
+            if self.opt.get("stage_air") and "room_pair" in signals:
+                parts["intelligence"]["stage_air"] = (
+                    "Outdoor particles rose before indoor particles. Source unknown."
+                )
         if now < self.data["paused"]:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
@@ -806,6 +824,9 @@ class Watch:
                     "failures": self.data["failures"],
                     "routing_limits": [z["limit"] for z in self.data["zones"]],
                     "brief_settings": self.brief_settings(),
+                    "analysis_options": [self.opt.get(k) for k in ("rise_delta", "hold_minutes")],
+                    "masks": self.data["masks"],
+                    "book": self.data["book"],
                     "command_settings": [
                         self.data["zones"],
                         self.opt.get("edge_threshold"),
@@ -879,9 +900,29 @@ def validate_history(doc):
         "lifecycles",
         "feed_streak",
         "ledger",
+        "book",
+        "masks",
     ):
         if not isinstance(doc.get(k, {}), dict):
             raise TypeError("Invalid saved collection")
+    book = doc.get("book", {})
+    for key in ("days", "events", "scores", "health", "active"):
+        if not isinstance(book.get(key, {}), dict):
+            raise TypeError("Invalid investigation history")
+    for key in ("days", "scores"):
+        for t in book.get(key, {}):
+            int(t)
+    for event in book.get("events", {}).values():
+        if not isinstance(event, dict) or not all(
+            isinstance(event.get(k), (float, int)) for k in ("start", "end", "peak")
+        ):
+            raise TypeError("Invalid particle episode")
+    for area in doc.get("masks", {}).values():
+        if not isinstance(area, dict) or not all(
+            isinstance(area.get(k), (float, int)) and isfinite(area[k])
+            for k in ("lat", "lon", "km", "until")
+        ):
+            raise TypeError("Invalid heat filter")
     for k in (
         "points",
         "frames",

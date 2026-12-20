@@ -54,7 +54,7 @@ async def async_setup_entry(hass, entry):
             (DOMAIN, entry.entry_id), entry.entry_id
         )
         if device:
-            extra = {}
+            extra = dict(rt.data.get("event_fields", {}).get(kind, {}))
             index_key = {
                 "room_elevated": "room_indices",
                 "possible_infiltration": "pair_indices",

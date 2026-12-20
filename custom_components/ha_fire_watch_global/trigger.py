@@ -83,5 +83,15 @@ async def async_get_triggers(hass):
             "indicator_agreement",
             "warning_expired",
             "provider_degraded",
+            "room_pair",
+            "room_return",
+            "outdoor_jump",
+            "multiple_rooms",
+            "monitor_lost",
+            "alarm_stale",
+            "watch_support",
+            "boundary_closer",
+            "suppression_expired",
+            "priority_held",
         )
     }

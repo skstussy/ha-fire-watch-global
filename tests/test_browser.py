@@ -838,3 +838,59 @@ def test_theme_visual_comparison(browser):
     )
     assert light_change > 0.5 and roundtrip < 0.02
     page.close()
+
+
+@pytest.mark.parametrize("width", [340, 1250])
+def test_investigation_and_replay(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 920}, reduced_motion="reduce")
+    p.set_default_timeout(6000)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(preview().as_uri())
+    p.locator(".screen11").wait_for()
+    p.evaluate("window.g=document.querySelector('fire-watch-global')")
+
+    def click(key):
+        p.locator(f'[data-do="{key}"]').first.click()
+        assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1"), key
+
+    click("eleven-explain")
+    assert "Check marks" in p.locator("ha-card").inner_text()
+    click("eleven-last")
+    assert p.evaluate("g.cursor<g.now && g.view==='timeline'")
+    click("eleven-compare")
+    click("eleven-back")
+    assert p.locator("#chapters11 .spark10").count() == 3
+    click("eleven-bookmark")
+    click("eleven-pause")
+    assert p.evaluate("g.pause11")
+    click("view-house")
+    p.locator(".entry11 input").first.fill("<em>Journal</em>")
+    click("eleven-note-0-1")
+    assert p.locator(".entry11 input").first.input_value() == "<em>Journal</em>"
+    p.locator("#search11").fill("absent")
+    click("eleven-find")
+    assert not p.locator(".entry11").count()
+    click("view-map")
+    click("eleven-wind-3")
+    assert p.evaluate("g.wind11===3")
+    assert not p.locator(".drift7").count()
+    p.locator("#areas11 summary").click()
+    click("eleven-measure")
+    p.evaluate(
+        "()=>{g.line=[[g.d.location.latitude,g.d.location.longitude],[1,1]];g.radius11=1.2;g.draw()}"
+    )
+    click("eleven-mask")
+    assert p.evaluate("Object.keys(g.d.masks).length") == 1
+    click("view-sites")
+    click("eleven-sort")
+    click("view-system")
+    click("eleven-check")
+    assert "cache hits" in p.locator("ha-card").inner_text()
+    p.evaluate(
+        "g.setConfig({height:'tall',theme:'contrast',rate:'4',mapFirst:false,graph:'6',dense:true})"
+    )
+    assert p.locator(".mode-contrast.tall11.dense11").count() == 1
+    assert p.evaluate("g.speed") == 4
+    assert not errors
+    p.close()

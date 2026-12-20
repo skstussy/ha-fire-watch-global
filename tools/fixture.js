@@ -44,6 +44,9 @@ function demo(name,lat,lon,zone){
  fwg.room_quality=['Living room','Bedroom','Outdoor'].map((name,i)=>({name,at:now-180,status:'current',baseline:6+i,value:7.2+1.2*i,days:6}));
  fwg.focus={attention:'watch',reasons:['agency','heat','signals'],at:now,gaps:[],layout:'standard',policy:'home',maintenance:'2027-05-15',equipment:[{name:'Hall smoke alarm',kind:'smoke',at:now-420,status:'reporting'},{name:'Hall battery',kind:'battery',at:now-420,status:'reporting',value:94}],possible:[],sustained:[]};
  fwg.room_quality.forEach((r,i)=>Object.assign(r,{key:i===2?'outdoor':i?'room':'indoor',limit:35,history:[{start:now-24000,end:now-21200}],coverage:81900,peak:43+i,elevated:2700,spark:Array.from({length:96},(_,j)=>[now-(95-j)*900,Math.round(7+i+3*Math.sin(j/5)+32*Math.exp(-Math.pow((j-66-i)/4,2)))])}));
+ fwg.exposure={level:'Multiple clues',facts:{...fwg.brief.facts,heat:true,paired:false}};
+ fwg.traces=[fwg.room_quality[1].spark];
+ fwg.book={events:{'0-1':{start:now-24000,end:now-21200,below:now-20500,peak:43,name:'Living room',wind:320,heat:true}},days:{[Math.floor(now/86400)]:{pm:31,wind:29,agency:1}},scores:Object.fromEntries(Array.from({length:118},(_,j)=>[base-(j+1)*3600,[Math.round(5*Math.cos(j)),j*19%360,3]]))};
  fwg.lifecycles={'Demo 17':{first:now-44800,last:now-500,closest:17.4,closest_at:now-500,changes:[[now-44800,'agency','Reported'],[now-500,'boundary',17.4]]}};
  fwg.health_log=Object.fromEntries(names.map(k=>[k,{checks:32,usable:31}]));
  fwg.agency_sources=['US'];

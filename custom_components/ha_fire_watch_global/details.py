@@ -16,6 +16,9 @@ def compact(data):
         if k
         not in (
             "frames",
+            "book",
+            "event_fields",
+            "continuous11",
             "screens",
             "targets",
             "watch",
@@ -111,6 +114,18 @@ def layers(hass, connection, msg):
             "points": d["points"],
             "archive": d["archive"],
             "frames": d.get("frames", []),
+            "book": {
+                **d.get("book", {}),
+                "events": {
+                    k: {
+                        a: b
+                        for a, b in v.items()
+                        if connection.user.is_admin or a not in ("label", "note")
+                    }
+                    for k, v in d.get("book", {}).get("events", {}).items()
+                },
+            },
+            "traces": [list(r) for r in d.get("room_samples", {}).values()],
             "lifecycles": d.get("lifecycles", {}),
             "calendar": d.get("calendar"),
             "decisions": d.get("decisions", []),
@@ -124,7 +139,20 @@ def layers(hass, connection, msg):
         vol.Required("type"): DOMAIN + "/watch",
         vol.Required("entity_id"): str,
         vol.Required("action"): vol.In(
-            ["watch", "remove", "ack", "pause", "resume", "label", "route", "unroute"]
+            [
+                "watch",
+                "remove",
+                "ack",
+                "pause",
+                "resume",
+                "label",
+                "route",
+                "unroute",
+                "annotate",
+                "mask",
+                "unmask",
+                "snooze30",
+            ]
         ),
         vol.Required("uid"): str,
         vol.Optional("numbers"): [int],
@@ -132,6 +160,8 @@ def layers(hass, connection, msg):
         vol.Optional("delay"): int,
         vol.Optional("expected"): list,
         vol.Optional("label"): str,
+        vol.Optional("note"): str,
+        vol.Optional("area"): [vol.Coerce(float)],
     }
 )
 @websocket_api.async_response
@@ -164,7 +194,14 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            if msg["action"] == "route":
+            if msg["action"] in ("annotate", "mask", "unmask"):
+                from .investigation import modify
+
+                draft.update(book=deepcopy(rt.data["book"]), masks=deepcopy(rt.data["masks"]))
+                modify(draft, msg, int(time()))
+            elif msg["action"] == "snooze30":
+                draft["paused"] = int(time()) + 1800
+            elif msg["action"] == "route":
                 route_watch(
                     draft["watch"],
                     msg["uid"],
@@ -192,6 +229,8 @@ async def edit_watch(hass, connection, msg):
         if not ok:
             rt.data = old
             old["storage_error"] = True
+        if ok and msg["action"] in ("annotate", "mask", "unmask"):
+            rt.revision += 1
         for cb in list(rt.listeners):
             cb()
         if ok:

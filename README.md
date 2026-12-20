@@ -11,7 +11,13 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.0 property dashboard with simulated observations](docs/global-1.png)
+![Global 1.1 overview with simulated observations](docs/global-11.png)
+
+[Mobile preview](docs/mobile-11.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.1.0
+
+Investigate heat groups and replay the latest incident with synchronised particle graphs. Review independent room events, local annotations, forecast errors, daily conditions and provider health. Customise the Home Assistant themed overview, animate measured or forecast winds, compare places and use ten new automation triggers. Additional evidence notifications are opt-in.
 
 ## New in v1.0.1
 
