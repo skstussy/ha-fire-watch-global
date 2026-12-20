@@ -45,6 +45,7 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.event import async_track_time_interval
 
     rt = entry.runtime_data = Watch(hass, hass.data[DOMAIN], storage(hass, entry), entry.options)
+    rt.place_id = entry.entry_id
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers.dispatcher import async_dispatcher_send
 

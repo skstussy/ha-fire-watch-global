@@ -13,7 +13,11 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
-## New in v0.4.0
+## New in v0.4.1
+
+Eight reliability fixes cover crowded incident lists, unmatched boundaries, rearming, stale agency updates, per-place notification identity, hourly replay refresh, indoor sampling and gaps in extended forecasts.
+
+## Previous features
 
 Nine dashboard views follow your Home Assistant theme. Compare locations, incident histories, perimeter distances, multi-source winds, 48-hour forecasts and indoor trends. Adds Queensland vegetation reports, opt-in US fire weather warnings, per-phone preferences and five automation triggers. Regional coverage varies. See the manual for source limits and privacy.
 

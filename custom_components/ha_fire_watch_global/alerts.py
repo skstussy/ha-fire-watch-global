@@ -51,7 +51,7 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None):
         )
         if not body:
             return None
-        key = (target, signature)
+        key = (target, signature, None if alarm else getattr(rt, "place_id", opts["name"]))
         sent = vars(rt.client).setdefault("sent", {})
         for k in list(sent):
             if sent[k] < now - 3600:

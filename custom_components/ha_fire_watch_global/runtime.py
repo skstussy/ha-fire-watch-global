@@ -249,6 +249,8 @@ class Watch:
         self.data["indoor_log"] = indoor_log(self.data, readings, now)
         hour = now // 3600
         if persist or self.data.get("hour") != hour:
+            if not persist:
+                self.revision += 1
             self.data.update(hour=hour, archive=weather_log(self.data, now))
         status = [s for s in SAT if available(self.data["health"].get(s), now)]
         health_log = {

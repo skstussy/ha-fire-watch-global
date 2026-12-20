@@ -143,3 +143,11 @@ async def test_cached_satellite_excluded():
     assert rt.data["outlook"][1]["aligned"] is None
     assert evaluate(rt.data, T + 3600)["smoke"] is None
     assert rt.data["history_health"][0]["feeds"] == 2
+
+
+async def test_hour_revision():
+    rt = watch()
+    await rt.check_alerts(T, True)
+    rev = rt.revision
+    await rt.check_alerts(T + 3600, False)
+    assert rt.revision > rev

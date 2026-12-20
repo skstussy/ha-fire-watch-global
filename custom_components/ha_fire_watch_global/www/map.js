@@ -94,6 +94,7 @@ export function plot(card, points, weather, tone) {
   if(card.showSmoke&&card.usable('NOAA')){
    for(const p of card.plumes)outline(p.ring,'#d0a4ff88','#ad84ff35')
   }
+  if(card.showReports)for(const e of card.d.unlinked||[])if(card.usable(e.feed))for(const ring of e.rings)outline(ring,'#d89739','#f0ac3f21');
   if(card.showReports)for(const r of card.d.reports||[]){
    if(r.missing||r.out||!card.usable(r.agency))continue;
    if(r.expires&&card.now>=r.expires)continue;

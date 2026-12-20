@@ -44,11 +44,9 @@ def snapshot(opts, states, now):
 def indoor_log(data, readings, now):
     points = [p for p in data.get("indoor_log", []) if now - DAY <= p[0] <= now]
     current = next((r for r in readings if r["key"] == "indoor"), None)
-    if (
-        current
-        and current["value"] is not None
-        and (not points or points[-1][0] // 900 < current["t"] // 900)
-    ):
+    if current and current["value"] is not None and (not points or points[-1][0] < current["t"]):
+        if points and points[-1][0] // 900 == current["t"] // 900:
+            points.pop()
         points.append([current["t"], current["value"]])
     return points[-97:]
 

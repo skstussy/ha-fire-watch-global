@@ -12,12 +12,26 @@ def compact(data):
     state = {
         k: v
         for k, v in data.items()
-        if k not in ("paths", "path", "ledger", "archive", "world", "plumes", "points", "reports")
+        if k
+        not in (
+            "edges",
+            "edge_feeds",
+            "unlinked",
+            "paths",
+            "path",
+            "ledger",
+            "archive",
+            "world",
+            "plumes",
+            "points",
+            "reports",
+        )
     }
     state["points"] = [p for p in data["points"] if p["t"] >= data.get("updated", 0) - 86400]
     state["reports"] = [
         {k: v for k, v in report.items() if k != "rings"} for report in data["reports"]
     ]
+    state["unlinked_count"] = len(data.get("unlinked", []))
     state["health"] = dict(data["health"])
     state["archive_count"] = len(data.get("archive", []))
     state["retained_count"] = len(data["points"])
@@ -57,7 +71,11 @@ def layers(hass, connection, msg):
         return
     d = rt.data
     if msg["layer"] == "local":
-        out = {"rings": {r["id"]: r["rings"] for r in d["reports"]}, "plumes": d["plumes"]}
+        out = {
+            "unlinked": d.get("unlinked", []),
+            "rings": {r["id"]: r["rings"] for r in d["reports"]},
+            "plumes": d["plumes"],
+        }
     elif msg["layer"] == "atlas":
         out = {"world": d["world"]}
     else:

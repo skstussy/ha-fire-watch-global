@@ -291,14 +291,17 @@ def regional(data, previous, payload, now):
     }
     reports = {}
     bounds = {}
+    boundary_rows = {}
+    data["edge_feeds"] = [key for key, value in payload.items() if not value.get("partial")]
     signals = set()
     active = {k for k in REGIONS if k in payload}
     for agency, item in payload.items():
         if agency.endswith("boundary"):
             for poly in item["rows"]:
+                boundary_rows[poly["id"]] = (agency, poly)
                 bounds.setdefault(poly["id"], []).extend(poly["rings"])
     for agency in active:
-        for item in payload[agency]["rows"]:
+        for item in sorted(payload[agency]["rows"], key=lambda r: r.get("date") or 0, reverse=True):
             x, y = item["point"]
             km, deg = geo(lat, lon, y, x)
             uid = item["id"]
@@ -316,9 +319,17 @@ def regional(data, previous, payload, now):
             ):
                 continue
             old = previous.get(uid) or ledger.get(uid)
+            if uid in seen:
+                continue
+            if old and old.get("date") and (item.get("date") or 0) < old["date"]:
+                if uid in previous:
+                    reports[uid] = {**previous[uid], "missing": True, "rings": [], "edge": None}
+                continue
             prior = old and old["status"]
             reports[uid] = {
                 **item,
+                "agency": agency,
+                "date": item.get("date"),
                 "km": round(km, 2),
                 "deg": round(deg),
                 "seen": now,
@@ -336,7 +347,7 @@ def regional(data, previous, payload, now):
             elif not old and agency in data.get("baselines", []) and not item["out"]:
                 signals.add("official")
             ledger[uid] = {
-                k: reports[uid][k] for k in ("seen", "status", "out", "level", "history")
+                k: reports[uid][k] for k in ("seen", "status", "out", "level", "history", "date")
             }
             seen.add(uid)
     for uid, old in previous.items():
@@ -346,6 +357,22 @@ def regional(data, previous, payload, now):
     ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
     data["reports_limited"] = len(ordered) > 100 or any(x.get("partial") for x in payload.values())
     data["ledger"] = ledger
+    # Evaluate proximity before applying the presentation limit.
+    data["edges"] = [
+        {"id": r["id"], "edge": r["edge"], "feed": r.get("boundary") or r["agency"]}
+        for r in ordered
+        if not r["out"] and not r["missing"] and r.get("edge") is not None
+    ]
+    data["unlinked"] = []
+    for uid, (feed, poly) in boundary_rows.items():
+        if uid in seen or poly.get("out") or ledger.get(uid, {}).get("out"):
+            continue
+        edge = perimeter(lat, lon, bounds[uid])
+        if edge is None or edge > data["radius"]:
+            continue
+        entry = {"id": uid, "edge": edge, "feed": feed}
+        data["edges"].append(entry)
+        data["unlinked"].append({**entry, "rings": bounds[uid][:6]})
     data["reports"] = ordered[:100]
     return signals
 

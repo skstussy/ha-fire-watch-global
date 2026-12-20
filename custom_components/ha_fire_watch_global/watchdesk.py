@@ -141,5 +141,25 @@ def events(d, opt, now, last, state, states):
         if value and flags.get(k) is False:
             result.append(k)
         new[k] = value if value is not None else flags.get(k)
+    if "edges" in d:
+        if "edge_near" in result:
+            result.remove("edge_near")
+        armed = set(flags.get("edge_sources", []))
+        prior = flags.get("edge_ids", {})
+        clean = {k for k in d["edge_feeds"] if available(d["health"].get(k), now)}
+        current = {key: feed for key, feed in prior.items() if feed not in clean}
+        for entry in d["edges"]:
+            key, feed = entry["id"], entry["feed"]
+            if not available(d["health"].get(feed), now):
+                continue
+            if entry["edge"] <= opt.get("inner", 5):
+                if key not in prior and feed in armed and "edge_near" not in result:
+                    result.append("edge_near")
+                current[key] = feed
+            else:
+                current.pop(key, None)
+        new["edge_sources"] = sorted(armed | clean)
+        new["edge_ids"] = current
+        new["edge_near"] = bool(current)
     state["desk"] = new
     return result

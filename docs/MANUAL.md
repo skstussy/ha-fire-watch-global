@@ -1,6 +1,6 @@
-# Fire Watch Global 0.4.0 manual
+# Fire Watch Global 0.4.1 manual
 
-## What's new in 0.4.0
+## What's new in 0.4.1
 
 ### Display and navigation
 
@@ -16,7 +16,7 @@ On narrow displays scroll the bottom navigation sideways or swipe the incident c
 
 ### Incident evidence and source review
 
-Report history stores the first locally observed status and up to 15 recent changes per incident. A displayed edge distance measures the nearest segment of a simplified published outer ring in a projection centred on the place. It cannot indicate which side you are on. It cannot measure the distance to a flame front. A mapped edge can cross an area where no active fire is present. The 100-report view limit is separate from tracking incident identities. A partially available perimeter feed does not suppress new points.
+Report history stores the first locally observed status and up to 15 recent changes per incident. A displayed edge distance measures the nearest segment of a simplified published outer ring in a projection centred on the place. It cannot indicate which side you are on. It cannot measure the distance to a flame front. A mapped edge can cross an area where no active fire is present. Amber outlines without incident points are shown separately with unknown status. Edge triggers track boundary identities independently and rearm after a complete listing omits a boundary. The 100-report view limit is separate from tracking incident identities. A partially available perimeter feed does not suppress new points.
 
 **Queensland** uses [Queensland Fire Department current bushfire incidents](https://www.data.qld.gov.au/dataset/queensland-fire-and-rescue-current-bushfire-incidents), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The integration selects current Information points classified as vegetation fires and excludes identified planned burns, warning polygons and smoke bulletins. Points represent general areas. The feed is polled no more than hourly.
 
@@ -75,7 +75,7 @@ The notification centre includes three **silent previews**. All examples run ins
 
 To enable alarm-style notifications, first select Companion phones and smoke, gas or carbon monoxide binary sensors. Then explicitly enable physical alarm alerts. Only a fresh off-to-on change of a mapped binary alarm qualifies. Unknown states, restoration, numerical air readings, satellite heat and smoke forecasts cannot request emergency audio. The normal quiet period applies unless the separate physical alarm override is selected. Pick at most one platform for each selected destination.
 
-- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.4.0/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
+- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.4.1/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
 - Android users can opt in to the alarm stream. Configure the sound on the device. A particular sound, critical delivery and interruption of silent mode depend on the OS and settings.
 - Duplicate dispatches for the same physical alarm and destination are suppressed for 30 seconds across places. Identical advisory batches are suppressed for five minutes while running. The stored satellite IDs also prevent repeats across reloads. Keep phones unselected for a silent deployment.
 

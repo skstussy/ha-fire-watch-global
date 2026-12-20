@@ -32,6 +32,7 @@ function incidentPanel(c){
  return `<section class="horizon"><div class="row"><b class="eyebrow">Agency reports · ${esc(d.country||'XX')}</b><span>${active.map(link).join(' · ')}</span></div>
  <h2>${!d.authorities?'Agency monitoring off':!active.length?'No supported agency for this place':reports.length?reports.length+' retained report'+(reports.length===1?'':'s'):'No local reports returned'}</h2>
  <small>Records depend on agency coverage and agency reporting and available boundaries. Heat within 5 km is shown separately. A missing report cannot establish resolution.</small>
+ ${d.unlinked_count?`<p class="hint warn">${d.unlinked_count} published boundaries without matching incident points. Amber outlines on the live map when current. Status unknown.</p>`:''}
  ${d.reports_limited?'<p class="hint warn">Partial result · reports or boundaries may be missing.</p>':''}</section>
  <section class="cards">${reports.map((r,i)=>{
  const current=!r.missing&&(!r.expires||r.expires>c.now)&&c.usable(r.agency)&&c.now-r.seen<=10800;
@@ -76,7 +77,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small></div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.4.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.4.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Recent activity · last 40</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -359,6 +360,7 @@ class GlobalCard extends HTMLElement {
   const errors=Object.keys(d.health).filter(k=>!good(k)||d.health[k].error);
   const wind=v=>this.fmt(this.us?v*.621371:v)+(this.us?' mph':' km/h');
   const pm=air?d.Air.filter(a=>a.t>=air.t).slice(0,48).map(a=>a.pm2_5):[];
+  if(air){const gap=d.Air.filter(a=>a.t>=air.t).findIndex((a,i)=>a.t!==air.t+i*3600);if(gap>=0)pm.splice(gap)}
   const step=3600;
   const historical=(d.archive||[]).find(a=>a.t<=t&&t<a.t+3600);
   const windFrame=live?weather:historical;

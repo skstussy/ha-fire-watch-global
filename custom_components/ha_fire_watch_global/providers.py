@@ -39,6 +39,17 @@ def urls(area, opt):
     return result
 
 
+def extended(data, key, now, count):
+    rows = forecast(data, key, now, 24)
+    start = now // 3600 * 3600
+    for n in range(24, count):
+        try:
+            rows.extend(forecast(data, key, start + n * 3600, 1))
+        except IndexError, ValueError, TypeError, KeyError:
+            continue
+    return rows
+
+
 def retry(header, now):
     try:
         return max(0, int(header))
@@ -117,10 +128,7 @@ class Client:
             count = min(51, len(hours) - hours.index(now // 3600 * 3600))
             if count < 24:
                 raise ValueError
-            try:
-                rows = forecast(data, key, now, count)
-            except ValueError, IndexError, TypeError:
-                rows = forecast(data, key, now, 24)
+            rows = extended(data, key, now, count)
             return rows, now, "", 0
 
     async def fetch(self, key, url, opt):

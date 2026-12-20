@@ -193,3 +193,104 @@ async def test_destinations():
     call.reset_mock()
     await deliver(rt, "sensor", "alarm", T, True)
     assert call.await_count == 1 and call.await_args.args[1] == a
+
+
+def frame():
+    d = scene()
+    d.update(radius=90, reports=[], baselines=["US"])
+    d["health"]["US boundary"] = d["health"]["US"]
+    return d
+
+
+def update(d, rows, polys=None, partial=False):
+    p = {"US": {"rows": rows, "partial": partial}}
+    if polys is not None:
+        p["US boundary"] = {"rows": polys, "partial": partial}
+    return regional(d, {r["id"]: r for r in d["reports"]}, p, T)
+
+
+def point(n=0):
+    return {
+        "point": [149.1, -24],
+        "id": f"US:{n}",
+        "agency": "US",
+        "status": "Active",
+        "out": False,
+        "level": "",
+        "rings": [],
+        "date": T,
+    }
+
+
+def outline():
+    return {"id": "US:101", "rings": [[[149, -24.01], [149.2, -24.01], [149, -24.04]]]}
+
+
+def test_overflow_edge():
+    d = frame()
+    prev = {}
+    update(d, [], [])
+    events(d, {}, T, {}, prev, {})
+    update(d, [point(i) for i in range(102)], [outline()])
+    assert len(d["reports"]) == 100
+    assert "edge_near" in events(d, {}, T, prev, {}, {})
+
+
+def test_unmatched():
+    d = frame()
+    update(d, [], [outline()])
+    assert not d["reports"] and d["unlinked"][0]["edge"] < 2
+
+
+def test_edge_rearm():
+    d = frame()
+    prev = {}
+
+    def check(rows, partial=False):
+        update(d, [], rows, partial)
+        return events(d, {}, T, prev, prev, {})
+
+    assert not check([])
+    assert check([outline()]) == ["edge_near"]
+    assert not check([], True)
+    assert not check([outline()])
+    assert not check([])
+    assert check([outline()]) == ["edge_near"]
+
+
+def test_status_regression():
+    d = frame()
+    update(d, [point()])
+    assert not update(d, [dict(point(), date=T - 1, status="Old")])
+    assert d["reports"][0]["status"] == "Active" and d["reports"][0]["missing"]
+
+
+async def test_independent_places():
+    call = AsyncMock()
+    rt = NS(
+        opt={"name": "place", "phones": ["mobile_app_demo"]},
+        client=Mock(),
+        hass=NS(services=NS(async_call=call)),
+        data={},
+    )
+    for place in ["a", "a", "b"]:
+        rt.place_id = place
+        await deliver(rt, "test", ("heat", "same"), T)
+    assert call.await_count == 2
+
+
+def test_recent_sample():
+    from custom_components.ha_fire_watch_global.monitoring import indoor_log
+
+    assert indoor_log(
+        {"indoor_log": [[T, 1]]}, [{"t": T + 60, "key": "indoor", "value": 45}], T + 60
+    ) == [[T + 60, 45]]
+
+
+def test_sparse_hours():
+    from custom_components.ha_fire_watch_global.providers import extended
+
+    h = {"time": [T + 3600 * i for i in range(51)], "pm2_5": [10] * 51, "pm10": [12] * 51}
+    h["pm2_5"][28] = None
+    hours = extended({"hourly": h}, "Air", T, 51)
+    assert len(hours) == 50 and hours[28]["t"] == T + 29 * 3600
