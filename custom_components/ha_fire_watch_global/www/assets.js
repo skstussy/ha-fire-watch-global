@@ -171,4 +171,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--aqu
 .divider{display:flex;align-items:center;gap:15px;background:var(--sub);padding:8px 14px;font-weight:700}
 .divider .wipe{flex:1;min-width:0;accent-color:var(--accent);height:32px;cursor:ew-resize}
 @container(max-width:620px){.modebar:not(.danger) span:not(.beacon){width:auto;flex:1;min-width:105px}.modebar:not(.danger) b{font-size:10px}.modebar:not(.danger){gap:5px}}
+
+/* Keep sticky navigation above the initial map viewport, away from marker hit areas. */
+@container(max-width:680px){
+ nav{order:0;top:0;bottom:auto;padding-bottom:0;border-bottom:1px solid var(--hair)}
+ .view-overview .stats{order:2}
+ .view-overview .matrix{order:3}
+ .view-overview .body{order:1}
+ .view-overview details,.view-overview footer{order:4}
+ .map button,button[data-do],.track input,.wipe{scroll-margin-block:78px}
+}
 `;
