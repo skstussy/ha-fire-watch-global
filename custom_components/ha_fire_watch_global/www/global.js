@@ -49,7 +49,7 @@ class GlobalCard extends HTMLElement {
   try{return new Date(t*1000).toLocaleString(this.h.language,{timeZone:this.d.zone,...(day?{month:'short',day:'numeric'}:{}),hour:'2-digit',minute:'2-digit'})}catch{return '—'}
  }
  stop(){clearInterval(this.player);this.player=null}
- seek(t){this.cursor=t>=this.now?null:t;this.chosen=null;this.zoom=this.dx=this.dy=0;if(!this.cursor)this.stop();this.draw()}
+ seek(t){this.cursor=t>=this.now?null:t;this.chosen=null;if(!this.cursor)this.stop();this.draw()}
  house(d,now,online){
   let html='';
   for(const id of [...d.alarms,d.indoor].filter(Boolean)){
@@ -77,7 +77,7 @@ class GlobalCard extends HTMLElement {
   const now=this.now=Math.floor(Date.now()/1000),live=!this.cursor,t=this.cursor||now,online=h.connected!==false&&entity.state!=='unavailable';
   const good=k=>{const a=d.health[k];return online&&a?.at>0&&now-a.at>=0&&now-a.at<=Math.min(10800,a.interval+1800)&&now-a.stamp<=10800};
   const complete=['NOAA-20','NOAA-21','MODIS'].every(k=>good(k)&&!d.health[k].error);
-  const hour=k=>good(k)?d[k].find(a=>a.t<=now&&now<a.t+3600):null;
+  const hour=k=>good(k)&&!d.health[k].error?d[k].find(a=>a.t<=now&&now<a.t+3600):null;
   const weather=hour('Weather'),air=hour('Air');
   const points=d.points.filter(p=>p.t<=t&&p.t>t-86400&&(!live||good(p.source)));
   const near=points.reduce((a,p)=>!a||a.km>p.km?p:a,null);
@@ -152,7 +152,7 @@ class GlobalCard extends HTMLElement {
   if(id==='full'){(document.fullscreenElement?document.exitFullscreen():this.requestFullscreen()).then(()=>this.draw()).catch(()=>{});return}
   if(id==='play'){
    if(this.player)this.stop();
-   else {this.cursor??=this.now-72*3600;this.zoom=this.dx=this.dy=0;this.chosen=null;this.player=setInterval(()=>this.seek(this.cursor+3600>=this.now-60?this.now:this.cursor+3600),500)}
+   else {this.cursor??=this.now-72*3600;this.chosen=null;this.player=setInterval(()=>this.seek(this.cursor+3600>=this.now-60?this.now:this.cursor+3600),500)}
   }else if(id==='live'){this.seek(this.now);return}
   else if(id==='in'||id==='out'){const dz=id==='in'?1:-1;const z=Math.min(10,Math.max(-2,this.zoom+dz));this.dx*=2**(z-this.zoom);this.dy*=2**(z-this.zoom);this.zoom=z}
   else if(id==='home'){this.zoom=this.dx=this.dy=0;this.chosen=null}

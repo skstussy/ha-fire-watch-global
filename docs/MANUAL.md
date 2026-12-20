@@ -1,4 +1,4 @@
-# Fire Watch Global 0.1.0 manual
+# Fire Watch Global 0.1.1 manual
 
 ## Choose a place
 
@@ -11,7 +11,7 @@ Changing the centre or radius starts a new observation history. Removing an entr
 - The turquoise dot marks the place. The rings show half and all of the watch radius. Drag to pan and use +, − and the centre control to zoom and reset. Above the street projection limit the card uses a north-up polar distance plot. The bundled coastline is approximate. Small offsets and leader lines keep nearby markers distinguishable from the station.
 - Select a marker or a cluster to centre and zoom. Browse individual records under **Observations** or use the previous and next controls. Counts refer to observations. Several pixels or passes can refer to the same event. The Google Maps link shows reference imagery, which can predate an event.
 - Marker colour encodes instrument confidence. VIIRS uses low, nominal or high. For the legend MODIS values are grouped below 30, 30–79 and 80 or higher. Read each original confidence in the detail panel. The cluster colour represents its leading observation. FRP in megawatts is instantaneous radiative power. It cannot establish burned area or an incident boundary.
-- The hourly chart is accumulated locally from rolling 24-hour feeds, up to 72 hours and 1,500 observations per place. The newest are retained first. On first install and after downtime, earlier hours can be empty. Playback advances one hour per half second and displays the preceding 24 hours at each step. Drag the slider and release to seek. **Live** returns to the latest observations. Atmospheric and household panels remain current. Wind screening and arrows pause in replay.
+- The hourly chart is accumulated locally from rolling 24-hour feeds, up to 72 hours and 1,500 observations per place. The newest are retained first. On first install and after downtime, earlier hours can be empty. Playback advances one hour per half second and displays the preceding 24 hours at each step. Drag the slider and release to seek. Playback preserves the map position and zoom. **Live** returns to the latest observations. Atmospheric and household panels remain current. Wind screening and arrows pause in replay.
 
 ## Weather and smoke
 
@@ -23,7 +23,7 @@ The PM2.5 curve starts at the current model hour and runs through the cached for
 
 Under the place device use state or numeric state triggers with heat detections, nearest heat (km), modelled wind (km/h), modelled PM2.5 (µg/m³), possible wind aligned smoke and satellite feeds current. Treat unknown or unavailable separately from zero. A positive count during partial coverage is a lower bound.
 
-Only explicitly selected `mobile_app_*` notify services receive messages. The first complete observation set establishes a baseline. New observations up to six hours old inside the alert radius and transitions into wind alignment within the smoke screening area can produce one combined message per poll. The alert radius applies to new detections only. Alarms and indoor readings are display only. Quiet hours use the place clock and can span midnight. Equal hours disable quiet time. Quiet messages are skipped. Stored observation IDs suppress repeats across restarts. Saving fails closed for phone delivery. Failed notifications are not retried. Optional sound requests normal iOS sound and an Android channel. Device settings determine actual playback. No critical permissions or emergency overrides are requested.
+Only explicitly selected `mobile_app_*` notify services receive messages. The first successful set of satellite feeds establishes a baseline even when the history is capped. The cap still marks coverage as limited. New observations up to six hours old inside the alert radius and transitions into wind alignment within the smoke screening area can produce one combined message per evaluation. Cached forecast changes are checked every minute without extra downloads. Failed model requests suspend the affected estimates. The alert radius applies to new detections only. Alarms and indoor readings are display only. Quiet hours use the place clock and can span midnight. Equal hours disable quiet time. Quiet messages are skipped. Stored observation IDs suppress repeats across restarts. Saving fails closed for phone delivery. Failed notifications are not retried. A subsequent successful batch clears the service error. Service acceptance does not establish phone receipt. Optional sound requests normal iOS sound and an Android channel. Device settings determine actual playback. No critical permissions or emergency overrides are requested.
 
 ## Coverage, retention and providers
 

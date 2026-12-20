@@ -94,3 +94,21 @@ def test_modules(browser):
     assert p.locator(".pin").count() == 0
     assert not errors
     p.close()
+
+
+def test_replay_viewport(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for(timeout=5000)
+    p.locator('[data-do="in"]').click()
+    p.evaluate(
+        "()=>{const c=document.querySelector('fire-watch-global');c.dx=27;c.dy=-34;c.draw()}"
+    )
+    p.locator('[data-do="play"]').click()
+    p.wait_for_timeout(650)
+    p.locator('[data-do="play"]').click()
+    p.locator("input").press("ArrowRight")
+    assert p.evaluate(
+        "()=>{const c=document.querySelector('fire-watch-global');return [c.zoom,c.dx,c.dy]}"
+    ) == [1, 27, -34]
+    p.close()

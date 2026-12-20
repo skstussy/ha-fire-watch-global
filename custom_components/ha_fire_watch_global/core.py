@@ -164,7 +164,7 @@ def evaluate(data, now):
     complete = all(fresh(health.get(s), now) and not health[s]["error"] for s in SAT)
 
     def hour(key):
-        if fresh(health.get(key), now):
+        if fresh(health.get(key), now) and not health[key]["error"]:
             return next((r for r in data[key] if r["t"] <= now < r["t"] + 3600), None)
 
     w = hour("Weather")
@@ -186,6 +186,7 @@ def evaluate(data, now):
         "wind": w and w["wind_speed_10m"],
         "pm25": air and air["pm2_5"],
         "coverage": complete and not data["limited"],
+        "baseline": complete,
     }
 
 
@@ -209,7 +210,7 @@ def notice(data, previous, now, local_hour, settings):
     state = {
         "ids": {**{k: v for k, v in prior.items() if now - v <= DAY}, **ids},
         "smoke": previous.get("smoke") if smoke is None else smoke,
-        "ready": previous.get("ready", False) or current["coverage"],
+        "ready": previous.get("ready", False) or current["baseline"],
     }
     start, end = settings["quiet_start"], settings["quiet_end"]
     quiet = (local_hour - start) % 24 < (end - start) % 24

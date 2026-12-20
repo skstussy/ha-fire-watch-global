@@ -57,6 +57,8 @@ class Watch:
             if now >= self.next:
                 self.next = now + self.opt["interval"] * 60
                 await self.refresh()
+            else:
+                await self.check_alerts(now, persist=False)
             self.values = evaluate(self.data, int(time()))
             for cb in list(self.listeners):
                 cb()
@@ -90,6 +92,9 @@ class Watch:
             limited=len(rows) > LIMIT or (self.data["limited"] and len(rows) >= LIMIT),
             updated=now,
         )
+        await self.check_alerts(now, persist=True)
+
+    async def check_alerts(self, now, persist):
         state, message = notice(
             self.data,
             self.state,
@@ -97,6 +102,8 @@ class Watch:
             datetime.fromtimestamp(now, self.zone).hour,
             self.opt,
         )
+        if not persist and self.state == state and not self.data.get("storage_error"):
+            return
         try:
             await self.store.async_save(
                 {
@@ -112,7 +119,8 @@ class Watch:
             return
         self.data["storage_error"] = False
         self.state = state
-        if message:
+        if message and self.opt.get("phones"):
+            failed = False
             for target in self.opt.get("phones", []):
                 if not target.startswith("mobile_app_"):
                     continue
@@ -122,5 +130,6 @@ class Watch:
                 try:
                     await self.hass.services.async_call("notify", target, payload, blocking=True)
                 except Exception:  # noqa: BLE001 - isolate external HA services
-                    self.data["delivery"] = "Service error"
+                    failed = True
                     _LOGGER.warning("Companion notification service failed")
+            self.data["delivery"] = "Service error" if failed else "Service called"
