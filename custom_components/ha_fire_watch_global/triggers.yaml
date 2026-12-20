@@ -190,3 +190,83 @@ window_shift:
         device:
           filter:
             - integration: ha_fire_watch_global
+zone_entry:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+edge_crossing:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+evidence_overlap:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+outside_high:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+inside_after:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+watch_resolved:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+source_lost:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+source_recovered:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+delivery_failed:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+storage_recovered:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global

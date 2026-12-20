@@ -10,9 +10,12 @@ from zoneinfo import ZoneInfo
 
 from .core import DAY, available, geo, number
 from .evidence import CAP, EONET
+from .international import CANADA, SOUTH_AUSTRALIA, context_urls
 from .watchdesk import perimeter, timeline
 
 REGIONS = {
+    "CA": ("CA", 41, -142, 84, -52),
+    "SA": ("AU", -39, 129, -25, 141),
     "QLD": ("AU", -29.2, 137.9, -9, 154),
     "NSW": ("AU", -38, 140, -27, 154),
     "BC": ("CA", 48, -140, 61, -114),
@@ -40,12 +43,20 @@ def routes(opt, now):
             ],
         )
     )
-    result = {}
+    result = context_urls(opt, now)
     if opt.get("authorities"):
         for key, (code, s, w, n, e) in REGIONS.items():
-            if country != code or y + r < s or y - r > n or x + dx < w or x - dx > e:
+            if country != code and not (opt.get("cross_border") and code in ("CA", "US")):
                 continue
-            if key == "QLD":
+            if y + r < s or y - r > n or x + dx < w or x - dx > e:
+                continue
+            if key == "CA":
+                if opt.get("national"):
+                    result[key] = CANADA
+            elif key == "SA":
+                if opt.get("south_au"):
+                    result[key] = SOUTH_AUSTRALIA
+            elif key == "QLD":
                 result[key] = (
                     "https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert.json"
                 )

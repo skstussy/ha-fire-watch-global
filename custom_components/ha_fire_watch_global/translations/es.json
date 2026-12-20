@@ -62,7 +62,24 @@
           "eonet": "Catálogo de eventos de NASA EONET (complementario)",
           "station_speed": "Velocidad del viento local",
           "station_from": "Dirección de procedencia (°)",
-          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)"
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
+          "national": "Canadá · incendios activos federales",
+          "south_au": "Australia Meridional · incendios CFS",
+          "cross_border": "Incluir organismos transfronterizos de EE. UU. y Canadá",
+          "inpe": "Sudamérica · INPE GOES-19 día UTC anterior",
+          "aerosols": "Incluir polvo y espesor óptico de aerosoles",
+          "openaq_key": "Clave de API OpenAQ opcional",
+          "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
+          "zone_inner": "Radio de zona interior (km)",
+          "zone_middle": "Radio de zona intermedia (km)",
+          "notify_inner": "Avisar al entrar en zona interior",
+          "notify_middle": "Avisar al entrar en zona intermedia",
+          "notify_outer": "Avisar al entrar en zona exterior",
+          "edge_threshold": "Umbral de distancia al perímetro (km)",
+          "intelligent": "Activar avisos de indicios y zonas",
+          "recovery_alert": "Incluir avisos de recuperación de fuentes",
+          "cooldown": "Minutos entre avisos de indicios",
+          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas"
         }
       }
     },
@@ -75,7 +92,10 @@
       "requires_models": "Activa los pronósticos.",
       "duplicate": "Usa sensores distintos.",
       "path": "Usa una ruta local del panel.",
-      "station": "Selecciona ambos sensores de viento."
+      "station": "Selecciona ambos sensores de viento.",
+      "station_id": "Introduce la ubicación numérica y la clave OpenAQ.",
+      "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
+      "agency_required": "Activa los informes oficiales."
     }
   },
   "options": {
@@ -140,7 +160,24 @@
           "eonet": "Catálogo de eventos de NASA EONET (complementario)",
           "station_speed": "Velocidad del viento local",
           "station_from": "Dirección de procedencia (°)",
-          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)"
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
+          "national": "Canadá · incendios activos federales",
+          "south_au": "Australia Meridional · incendios CFS",
+          "cross_border": "Incluir organismos transfronterizos de EE. UU. y Canadá",
+          "inpe": "Sudamérica · INPE GOES-19 día UTC anterior",
+          "aerosols": "Incluir polvo y espesor óptico de aerosoles",
+          "openaq_key": "Clave de API OpenAQ opcional",
+          "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
+          "zone_inner": "Radio de zona interior (km)",
+          "zone_middle": "Radio de zona intermedia (km)",
+          "notify_inner": "Avisar al entrar en zona interior",
+          "notify_middle": "Avisar al entrar en zona intermedia",
+          "notify_outer": "Avisar al entrar en zona exterior",
+          "edge_threshold": "Umbral de distancia al perímetro (km)",
+          "intelligent": "Activar avisos de indicios y zonas",
+          "recovery_alert": "Incluir avisos de recuperación de fuentes",
+          "cooldown": "Minutos entre avisos de indicios",
+          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas"
         }
       }
     },
@@ -153,7 +190,10 @@
       "requires_models": "Activa los pronósticos.",
       "duplicate": "Usa sensores distintos.",
       "path": "Usa una ruta local del panel.",
-      "station": "Selecciona ambos sensores de viento."
+      "station": "Selecciona ambos sensores de viento.",
+      "station_id": "Introduce la ubicación numérica y la clave OpenAQ.",
+      "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
+      "agency_required": "Activa los informes oficiales."
     }
   },
   "triggers": {
@@ -367,6 +407,96 @@
     "window_shift": {
       "name": "Cambio de la próxima ventana de viento",
       "description": "Cambio de la próxima ventana de viento.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "zone_entry": {
+      "name": "Informe en nueva zona",
+      "description": "Informe en nueva zona.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "edge_crossing": {
+      "name": "Perímetro publicado más cercano",
+      "description": "Perímetro publicado más cercano.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "evidence_overlap": {
+      "name": "Viento alineado y elevación exterior persistente",
+      "description": "Viento alineado y elevación exterior persistente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "outside_high": {
+      "name": "Tres muestras exteriores elevadas",
+      "description": "Tres muestras exteriores elevadas.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "inside_after": {
+      "name": "Aumento interior tras elevación exterior",
+      "description": "Aumento interior tras elevación exterior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "watch_resolved": {
+      "name": "Incidente seguido finalizado oficialmente",
+      "description": "Incidente seguido finalizado oficialmente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "source_lost": {
+      "name": "Nueva fuente no disponible",
+      "description": "Nueva fuente no disponible.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "source_recovered": {
+      "name": "Fuente recuperada",
+      "description": "Fuente recuperada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "delivery_failed": {
+      "name": "Error del servicio de avisos",
+      "description": "Error del servicio de avisos.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "storage_recovered": {
+      "name": "Guardado del historial recuperado",
+      "description": "Guardado del historial recuperado.",
       "fields": {
         "device_id": {
           "name": "Lugar"

@@ -130,7 +130,7 @@ export function plot(card, points, weather, tone) {
   }
   if(card.showReports)for(const e of card.d.unlinked||[])if(card.usable(e.feed))for(const ring of e.rings)outline(ring,'#d89739','#f0ac3f21');
   if(card.showReports)for(const r of card.d.reports||[]){
-   if(r.missing||r.out||!card.usable(r.agency))continue;
+   if(r.missing||r.out||r.expires&&r.expires<=card.now||!card.usable(r.agency))continue;
    if(r.expires&&card.now>=r.expires)continue;
    for(const ring of (!r.boundary||card.usable(r.boundary))?r.rings||[]:[])outline(ring,card.highlight===r.id?'#d04a24':'#ff7478',card.highlight===r.id?'#ff784655':'#ff374631');
    const [a,b]=pos(r.point[1],r.point[0]);
@@ -143,6 +143,30 @@ export function plot(card, points, weather, tone) {
    box.querySelector('.surface').append(el)
   }
  }
+ if(card.view==='map'&&!card.cursor){
+  c.save();
+  const colors=[card.paint[5],card.paint[2],card.paint[3]];
+  for(const [i,z] of (card.d.zones||[]).entries()){
+   if(!card.zonesOn[i])continue;
+   c.beginPath();
+   for(let a=0;a<=360;a+=2)c.lineTo(...end(z.limit,a));
+   c.closePath();c.strokeStyle=colors[i];c.lineWidth=2;c.setLineDash(i===0?[]:[3+i*3,5]);c.stroke();
+   if(i){c.moveTo(...end(card.d.zones[i-1].limit,0));for(let a=0;a<=360;a+=2)c.lineTo(...end(card.d.zones[i-1].limit,a));c.closePath()}
+   c.fillStyle=colors[i];c.globalAlpha=.09;c.fill("evenodd");c.globalAlpha=1
+  }
+  c.setLineDash([]);
+  if(card.goes&&card.usable('INPE'))for(const p of card.d.inpe?.points||[]){
+   const [x,y]=pos(p.lat,p.lon);c.fillStyle='#ab65d8';c.fillRect(x-3,y-3,6,6);c.strokeStyle=card.paint[5];c.strokeRect(x-3,y-3,6,6)
+  }
+  if(card.otherPlaces)for(const e of card.all){
+   if(e.entity_id===card.idPlace)continue;
+   const d=e.attributes.fwg,[x,y]=pos(d.location.latitude,d.location.longitude);
+   if(x<0||x>W||y<0||y>H)continue;
+   c.font='bold 12px system-ui';c.fillStyle=card.paint[0];c.fillRect(x+6,y-13,c.measureText(d.name).width+8,19);
+   c.fillStyle=card.paint[5];c.fillText(d.name,x+10,y);c.beginPath();c.arc(x,y,5,0,2*Math.PI);c.fill()
+  }
+  c.restore()
+ }
  if(card.rings){
   for(const part of [.5,1]){
    c.beginPath();
@@ -153,7 +177,19 @@ export function plot(card, points, weather, tone) {
  }
  if(card.wind&&weather&&weather.wind_speed_10m>=1){
   box.querySelector('.windwave')?.remove();
-  if(!card.settings.still){
+  if(!card.settings.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   box.querySelector('.drift7')?.remove();
+   if(card.cursor&&card.settings.particles7!==false){
+    const trail=document.createElement('div');trail.className='drift7';trail.setAttribute('aria-hidden','true');
+    const theta=(weather.wind_direction_10m+90)*rad,dx=90*Math.cos(theta),dy=90*Math.sin(theta);
+    trail.style.cssText=`--x7:${dx}px;--y7:${dy}px;--angle7:${weather.wind_direction_10m+90}deg;--rate7:${Math.max(.9,5/(1+weather.wind_speed_10m/8))}s`;
+    for(let j=0;j<64;j++){
+     const dash=document.createElement('i');
+     dash.style.cssText=`left:${j*31.3%120-10}%;top:${j*53.8%120-10}%;animation-delay:-${j*.317}s`;
+     trail.append(dash)
+    }
+    box.querySelector('.surface').append(trail)
+   }
    const el=document.createElement('div');el.className='windwave';el.setAttribute('aria-hidden','true');
    el.style.cssText=`left:${ox}px;top:${oy}px;transform:rotate(${weather.wind_direction_10m+90}deg);--pace:${Math.max(.7,5/(1+weather.wind_speed_10m/8))}s`;
    el.innerHTML='<i></i><i></i><i></i>';box.querySelector('.surface').append(el)

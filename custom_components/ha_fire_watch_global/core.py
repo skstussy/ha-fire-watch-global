@@ -147,6 +147,8 @@ def forecast(data, source, now, hours=12):
 
 
 def fresh(meta, now):
+    if meta and meta.get("context_until"):
+        return meta["at"] <= now < meta["context_until"]
     return bool(
         meta
         and 0 <= now - meta["at"] <= min(3 * 3600, meta["interval"] + 1800)

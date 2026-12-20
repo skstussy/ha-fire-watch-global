@@ -462,3 +462,58 @@ def test_linked_revision_requires_review(browser):
     assert p.locator('[data-do="confirmcase"]').count() == 0
     assert "linked revision has changed" in p.locator(".case").inner_text()
     p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 1024, 3840])
+def test_command_modes(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 900 if width < 3840 else 2160})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    assert "17.4" in p.locator(".opMetric").inner_text()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.style.setProperty('--primary-text-color','#745bae');c.draw()}"""
+    )
+    assert p.locator(".opLead h2").evaluate("e=>getComputedStyle(e).color") == "rgb(116, 91, 174)"
+
+    def click(key):
+        p.locator(f'[data-do="{key}"]').click(timeout=6000)
+        assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+2"), key
+
+    click("jump-incidents")
+    p.locator(".rail7 summary").click(timeout=5000)
+    assert "Agency" in p.locator(".rail7").inner_text()
+    click("view-map")
+    click("zone-0")
+    assert p.locator('[data-do="zone-0"]').get_attribute("aria-pressed") == "false"
+    click("places7")
+    click("view-air")
+    assert "0.124" in p.locator("ha-card").inner_text()
+    click("view-timeline")
+    assert "Peak FRP" in p.locator("ha-card").inner_text()
+    p.locator(".track input").evaluate("e=>{e.value=163;e.dispatchEvent(new Event('change'))}")
+    assert p.locator(".drift7 i").count() == 64
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.settings.still=true;c.draw()}"""
+    )
+    assert not p.locator(".drift7").count()
+    assert not errors
+    p.close()
+
+
+def test_analyst_review(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.settings.adaptive=false;c.d.summary.repeat={'4,5':5};c.draw()}"""
+    )
+    assert not p.locator(".ops7").count()
+    p.locator('[data-do="view-timeline"]').click()
+    p.locator("[data-cell]").select_option("Industrial", timeout=5000)
+    assert p.locator("[data-cell]").input_value() == "Industrial"
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator('[data-do="sim-intelligence"]').click()
+    assert "No notification sent" in p.locator(".preview").inner_text()
+    p.close()

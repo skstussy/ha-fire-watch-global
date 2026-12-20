@@ -18,6 +18,7 @@ def item(i=0, edge=None):
         "level": "test",
         "status": "Reported",
         "point": [100, 10],
+        "km": 0.0,
         "rings": [],
         "edge": edge,
         "missing": False,

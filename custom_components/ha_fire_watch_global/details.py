@@ -15,6 +15,7 @@ def compact(data):
         if k
         not in (
             "frames",
+            "screens",
             "measurements",
             "predictions",
             "edges",
@@ -98,9 +99,10 @@ def layers(hass, connection, msg):
     {
         vol.Required("type"): DOMAIN + "/watch",
         vol.Required("entity_id"): str,
-        vol.Required("action"): vol.In(["watch", "remove", "ack", "pause", "resume"]),
+        vol.Required("action"): vol.In(["watch", "remove", "ack", "pause", "resume", "label"]),
         vol.Required("uid"): str,
         vol.Optional("expected"): list,
+        vol.Optional("label"): str,
     }
 )
 @websocket_api.async_response
@@ -133,7 +135,12 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            change(draft, msg["action"], msg["uid"], int(time()), msg.get("expected"))
+            if msg["action"] == "label":
+                from .command import set_label
+
+                set_label(draft, msg["uid"], msg.get("label", ""))
+            else:
+                change(draft, msg["action"], msg["uid"], int(time()), msg.get("expected"))
         except ValueError:
             connection.send_error(msg["id"], "invalid", "Report unavailable or watchlist full")
             return

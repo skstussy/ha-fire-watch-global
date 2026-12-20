@@ -54,6 +54,16 @@ async def async_get_triggers(hass):
             "perimeter_change",
             "wind_window",
             "window_shift",
+            "zone_entry",
+            "edge_crossing",
+            "evidence_overlap",
+            "outside_high",
+            "inside_after",
+            "watch_resolved",
+            "source_lost",
+            "source_recovered",
+            "delivery_failed",
+            "storage_recovered",
             "particle_overlap",
         )
     }

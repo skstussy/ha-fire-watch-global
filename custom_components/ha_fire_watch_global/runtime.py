@@ -7,10 +7,12 @@ from time import time, time_ns
 from zoneinfo import ZoneInfo
 
 from .alerts import deliver, previews, record
+from .command import advisory, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
 from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
+from .international import local_inpe, station_report
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
 from .regional import associate, hms_url, regional, routes
@@ -50,6 +52,10 @@ class Watch:
             retention=self.retention,
             interval=int(opt.get("interval", 60)) * 60,
             watch={},
+            zones=zones(opt),
+            labels={},
+            screens=[],
+            failures={},
             measurements={},
             predictions=[],
             simulation=previews(opt),
@@ -117,6 +123,19 @@ class Watch:
             )
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
+            self.data.update(labels=old.get("labels", {}), failures=old.get("failures", {}))
+            cfg = [
+                self.data["zones"],
+                self.opt.get("edge_threshold"),
+                self.opt.get("outdoor"),
+                self.opt.get("indoor"),
+                self.opt.get("particles"),
+                self.data["country"],
+            ]
+            if cfg == old.get("command_settings"):
+                self.data["screens"] = old.get("screens", [])
+            else:
+                self.state.pop("intelligence", None)
             self.data["predictions"] = old.get("predictions", [])
             for key in ("outdoor", "indoor"):
                 if self.opt.get(key) and old.get(key) == self.opt[key]:
@@ -157,6 +176,8 @@ class Watch:
                 endpoints[key] = paths[key][1]
             else:
                 self.data["health"].pop(key, None)
+        stations = {}
+        self.data.update(public_station=None, inpe=None)
         agencies = {}
         results = await asyncio.gather(
             *(self.client.fetch(k, u, self.opt) for k, u in endpoints.items()),
@@ -183,6 +204,12 @@ class Watch:
                 continue
             if k in paths:
                 self.data["paths"].append({**paths[k][0], "series": value, "key": k})
+            elif k == "INPE":
+                self.data["inpe"] = await self.hass.async_add_executor_job(
+                    local_inpe, self.data, value
+                )
+            elif k in ("OpenAQ", "Station"):
+                stations[k] = value
             elif k == "EONET":
                 self.data["catalogue"] = locate(self.data, k, value)
                 self.data["catalogue_partial"] = (
@@ -198,6 +225,18 @@ class Watch:
                     meta["error"] = "Analysis older than 24 h"
             else:
                 agencies[k] = value
+        if len(stations) == 2:
+            try:
+                self.data["public_station"] = station_report(
+                    self.opt, stations["Station"], stations["OpenAQ"], now
+                )
+            except ValueError, KeyError, TypeError, IndexError, AttributeError:
+                self.data["health"]["OpenAQ"]["error"] = "No eligible recent PM2.5 reading"
+        if "CA" in agencies and "BC" in endpoints:
+            agencies["CA"] = {
+                **agencies["CA"],
+                "rows": [r for r in agencies["CA"]["rows"] if not r["name"].startswith("BC · ")],
+            }
         previous = {r["id"]: r for r in self.data["reports"]}
         # Project published boundaries away from the Home Assistant event loop.
         report_data = {k: self.data.get(k) for k in ("location", "radius", "baselines")}
@@ -384,10 +423,17 @@ class Watch:
             self.revision += 1
         for r in self.data["reports"]:
             r["ref"] = reference(r, getattr(self, "place_id", ""))
+        events7 = transitions(self.data, self.opt, now, self.state, state, evidence)
+        if persist:
+            for k, meta in self.data["health"].items():
+                if not available(meta, now):
+                    rec = self.data["failures"].setdefault(k, {"count": 0})
+                    rec.update(t=now, count=rec["count"] + 1, reason=meta.get("error") or "Stale")
         targets = {}
         changed, reminders = review(self.data, self.opt, now, targets)
         if changed:
             signals.append("watch_update")
+        signals += [s for s in events7 if s != "zone_notify"]
         signals += sorted(self.pending)
         self.pending.clear()
         state["failed"] = sorted(k for k, a in self.data["health"].items() if not available(a, now))
@@ -430,6 +476,14 @@ class Watch:
                     more = f" (+{len(items) - 3} more)" if len(items) > 3 else ""
                     lines.append(label + " · " + "; ".join(v[:70] for v in items[:3]) + more)
             parts["official"] = " ".join(filter(None, lines))
+        state["advisories"] = self.state.get("advisories", {})
+        if (
+            self.opt.get("intelligent")
+            and self.opt.get("phones")
+            and now >= self.data["paused"]
+            and (local - start) % 24 >= (end - start) % 24
+        ):
+            parts["intelligence"] = advisory(self.opt, events7, self.state, state, now)
         if now < self.data["paused"]:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
@@ -500,6 +554,17 @@ class Watch:
             await self.store.async_save(
                 {
                     "save_failures": self.data.get("save_failures", 0),
+                    "labels": self.data["labels"],
+                    "screens": self.data["screens"],
+                    "failures": self.data["failures"],
+                    "command_settings": [
+                        self.data["zones"],
+                        self.opt.get("edge_threshold"),
+                        self.opt.get("outdoor"),
+                        self.opt.get("indoor"),
+                        self.opt.get("particles"),
+                        self.data["country"],
+                    ],
                     "history_health": self.data["history_health"],
                     "archive": self.data["archive"],
                     "reports": self.data["reports"],
@@ -529,6 +594,10 @@ class Watch:
             self.data["save_failures"] = self.data.get("save_failures", 0) + 1
             _LOGGER.warning("Cannot save Fire Watch Global history. Phone delivery suspended")
             return
+        if self.data.get("storage_error"):
+            record(self, int(time()), "Storage", "Recovered")
+            if self.dispatch:
+                self.dispatch("storage_recovered")
         self.data["storage_error"] = False
         self.data["saved_at"] = time_ns() // 1_000_000_000
         return True

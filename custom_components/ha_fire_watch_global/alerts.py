@@ -59,13 +59,15 @@ def previews(opt):
     for n, target in enumerate(dict.fromkeys(opt.get("phones", [])), 1):
         disabled = [
             k
-            for k in ("advisory", "escalated", "official", "alarm")
+            for k in ("advisory", "escalated", "official", "alarm", "intelligence")
             if target in opt.get("exclude_" + k, [])
         ]
         if not opt.get("alarm_notify"):
             disabled.append("alarm")
         if not opt.get("agency_alerts"):
             disabled.append("official")
+        if not opt.get("intelligent"):
+            disabled.append("intelligence")
         if not opt.get("escalation"):
             disabled.append("escalated")
         rows.append(
@@ -130,6 +132,8 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
         *(send(target) for target in dict.fromkeys(opts.get("phones", [])))
     )
     failed = False in results
+    if failed and getattr(rt, "dispatch", None):
+        rt.dispatch("delivery_failed")
     if failed or True in results:
         rt.data["delivery"] = "Service error" if failed else "Service called"
 

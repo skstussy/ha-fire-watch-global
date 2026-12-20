@@ -53,6 +53,10 @@ async def test_install(tmp_path):
             form = first["data_schema"]({})
             assert not form.get("phones") and not form["models"]
             assert not form.get("alarm_notify") and not form.get("authorities")
+            incorrect = await e.flow.async_configure(
+                first["flow_id"], form | {"zone_inner": 30, "zone_middle": 10}
+            )
+            assert incorrect["errors"] == {"base": "zone_order"}
             invalid_platform = await e.flow.async_configure(
                 first["flow_id"], form | {"ios": ["mobile_app_mock"]}
             )

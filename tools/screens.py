@@ -37,6 +37,7 @@ with sync_playwright() as p:
                     page.screenshot(path="docs/compare.png", full_page=True)
                     page.locator('[data-do="split"]').click()
                 if view == "map":
+                    page.screenshot(path="docs/zones.png", full_page=True)
                     page.locator('[data-do="scope-world"]').click()
                 page.screenshot(path="docs/" + view + ".png", full_page=True)
     b.close()

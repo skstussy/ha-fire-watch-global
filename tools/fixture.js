@@ -29,6 +29,9 @@ function demo(name,lat,lon,zone){
  route:{agree:2,readings:[[base,23,320],[base,12,272],[base,22,318]]},
  windows:[{start:base,end:base+3*3600},{start:base+17*3600,end:base+20*3600}],
  journal:[{t:now-1500,kind:'Example agency update',status:'Simulation'}]});
+ fwg.zones=[{name:'Inner',limit:5},{name:'Middle',limit:20},{name:'Outer',limit:65}];fwg.zone_counts=[0,1,0];fwg.labels={};
+ fwg.analysis={covered:true,end:base,rows:names.slice(0,3).map((name,i)=>({name,previous:{peak:13+i*2,count:1+i,passes:2},recent:{peak:15+i,count:4-i,passes:3}}))};
+ fwg.candidates=['0'];fwg.coincidence={eligible:8,paired:6,rises:2};fwg.trends={indoor:{n:4,delta:1.3},outdoor:{n:4,delta:2.7}};Air[0].dust=4;Air[0].aerosol_optical_depth=.124;
  fwg.threshold=35;fwg.duration={above:2700,covered:68400,threshold:35};
  fwg.arrivals=[{t:base+3600,count:3}];fwg.station_enabled=true;fwg.station={speed:18,from:320,at:now-80};
  fwg.verification={n:62,mae:3.7,latest:{t:base,saved:base-86400,sample:now-120,value:9.6,pm:12.2}};

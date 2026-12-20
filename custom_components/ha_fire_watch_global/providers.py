@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from .core import FIELDS, SAT, forecast, nearby, parse_csv
 from .evidence import catalogue, wa
 from .intelligence import world_cells
+from .international import STATIONS, inpe, national, south
 from .monitoring import path_hours
 from .regional import parse_hms, parse_incidents
 from .watchdesk import warnings
@@ -36,6 +37,8 @@ def urls(area, opt):
                 args["wind_speed_unit"] = "kmh"
             else:
                 args["domains"] = "cams_global"
+                if opt.get("aerosols"):
+                    args["hourly"] += ",dust,aerosol_optical_depth"
             result[key] = origin + "?" + urlencode(args)
     return result
 
@@ -83,7 +86,9 @@ class Client:
         self.cache = {}
         self.slots = asyncio.Semaphore(3)
 
-    async def read(self, url, key, now):
+    async def read(self, url, key, now, api_key=None):
+        if api_key and (not url.startswith(STATIONS) or key not in ("Station", "OpenAQ")):
+            raise ValueError
         async with (
             self.slots,
             asyncio.timeout(55),
@@ -97,6 +102,8 @@ class Client:
                         }
                     }
                     if key == "NWS"
+                    else {"headers": {"X-API-Key": api_key}}
+                    if api_key
                     else {}
                 ),
             ) as r,
@@ -116,6 +123,16 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
+            if key in ("Station", "OpenAQ"):
+                data = json.loads(raw)["results"]
+                if not isinstance(data, list):
+                    raise ValueError
+                return data, now, "", 0
+            if key in ("CA", "SA", "INPE"):
+                decoder = {"CA": national, "SA": south, "INPE": inpe}[key]
+                value = await self.hass.async_add_executor_job(decoder, raw, now)
+                stamp = value["issued"] if key == "SA" else now
+                return value, stamp, "", 0
             if key in ("EONET", "WA"):
                 parsed = await self.hass.async_add_executor_job(
                     wa if key == "WA" else catalogue, raw, now
@@ -135,6 +152,18 @@ class Client:
             if count < 24:
                 raise ValueError
             rows = extended(data, key, now, count)
+            if key == "Air":
+                for row in rows:
+                    i = hours.index(row["t"])
+                    for metric in ("dust", "aerosol_optical_depth"):
+                        vals = data["hourly"].get(metric)
+                        if (
+                            isinstance(vals, list)
+                            and i < len(vals)
+                            and type(vals[i]) in (int, float)
+                            and 0 <= vals[i] < 1e6
+                        ):
+                            row[metric] = vals[i]
             return rows, now, "", 0
 
     async def fetch(self, key, url, opt):
@@ -142,7 +171,11 @@ class Client:
         self.cache = {
             k: v for k, v in self.cache.items() if v.lock.locked() or v.due + 10800 >= now
         }
-        slot = self.cache.setdefault(url, Resource())
+        from hashlib import sha256
+
+        api_key = opt.get("openaq_key") if key in ("Station", "OpenAQ") else None
+        cache_key = (url, sha256(api_key.encode()).digest()) if api_key else url
+        slot = self.cache.setdefault(cache_key, Resource())
         interval = opt["interval"] * 60
         async with slot.lock:
             now = int(time())
@@ -150,7 +183,13 @@ class Client:
                 start = monotonic()
                 slot.calls += 1
                 try:
-                    value, stamp, error, delay = await self.read(url, key, now)
+                    value, stamp, error, delay = (
+                        await self.read(url, key, now, api_key)
+                        if api_key
+                        else await self.read(url, key, now)
+                    )
+                except ValueError, KeyError, TypeError, IndexError, AttributeError:
+                    value, stamp, error, delay = None, 0, "Schema or timestamp rejected", 0
                 except Exception:  # noqa: BLE001 - isolate provider failures and never log URLs
                     value, stamp, error, delay = None, 0, "Request or validation failed", 0
                 slot.latency = round(1000 * (monotonic() - start))
@@ -165,7 +204,13 @@ class Client:
                     slot.value = value
                     slot.at = now
                     slot.stamp = stamp
-                    slot.due = now + 3600
+                    slot.due = now + (7200 if key == "CA" else 3600)
+                    if key == "INPE":
+                        # Prior-day file is completed around midday UTC. Fetch again then.
+                        start = now // 86400 * 86400
+                        slot.due = max(
+                            now + 3600, start + 46800 if now - start < 46800 else start + 86400
+                        )
                     slot.failures = 0
             else:
                 slot.hits += 1
@@ -173,6 +218,8 @@ class Client:
                 slot.cells = await self.hass.async_add_executor_job(
                     world_cells, slot.value or [], now
                 )
+            if key == "CA":
+                interval = max(interval, 7200)
             meta = {
                 "requests": slot.calls,
                 "hits": slot.hits,
@@ -185,6 +232,8 @@ class Client:
                 "due": max(slot.due, now + interval),
                 "error": slot.error,
             }
+            if key == "INPE":
+                meta["context_until"] = min(slot.at // 86400 * 86400 + 86400, slot.due + interval)
             if opt.get("aggregate"):
                 return meta, slot.cells
             value = slot.value

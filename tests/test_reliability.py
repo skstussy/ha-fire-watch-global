@@ -1,7 +1,7 @@
 """Reproduce the five v0.1.1 failures with synthetic feeds and fake services."""
 
 from datetime import UTC
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 from custom_components.ha_fire_watch_global.core import LIMIT, SAT, evaluate, notice
 from custom_components.ha_fire_watch_global.runtime import Watch
@@ -103,7 +103,7 @@ async def test_independent_baselines():
     d["health"]["NOAA-20"]["error"] = ""
     d["points"].append(dict(d["points"][0], id="old", source="NOAA-20"))
     await rt.check_alerts(T + 180, True)
-    rt.dispatch.assert_called_once_with("coverage")
+    assert rt.dispatch.call_args_list == [call("coverage"), call("source_recovered")]
 
 
 async def test_automation_during_store_failure():
@@ -116,7 +116,7 @@ async def test_automation_during_store_failure():
     rt.dispatch.assert_called_once_with("nearby")
     await rt.check_alerts(T + 120, False)
     assert not rt.data["storage_error"]
-    rt.dispatch.assert_called_once()
+    assert rt.dispatch.call_args_list == [call("nearby"), call("storage_recovered")]
     rt.hass.services.async_call.assert_awaited_once()
     assert "delayed" in rt.hass.services.async_call.call_args.args[2]["message"]
 

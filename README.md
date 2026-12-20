@@ -13,6 +13,14 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.7.0
+
+Monitor separate property zones, review agency and satellite timelines, and compare particle trends against earlier wind windows. Includes adaptive incident focus, archived wind animation, 34 visual triggers, opt-in Canadian and South Australian reports, historical INPE context, optional OpenAQ readings and retained provider diagnostics. Phone tests used simulated targets only. European, Tasmanian, Victorian and Northern Territory warnings remain manual links.
+
+![Global monitoring zones, simulated data](docs/zones.png)
+
+See [configuration and data coverage](docs/MANUAL.md) before enabling a feed. The South American overlay shows prior-day satellite heat only. Tracking and replay are awareness tools. New providers, phone advisories and optional OpenAQ access are off by default.
+
 ## New in v0.6.1
 
 Calculate boundary distances across every exterior polygon before simplifying map geometry. Preserve timestamp order, distance baselines, tracked resolutions and acknowledgements. Prioritise changed reports in Companion links and avoid minute-by-minute storage churn. During a save failure, hold up to 20 advisory batches in memory for up to 15 minutes. Recheck quiet hours, snoozes and watched revisions on recovery. A restart clears this queue.
@@ -31,7 +39,7 @@ Protect watched reports during feed interruptions and large incidents. Match ack
 
 ## New in v0.5.0
 
-Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. Canada beyond BC and European warning services are reference links only.
+Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. European warnings remain manual links. The optional Canadian national adapter was added in v0.7.0.
 
 - Watch an individual agency report, acknowledge updates or snooze built-in advisory messages for one hour. Administrator access is required.
 - Compare observations across 1, 6, 12 and 24 hours. View retained agency boundary snapshots on Timeline. Dashed outlines represent archived shapes only.

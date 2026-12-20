@@ -69,6 +69,27 @@ def schema(hass, old):
     fields.update(
         {
             field("authorities", False): bool,
+            **{
+                field(k, False): bool
+                for k in (
+                    "national",
+                    "south_au",
+                    "cross_border",
+                    "inpe",
+                    "aerosols",
+                    "notify_inner",
+                    "notify_middle",
+                    "notify_outer",
+                    "intelligent",
+                    "recovery_alert",
+                )
+            },
+            optional("openaq_key"): selector({"text": {"type": "password"}}),
+            optional("openaq_station"): str,
+            optional("zone_inner"): num(1, 500, "km"),
+            optional("zone_middle"): num(1, 500, "km"),
+            optional("edge_threshold"): num(1, 500, "km"),
+            field("cooldown", 60): num(5, 1440, "min"),
             field("agency_alerts", False): bool,
             field("hms", False): bool,
             field("multipoint", False): bool,
@@ -146,6 +167,7 @@ def schema(hass, old):
             "exclude_alarm",
             "exclude_official",
             "exclude_escalated",
+            "exclude_intelligence",
             "exclude_advisory",
             "standard_only",
         ):
@@ -163,6 +185,24 @@ async def validate(hass, values):
         or not values["country"].isalpha()
     ):
         return {"country": "country"}
+    if (
+        bool(values.get("openaq_key")) != bool(values.get("openaq_station"))
+        or not values.get("openaq_station", "1").isdigit()
+    ):
+        return {"base": "station_id"}
+    if (
+        not values.get("zone_inner", min(5, values["radius"]))
+        <= values.get("zone_middle", min(20, values["radius"]))
+        <= values["radius"]
+        or values.get("edge_threshold", 1) > values["radius"]
+    ):
+        return {"base": "zone_order"}
+    if any(values.get(k) for k in ("national", "south_au", "cross_border")) and not values.get(
+        "authorities"
+    ):
+        return {"base": "agency_required"}
+    if values.get("aerosols") and not values.get("models"):
+        return {"aerosols": "requires_models"}
     ios = set(values.get("ios", []))
     android = set(values.get("android", []))
     if ios & android or (ios | android) - set(values.get("phones", [])):

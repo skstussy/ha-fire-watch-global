@@ -62,7 +62,24 @@
           "eonet": "NASA EONET event catalogue (supplementary)",
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
-          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)"
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
+          "national": "Canada · federal active fire listings",
+          "south_au": "South Australia · CFS vegetation incidents",
+          "cross_border": "Include US and Canadian agencies across borders",
+          "inpe": "South America · INPE GOES-19 previous UTC day",
+          "aerosols": "Include modelled dust and aerosol optical depth",
+          "openaq_key": "Optional OpenAQ API key",
+          "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
+          "zone_inner": "Inner zone radius (km)",
+          "zone_middle": "Middle zone radius (km)",
+          "notify_inner": "Advise on inner zone entry",
+          "notify_middle": "Advise on middle zone entry",
+          "notify_outer": "Advise on outer zone entry",
+          "edge_threshold": "Boundary crossing distance (km)",
+          "intelligent": "Enable evidence and zone phone advisories",
+          "recovery_alert": "Include provider recovery advisories",
+          "cooldown": "Minimum minutes per evidence advisory",
+          "exclude_intelligence": "Exclude these phones from evidence and zone advisories"
         }
       }
     },
@@ -75,7 +92,10 @@
       "requires_models": "Enable Open-Meteo forecasts first.",
       "duplicate": "Select a distinct sensor for each reading.",
       "path": "Use a local dashboard path without a query string.",
-      "station": "Choose both local wind sensors."
+      "station": "Choose both local wind sensors.",
+      "station_id": "Provide a numeric OpenAQ location and key together.",
+      "zone_order": "Choose increasing zone distances within the monitoring radius.",
+      "agency_required": "Enable agency reports first."
     }
   },
   "options": {
@@ -140,7 +160,24 @@
           "eonet": "NASA EONET event catalogue (supplementary)",
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
-          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)"
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
+          "national": "Canada · federal active fire listings",
+          "south_au": "South Australia · CFS vegetation incidents",
+          "cross_border": "Include US and Canadian agencies across borders",
+          "inpe": "South America · INPE GOES-19 previous UTC day",
+          "aerosols": "Include modelled dust and aerosol optical depth",
+          "openaq_key": "Optional OpenAQ API key",
+          "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
+          "zone_inner": "Inner zone radius (km)",
+          "zone_middle": "Middle zone radius (km)",
+          "notify_inner": "Advise on inner zone entry",
+          "notify_middle": "Advise on middle zone entry",
+          "notify_outer": "Advise on outer zone entry",
+          "edge_threshold": "Boundary crossing distance (km)",
+          "intelligent": "Enable evidence and zone phone advisories",
+          "recovery_alert": "Include provider recovery advisories",
+          "cooldown": "Minimum minutes per evidence advisory",
+          "exclude_intelligence": "Exclude these phones from evidence and zone advisories"
         }
       }
     },
@@ -153,7 +190,10 @@
       "requires_models": "Enable Open-Meteo forecasts first.",
       "duplicate": "Select a distinct sensor for each reading.",
       "path": "Use a local dashboard path without a query string.",
-      "station": "Choose both local wind sensors."
+      "station": "Choose both local wind sensors.",
+      "station_id": "Provide a numeric OpenAQ location and key together.",
+      "zone_order": "Choose increasing zone distances within the monitoring radius.",
+      "agency_required": "Enable agency reports first."
     }
   },
   "triggers": {
@@ -367,6 +407,96 @@
     "window_shift": {
       "name": "Upcoming wind alignment moved or cleared",
       "description": "Upcoming wind alignment moved or cleared.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "zone_entry": {
+      "name": "Report entered a monitored zone",
+      "description": "Report entered a monitored zone.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "edge_crossing": {
+      "name": "Published boundary crossed inward",
+      "description": "Published boundary crossed inward.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "evidence_overlap": {
+      "name": "Wind alignment and sustained outdoor elevation",
+      "description": "Wind alignment and sustained outdoor elevation.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "outside_high": {
+      "name": "Three elevated outdoor samples",
+      "description": "Three elevated outdoor samples.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "inside_after": {
+      "name": "Indoor rise after outdoor elevation",
+      "description": "Indoor rise after outdoor elevation.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "watch_resolved": {
+      "name": "Watched incident officially resolved",
+      "description": "Watched incident officially resolved.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "source_lost": {
+      "name": "Additional provider unavailable",
+      "description": "Additional provider unavailable.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "source_recovered": {
+      "name": "Monitored provider recovered",
+      "description": "Monitored provider recovered.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "delivery_failed": {
+      "name": "Phone notification service failed",
+      "description": "Phone notification service failed.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "storage_recovered": {
+      "name": "Place history saves recovered",
+      "description": "Place history saves recovered.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"
