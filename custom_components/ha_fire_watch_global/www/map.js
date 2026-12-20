@@ -36,6 +36,10 @@ export function plot(card, points, weather, tone) {
    pane.append(img);
   }
  }else{
+  // Reuse only static cartography. Incident, time and wind layers always redraw.
+  const key=JSON.stringify([lat,lon,W,H,scale,ox,oy,world,polar,!!card.coast,card.paint]);
+  if(card.base?.key===key)c.drawImage(card.base.canvas,0,0,W,H);
+  else{
   const grad=c.createRadialGradient(ox,oy,0,ox,oy,Math.max(W,H)*.75);
   grad.addColorStop(0,card.paint[0]);grad.addColorStop(1,card.paint[1]);c.fillStyle=grad;c.fillRect(0,0,W,H);
   c.strokeStyle=card.paint[3];c.lineWidth=1;c.beginPath();
@@ -63,6 +67,11 @@ export function plot(card, points, weather, tone) {
    for(const [width,color] of [[16,'#64b9b310'],[6,'#61cfbe24'],[1.4,card.paint[2]]]){
     c.lineWidth=width;c.strokeStyle=color;c.stroke();
    }
+  }
+  if(layer.width*layer.height<=5000000){
+    const canvas=document.createElement('canvas');canvas.width=layer.width;canvas.height=layer.height;
+    canvas.getContext('2d').drawImage(layer,0,0);card.base={key,canvas}
+  }else card.base=null;
   }
  }
  // Sample the spherical destination at each bearing.

@@ -107,7 +107,7 @@ function historyPanel(c){
  ${[7,30].map(n=>{const a=list.slice(-n).filter(Boolean);return row(n+' UTC days · '+a.length+' recorded',a.length?a.reduce((v,x)=>v+x.count,0)+' signals':'—')}).join('')}
  <small>Daily retained count peaks. Different observation coverage can change totals.</small></article>
  <article><span class="eyebrow">Repeated heat · review</span>${rep.slice(0,6).map(([xy,n])=>row(esc(xy)+'°',n+' days')).join('')||'No grid cells observed on at least three days.'}
- <p><small>Rounded 0.01° cells. Repetition does not determine the cause. No alerts are suppressed.</small></p>
+ <p><small>Rounded 0.01° cells. Repetition does not determine the cause. ${d.muted?.length?d.muted.length+' cells excluded from heat and wind alerts.':'No cells muted.'}</small></p>
  <b>Coverage · latest local heat</b>${['NOAA-20','NOAA-21','MODIS'].map(k=>row(k,c.date(d.points.find(p=>p.source===k)?.t))).join('')}
  <small>Detection timestamps cannot establish overpass coverage. <a target="_blank" rel="noopener" href="https://firms.modaps.eosdis.nasa.gov/map/">FIRMS satellite map ↗</a></small></article></section>`;
 }
@@ -398,7 +398,7 @@ class GlobalCard extends HTMLElement {
   shore.then(x=>{this.coast=x;this.draw()});this.draw();
  }
  themeStamp(){const s=getComputedStyle(this);return ['--ha-card-background','--card-background-color','--primary-color','--primary-text-color'].map(k=>s.getPropertyValue(k)).join('|')}
- disconnectedCallback(){clearInterval(this.watcher);clearInterval(this.timer);this.resize.disconnect();this.stop()}
+ disconnectedCallback(){this.base=null;clearInterval(this.watcher);clearInterval(this.timer);this.resize.disconnect();this.stop()}
  setConfig(config){this.settings=config;this.idPlace=config.entity;this.reset();this.draw()}
  set hass(h){
   const old=this.h;this.h=h;if(old?.connected!==h.connected)this.pool=null;
@@ -481,6 +481,7 @@ class GlobalCard extends HTMLElement {
    ${this.layerStatus?`<div class="strip" role="status">${this.layerStatus}</div>`:''}${this.problem?`<p class="strip warn">${esc(this.problem)}</p>`:''}
    ${agencyAlerts(this)}${waPanel(this)}
    ${live&&this.view==='overview'?incidentMode(this):''}
+   ${d.paused>now&&!['alerts','incidents'].includes(this.view)?`<div class="strip warn">Built-in advisories snoozed until ${this.date(d.paused)}. Physical alarms unaffected.</div>`:''}
    ${this.house(d,now,online)}
    ${this.view==='overview'?briefing(this,live,aligned,weather):''}
    ${live&&['overview','air'].includes(this.view)?smokePanel(this,weather,air,aligned):''}
@@ -502,7 +503,7 @@ class GlobalCard extends HTMLElement {
    <div class="mapnote">${this.tiles?attr:live?'24 h · '+this.date(t,false):'Replay · '+this.date(t)}</div>
    </div>
    <div class="legend"><span><i class="key" style="--k:#2ddabb"></i>Station</span><span class="spacer"></span>Confidence ${['Low','Nominal','High'].map((k,i)=>`<span><i class="key" style="--k:${['#ffda72','#ffa34d','#ff6946'][i]}"></i>${k}</span>`).join('')}</div>
-   ${!live?`<div class="frameTime">${this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outlines'+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
+   ${!live?`<div class="frameTime">${this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outline'+(this.frame.shapes.length===1?'':'s')+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
    <div class="playback"><div class="row"><b>${live?(d.retention||7)+' d':this.date(t)}</b>
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
    <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>hours-1-(now-t)/step?.24:1}"></i>`).join('')}</div>

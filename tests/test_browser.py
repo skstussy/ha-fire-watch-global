@@ -344,6 +344,13 @@ def test_incident_workspace(browser):
     click("view-timeline")
     p.locator(".track input").evaluate("e=>{e.value=163;e.dispatchEvent(new Event('change'))}")
     assert "1 archived" in p.locator(".frameTime").inner_text()
+    assert p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');const previous=c.base;c.draw();return !!previous&&previous===c.base}"""
+    )
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.muted=['12,12'];c.draw()}"""
+    )
+    assert "excluded from heat" in p.locator(".view-timeline").inner_text()
     p.locator(".track input").evaluate("e=>{e.value=60;e.dispatchEvent(new Event('change'))}")
     assert "No boundary snapshot" in p.locator(".frameTime").inner_text()
     click("view-system")
