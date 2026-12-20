@@ -116,7 +116,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'0.6.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online};
+ const d=c.d,report={version:'0.6.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -219,7 +219,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.6.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.6.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){

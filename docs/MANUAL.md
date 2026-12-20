@@ -1,4 +1,8 @@
-# Fire Watch Global 0.6.0 manual
+# Fire Watch Global 0.6.1 manual
+
+## Updates in 0.6.1
+
+Calculate boundary distances across every exterior polygon before simplifying map geometry. Preserve timestamp order, distance baselines, tracked resolutions and acknowledgements. Prioritise changed reports in Companion links and avoid minute-by-minute storage churn. During a save failure, hold up to 20 advisory batches in memory for up to 15 minutes. Recheck quiet hours, snoozes and watched revisions on recovery. A restart clears this queue.
 
 ## Incident intelligence in 0.6.0
 

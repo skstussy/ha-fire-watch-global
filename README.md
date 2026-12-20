@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.6.1
+
+Calculate boundary distances across every exterior polygon before simplifying map geometry. Preserve timestamp order, distance baselines, tracked resolutions and acknowledgements. Prioritise changed reports in Companion links and avoid minute-by-minute storage churn. During a save failure, hold up to 20 advisory batches in memory for up to 15 minutes. Recheck quiet hours, snoozes and watched revisions on recovery. A restart clears this queue.
+
 ## New in v0.6.0
 
 Review changes since your last visit, open watched incidents across properties and compare two archived boundaries with a movable map divider. Replay measured particles with wind and satellite heat. Compare local wind with model forecasts, inspect notification decisions and open watched revisions from Companion.

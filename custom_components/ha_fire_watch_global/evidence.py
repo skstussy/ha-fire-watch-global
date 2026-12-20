@@ -254,7 +254,10 @@ def extra_events(d, now, last, state, opt):
     if any(k in earlier and abs(v - earlier[k]) >= 1 for k, v in current.items()):
         signals.append("perimeter_change")
     flags["edges"] = {**earlier, **current}
-    flags["edge_times"] = {k: now if k in current else times.get(k, now) for k in flags["edges"]}
+    observations = {
+        r["id"]: d["health"][r["feed"]]["at"] for r in d.get("edges", []) if r["id"] in current
+    }
+    flags["edge_times"] = {k: observations.get(k, times.get(k, now)) for k in flags["edges"]}
     state["extra"] = flags
     return signals
 
@@ -276,9 +279,17 @@ def change(d, action, uid, now, expected=None):
         watch.pop(uid, None)
         return
     report = next((r for r in d["reports"] if r["id"] == uid), None)
-    if not report or (action == "watch" and (report["missing"] or report["out"])):
+    if (
+        not report
+        or report["missing"]
+        or (report.get("expires") and report["expires"] <= now)
+        or not available(d["health"].get(report["agency"]), now)
+        or (action == "watch" and report["out"])
+    ):
         raise ValueError
     if action == "watch":
+        if uid in watch:
+            return
         if len(watch) >= 25:
             raise ValueError
         watch[uid] = {"name": report["name"], "token": watch_token(report), "ack": False, "at": now}
@@ -290,12 +301,15 @@ def change(d, action, uid, now, expected=None):
         and available(d["health"].get(report["agency"]), now)
         and (not report.get("expires") or report["expires"] > now)
     ):
-        watch[uid].update(ack=True, at=now, token=watch_token(report))
+        token = watch_token(report)
+        if token[3] is None:
+            token[3] = watch[uid]["token"][3]
+        watch[uid].update(ack=True, at=now, token=token)
     else:
         raise ValueError
 
 
-def review(d, opt, now):
+def review(d, opt, now, targets=None):
     changes = []
     reminders = []
     delay = opt.get("remind", 0) * 3600
@@ -314,11 +328,17 @@ def review(d, opt, now):
             prior[3] is not None and token[3] is not None and abs(prior[3] - token[3]) >= 1
         ):
             changes.append(r["name"] + " · " + r["status"])
+            if token[3] is None:
+                token[3] = prior[3]
+            if targets is not None:
+                targets.setdefault("change", r)
             tracked.update(ack=False, at=now, token=token)
         else:
             if prior[3] is None and token[3] is not None:
                 tracked["token"] = token
         if delay and not tracked["ack"] and not r["out"] and now - tracked["at"] >= delay:
             tracked["at"] = now
+            if targets is not None:
+                targets.setdefault("reminder", r)
             reminders.append(r["name"])
     return changes, reminders

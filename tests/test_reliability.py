@@ -117,7 +117,8 @@ async def test_automation_during_store_failure():
     await rt.check_alerts(T + 120, False)
     assert not rt.data["storage_error"]
     rt.dispatch.assert_called_once()
-    rt.hass.services.async_call.assert_not_called()
+    rt.hass.services.async_call.assert_awaited_once()
+    assert "delayed" in rt.hass.services.async_call.call_args.args[2]["message"]
 
 
 async def test_rearm_with_full_history():

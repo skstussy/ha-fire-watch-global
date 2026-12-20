@@ -34,7 +34,8 @@ def setup_watch(n=1):
     for k in ["US", "US boundary"]:
         d["health"][k] = {"at": T, "error": "", "interval": 3600, "stamp": T}
     for r in d["reports"]:
-        e.change(d, "watch", r["id"], T - 4000)
+        e.change(d, "watch", r["id"], T)
+        d["watch"][r["id"]]["at"] = T - 4000
     return rt
 
 

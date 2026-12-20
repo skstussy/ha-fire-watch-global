@@ -133,11 +133,7 @@ def shapes(g):
             rings += lines
         return center, rings
     polys = [coords] if kind == "Polygon" else coords if kind == "MultiPolygon" else []
-    return [], [
-        [coordinates(p) for p in poly[0][:: max(1, math.ceil(len(poly[0]) / 160))]]
-        for poly in polys[:6]
-        if poly and len(poly[0]) >= 3
-    ]
+    return [], [[coordinates(p) for p in poly[0]] for poly in polys if poly and len(poly[0]) >= 3]
 
 
 def text(value):
@@ -149,7 +145,22 @@ def stamp(value):
         return int(value / 1000)
     if not value:
         return None
-    return int(datetime.fromisoformat(str(value)[:10]).replace(tzinfo=UTC).timestamp())
+    dt = datetime.fromisoformat(
+        str(value).removesuffix("Z") if len(str(value)) == 11 else str(value)
+    )
+    return int((dt if dt.tzinfo else dt.replace(tzinfo=UTC)).timestamp())
+
+
+def geometry(lat, lon, rings):
+    """Compute distances before applying the frontend geometry budget."""
+    ranked = sorted(
+        (km, i) for i, ring in enumerate(rings) if (km := perimeter(lat, lon, [ring])) is not None
+    )
+    drawn = []
+    for _, i in ranked[:24]:
+        ring = rings[i]
+        drawn.append(ring[:: max(1, math.ceil(len(ring) / 160))])
+    return ranked[0][0] if ranked else None, drawn, len(ranked) > 24
 
 
 def parse_incidents(raw, key):
@@ -317,6 +328,7 @@ def regional(data, previous, payload, now):
                 versions[uid] = [stamp, now]
                 boundary_rows[uid] = (agency, poly)
                 bounds.setdefault(poly["id"], []).extend(poly["rings"])
+    clipped = False
     for agency in active:
         for item in sorted(payload[agency]["rows"], key=lambda r: r.get("date") or 0, reverse=True):
             x, y = item["point"]
@@ -324,14 +336,20 @@ def regional(data, previous, payload, now):
             uid = item["id"]
             if item.get("expires") and not item["date"] <= now < item["expires"]:
                 continue
-            rings = (item["rings"] or bounds.get(uid, []))[:6]
-            edge = perimeter(lat, lon, rings)
-            if km > data["radius"] and (edge is None or edge > data["radius"]):
+            edge, rings, partial = geometry(lat, lon, item["rings"] or bounds.get(uid, []))
+            tracked = uid in previous or uid in ledger or uid in data.get("watch", {})
+            if (
+                km > data["radius"]
+                and (edge is None or edge > data["radius"])
+                and not (tracked and item["out"])
+            ):
                 continue
+            clipped |= partial
             if (
                 item["out"]
                 and uid not in previous
                 and uid not in ledger
+                and uid not in data.get("watch", {})
                 and (not item["date"] or now - item["date"] > 7 * DAY)
             ):
                 continue
@@ -375,11 +393,18 @@ def regional(data, previous, payload, now):
             reports[uid] = {**old, "missing": True, "edge": None, "rings": []}
     data["baselines"] = sorted(set(data.get("baselines", [])) | active)
     ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
-    data["reports_limited"] = len(ordered) > 100 or any(x.get("partial") for x in payload.values())
+    data["reports_limited"] = (
+        clipped or len(ordered) > 100 or any(x.get("partial") for x in payload.values())
+    )
     data["ledger"] = ledger
     # Evaluate proximity before applying the presentation limit.
     data["edges"] = [
-        {"id": r["id"], "edge": r["edge"], "feed": r.get("boundary") or r["agency"]}
+        {
+            "id": r["id"],
+            "edge": r["edge"],
+            "feed": r.get("boundary") or r["agency"],
+            "expires": r.get("expires"),
+        }
         for r in ordered
         if not r["out"] and not r["missing"] and r.get("edge") is not None
     ]
@@ -387,12 +412,13 @@ def regional(data, previous, payload, now):
     for uid, (feed, poly) in boundary_rows.items():
         if uid in seen or poly.get("out") or ledger.get(uid, {}).get("out"):
             continue
-        edge = perimeter(lat, lon, bounds[uid])
+        edge, rings, partial = geometry(lat, lon, bounds[uid])
         if edge is None or edge > data["radius"]:
             continue
+        data["reports_limited"] |= partial
         entry = {"id": uid, "edge": edge, "feed": feed}
         data["edges"].append(entry)
-        data["unlinked"].append({**entry, "published": poly.get("date"), "rings": bounds[uid][:6]})
+        data["unlinked"].append({**entry, "published": poly.get("date"), "rings": rings})
     watched = data.get("watch", {})
     data["reports"] = sorted(ordered, key=lambda r: r["id"] not in watched)[:100]
     return signals

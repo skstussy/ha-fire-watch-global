@@ -43,6 +43,7 @@ class Watch:
         }
         self.revision = time_ns() // 1000
         self.pending = set()
+        self.deferred = []
         self.days = []
         self.retention = int(opt.get("retention", 7))
         self.data.update(
@@ -306,6 +307,10 @@ class Watch:
             self.revision += 1
 
     async def check_alerts(self, now, persist):
+        self.data["edges"] = [
+            r for r in self.data.get("edges", []) if not r.get("expires") or r["expires"] > now
+        ]
+        self.data.setdefault("edge_feeds", [])
         readings = snapshot(self.opt, getattr(self.hass, "states", {}), now)
         self.data["room"] = readings
         self.data["indoor_log"] = indoor_log(self.data, readings, now)
@@ -379,7 +384,8 @@ class Watch:
             self.revision += 1
         for r in self.data["reports"]:
             r["ref"] = reference(r, getattr(self, "place_id", ""))
-        changed, reminders = review(self.data, self.opt, now)
+        targets = {}
+        changed, reminders = review(self.data, self.opt, now, targets)
         if changed:
             signals.append("watch_update")
         signals += sorted(self.pending)
@@ -442,25 +448,49 @@ class Watch:
         if self.dispatch:
             for kind in signals:
                 self.dispatch(kind)
+        report = targets.get("change") or targets.get("reminder")
         if not await self.save():
+            if any(parts.values()) and self.opt.get("phones"):
+                self.deferred.append((now, parts, report and report["ref"]))
+                self.deferred = self.deferred[-20:]
             return
+        delayed, self.deferred = self.deferred, []
+        for ts, pieces, ref in delayed:
+            prior = next(
+                (
+                    r
+                    for r in self.data["reports"]
+                    if r.get("ref") == ref
+                    and not r["missing"]
+                    and r["id"] in self.data["watch"]
+                    and not self.data["watch"][r["id"]]["ack"]
+                    and (not r.get("expires") or r["expires"] > now)
+                    and available(self.data["health"].get(r["agency"]), now)
+                ),
+                None,
+            )
+            if (
+                not 0 <= now - ts <= 900
+                or (local - start) % 24 < (end - start) % 24
+                or now < self.data["paused"]
+            ):
+                record(self, now, "Deferred", "Expired or suppressed")
+                continue
+            for key, value in pieces.items():
+                if value and (key != "official" or not ref or prior):
+                    parts[key] = (
+                        (parts.get(key) or "")
+                        + " Earlier advisory (delayed after save failure) · "
+                        + value
+                    )
+                    if key == "official" and not report:
+                        report = prior
         message = " ".join(filter(None, parts.values()))
         if message and self.opt.get("phones"):
             signature = (
                 ("heat", new_ids, tuple(signals))
                 if new_ids
                 else (self.identity[0], self.identity[1], tuple(signals), message)
-            )
-            report = next(
-                (
-                    r
-                    for r in self.data["reports"]
-                    if not r["missing"]
-                    and r["id"] in self.data["watch"]
-                    and self.data["watch"][r["id"]]["at"] == now
-                    and not self.data["watch"][r["id"]]["ack"]
-                ),
-                None,
             )
             await deliver(self, message, signature, now, parts=parts, report=report)
 
