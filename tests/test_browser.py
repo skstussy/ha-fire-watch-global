@@ -645,3 +645,28 @@ def test_fixed_extent_and_failed_map(browser):
     )
     assert requests and all("50.1234" not in u and "120.4321" not in u for u in requests)
     p.close()
+
+
+def test_export_scope_and_context_age(browser):
+    import json
+
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.view='timeline';c.d.health.Discovery={at:c.now-15000,stamp:c.now-15000,context_until:c.now+500};c.d.health.MODIS.error='offline';c.draw()}"""
+    )
+
+    def export():
+        with p.expect_download(timeout=6000) as file:
+            p.locator('[data-do="lab-export"]').click(timeout=5000)
+        return json.loads(file.value.path().read_text(encoding="utf8"))
+
+    assert export()["partial"]
+    p.locator('[data-do="lab-prev"]').click()
+    p.locator(".calendar8 button").first.click()
+    data = export()
+    assert data["mode"] == "summary only" and not data["satellite"] and not data["agency"]
+    p.locator('[data-do="view-sites"]').click()
+    assert "Discovery" not in p.locator(".place").first.inner_text()
+    p.close()

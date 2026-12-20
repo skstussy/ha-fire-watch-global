@@ -118,7 +118,7 @@ def advisory(opt, notices, sent, target, now, watch=()):
 
 def trace(rt, now, key, status, device=0):
     rows = rt.data.setdefault("decisions", [])
-    rows.append({"t": now, "event": key[:160], "result": status, "device": device})
+    rows.append({"t": now, "event": key[:160], "result": status, "device": device, "stable": True})
     del rows[:-200]
     if hasattr(rt, "revision"):
         rt.revision += 1
@@ -134,7 +134,11 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             return None
         routed = dict(parts or {})
         accepted = {}
-        device = opts.get("phones", []).index(target) + 1
+        device = (
+            rt.device_numbers.setdefault(target, max(rt.device_numbers.values(), default=0) + 1)
+            if hasattr(rt, "device_numbers")
+            else opts.get("phones", []).index(target) + 1
+        )
 
         def outcome(status):
             for key in accepted:
@@ -159,7 +163,17 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
         if not body:
             record(rt, now, "Routing", "Excluded by target settings")
             return None
+        compact = len(body.encode("utf-8")) > 1400 and not alarm
+        if compact:
+            summary = f"{len(accepted)} evidence updates. " if accepted else ""
+            body = (
+                summary
+                + body.encode("utf-8")[:960].decode("utf-8", "ignore")
+                + "… Open Fire Watch Global for details."
+            )
         packet = payload(opts, target, body, alarm)
+        if compact and valid_path(opts.get("dashboard_path", "")):
+            packet.setdefault("data", {})["url"] = opts["dashboard_path"]
         if (
             not alarm
             and parts

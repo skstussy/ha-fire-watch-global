@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.8.1
+
+Restore zone re-entry after verified departures, retain watched resolution signals across settings changes and recheck queued wind and individual watch updates. Long advisories use compact summaries. Stable private device numbers survive reordering. Restored and cancelled MeteoAlarm states, station licence dates and provider freshness now have explicit checks. Historical summary exports exclude live observations and coverage gaps are flagged.
+
 ## New in v0.8.0
 
 Explore up to 365 daily heat summaries, compare complete weeks, bookmark replay hours and review PM2.5 alongside wind and agency changes. Test rules locally, review delivery decisions and limit watched-incident zone advisories by phone and proximity. Includes HA theme inheritance, Spanish and Brazilian Portuguese controls, a prioritised property view and optional local MeteoAlarm and FWI inputs. Detailed replay remains bounded to seven days. OpenAQ discovery was tested with synthetic responses. No live phone notifications were sent.

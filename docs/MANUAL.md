@@ -1,4 +1,8 @@
-# Fire Watch Global 0.8.0 manual
+# Fire Watch Global 0.8.1 manual
+
+## Updates in 0.8.1
+
+Restore zone re-entry after verified departures, retain watched resolution signals across settings changes and recheck queued wind and individual watch updates. Long advisories use compact summaries. Stable private device numbers survive reordering. Restored and cancelled MeteoAlarm states, station licence dates and provider freshness now have explicit checks. Historical summary exports exclude live observations and coverage gaps are flagged.
 
 ## Historical analysis in 0.8.0
 

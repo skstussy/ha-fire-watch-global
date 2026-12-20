@@ -96,6 +96,7 @@ class Watch:
             multipoint=opt.get("multipoint", False),
             alarm_notify=opt.get("alarm_notify", False),
         )
+        self.number_devices({})
         self.dispatch = None
         self.window = None
         self.data.update(
@@ -114,6 +115,16 @@ class Watch:
         self.next = 0
         self.listeners = set()
         self.values = evaluate(self.data, int(time()))
+
+    def number_devices(self, known):
+        self.data["simulation"] = previews(self.opt)
+        self.device_numbers = dict(known)
+        for phone in self.opt.get("phones", []):
+            self.device_numbers.setdefault(phone, max(self.device_numbers.values(), default=0) + 1)
+        for row, phone in zip(
+            self.data["simulation"], dict.fromkeys(self.opt.get("phones", [])), strict=True
+        ):
+            row["history_number"] = self.device_numbers[phone]
 
     async def restore(self):
         self.zone = await self.hass.async_add_executor_job(ZoneInfo, self.opt["zone"])
@@ -134,6 +145,7 @@ class Watch:
             )
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
+            self.number_devices(old.get("device_numbers", {}))
             self.data.update(labels=old.get("labels", {}), failures=old.get("failures", {}))
             cfg = [
                 self.data["zones"],
@@ -558,24 +570,16 @@ class Watch:
             if any(parts.values()) and self.opt.get("phones"):
                 for ident in parts.get("intelligence", {}):
                     trace(self, now, ident, "Deferred · storage")
-                self.deferred.append((now, parts, report and report["ref"]))
+                refs = {
+                    r["ref"]: kind
+                    for kind in ("changes", "reminders")
+                    for r in targets.get(kind, [])
+                }
+                self.deferred.append((now, parts, refs, self.state["ids"].keys() & set(new_ids)))
                 self.deferred = self.deferred[-20:]
             return
         delayed, self.deferred = self.deferred, []
-        for ts, pieces, ref in delayed:
-            prior = next(
-                (
-                    r
-                    for r in self.data["reports"]
-                    if r.get("ref") == ref
-                    and not r["missing"]
-                    and r["id"] in self.data["watch"]
-                    and not self.data["watch"][r["id"]]["ack"]
-                    and (not r.get("expires") or r["expires"] > now)
-                    and available(self.data["health"].get(r["agency"]), now)
-                ),
-                None,
-            )
+        for ts, pieces, refs, queued_ids in delayed:
             if (
                 not 0 <= now - ts <= 900
                 or (local - start) % 24 < (end - start) % 24
@@ -592,7 +596,55 @@ class Watch:
                             trace(self, now, ident, "Evidence changed")
                             record(self, now, "Deferred", "Evidence changed")
                     continue
-                if value and (key != "official" or not ref or prior):
+                if not value:
+                    continue
+                if key == "advisory":
+                    delayed_points = [
+                        p
+                        for p in evidence["points"]
+                        if p["id"] in queued_ids
+                        and p["source"] in state["sources"]
+                        and available(evidence["health"].get(p["source"]), now)
+                        and 0 <= now - p["t"] <= 21600
+                        and p["km"] <= self.opt["alert_radius"]
+                    ]
+                    lines = []
+                    if delayed_points and "satellite heat" in value:
+                        lines.append(
+                            f"{len(delayed_points)} earlier satellite heat detection(s). Fire unconfirmed."
+                        )
+                    if "Wind aligns" in value and evaluate(evidence, now)["smoke"] is True:
+                        lines.append(
+                            "Wind aligns with recent heat. Smoke exposure is possible, unverified."
+                        )
+                    value = " ".join(lines)
+                if (
+                    key == "escalated"
+                    and "Forecast wind" in value
+                    and not any(
+                        r.get("aligned")
+                        for r in evidence["outlook"][1 : 1 + int(self.opt.get("lead", 6))]
+                    )
+                ):
+                    value = value.replace(MESSAGES["outlook"], "").strip()
+                if key == "official" and refs:
+                    eligible = [
+                        r
+                        for r in self.data["reports"]
+                        if r.get("ref") in refs
+                        and not r["missing"]
+                        and r["id"] in self.data["watch"]
+                        and not self.data["watch"][r["id"]]["ack"]
+                        and (not r.get("expires") or r["expires"] > now)
+                        and available(self.data["health"].get(r["agency"]), now)
+                    ]
+                    if not eligible:
+                        continue
+                    prior = eligible[0]
+                    value = "; ".join(f"{r['name']} · {r['status']}" for r in eligible)
+                elif key == "official":
+                    prior = None
+                if value:
                     parts[key] = (
                         (parts.get(key) or "")
                         + " Earlier advisory (delayed after save failure) · "
@@ -638,6 +690,7 @@ class Watch:
                     "ledger": self.data.get("ledger", {}),
                     "country": self.data["country"],
                     "days": self.days,
+                    "device_numbers": self.device_numbers,
                     "decisions": self.data["decisions"],
                     "control_screens": self.data["control_screens"],
                     "journal": self.data["journal"],

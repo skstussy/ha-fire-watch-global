@@ -192,6 +192,9 @@ def transitions(d, opt, now, last, state, muted):
     d["boundary_gap"] = False
     previous_edges = old.get("mapped", {})
     mapped = new["mapped"] = {}
+    for uid, agency, has_edge in d.get("outside_ids", []):
+        if available(d["health"].get(agency), now) and (uid not in previous_edges or has_edge):
+            new["zones"].pop(uid, None)
     for r in rows:
         uid = r["id"]
         if uid in previous_edges:
@@ -205,7 +208,7 @@ def transitions(d, opt, now, last, state, muted):
         uid = r["id"]
         prev = old.get("zones", {}).get(uid)
         if r["out"]:
-            if prev is not None and uid in d["watch"]:
+            if uid in d["watch"] and (prev is not None or d["watch"][uid]["token"][2] is False):
                 signals.append("watch_resolved")
             mapped.pop(uid, None)
             new["zones"].pop(uid, None)

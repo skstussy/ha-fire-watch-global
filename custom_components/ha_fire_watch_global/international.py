@@ -243,6 +243,16 @@ def discover(opt, rows, now):
                 or not 0 <= now - stamp <= 7 * DAY
             ):
                 continue
+            date = datetime.fromtimestamp(now, UTC).date().isoformat()
+            current = [
+                lic
+                for lic in row["licenses"]
+                if (lic.get("dateFrom") or "")[:10]
+                <= date
+                <= (lic.get("dateTo") or "9999-12-31")[:10]
+            ]
+            if not current:
+                continue
             if not any(
                 s["parameter"]["name"] == "pm25"
                 and s["parameter"]["units"] in ("µg/m³", "μg/m³", "ug/m3")
@@ -265,7 +275,7 @@ def discover(opt, rows, now):
                     "km": round(km, 2),
                     "t": stamp,
                     "provider": row["provider"]["name"][:90],
-                    "license": ", ".join(l["name"] for l in row["licenses"])[:125],
+                    "license": ", ".join(l["name"] for l in current)[:125],
                 }
             )
         except ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError, OSError:

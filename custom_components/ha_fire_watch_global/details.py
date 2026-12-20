@@ -31,6 +31,7 @@ def compact(data):
             "decisions",
             "control_screens",
             "zone_rows",
+            "outside_ids",
             "entries",
             "unselected",
             "current_flags",

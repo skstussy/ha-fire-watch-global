@@ -145,9 +145,16 @@ def regional_warning(states, entity, now):
         a = obj.attributes
         if "meteoalarm" not in str(a.get("attribution", "")).lower():
             raise ValueError
+        if a.get("restored"):
+            raise ValueError
+        if any(
+            str(a.get(k, "")).strip().lower() in {"cancel", "cancelled", "canceled"}
+            for k in ("message_type", "msg_type", "msgType", "messagetype", "status")
+        ):
+            return {"status": "Cancelled"}
         if obj.state == "off":
             return {"status": "No active warning reported"}
-        if obj.state != "on" or a.get("restored"):
+        if obj.state != "on":
             raise ValueError
         if str(a["awareness_type"]).split(";")[0].strip() != "8":
             return {"status": "Different warning type"}

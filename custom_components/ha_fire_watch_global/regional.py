@@ -340,6 +340,7 @@ def regional(data, previous, payload, now):
                 boundary_rows[uid] = (agency, poly)
                 bounds.setdefault(poly["id"], []).extend(poly["rings"])
     clipped = False
+    data["outside_ids"] = []
     for agency in active:
         for item in sorted(payload[agency]["rows"], key=lambda r: r.get("date") or 0, reverse=True):
             x, y = item["point"]
@@ -354,6 +355,16 @@ def regional(data, previous, payload, now):
                 and (edge is None or edge > data["radius"])
                 and not (tracked and item["out"])
             ):
+                old = previous.get(uid) or ledger.get(uid)
+                # Explicit, complete point updates can establish departure. An
+                # absent feature, missing boundary or older revision cannot.
+                if (
+                    tracked
+                    and not payload[agency].get("partial")
+                    and not partial
+                    and (item.get("date") or 0) >= ((old or {}).get("date") or 0)
+                ):
+                    data["outside_ids"].append([uid, agency, edge is not None])
                 continue
             clipped |= partial
             if (

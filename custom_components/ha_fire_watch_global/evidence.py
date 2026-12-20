@@ -332,6 +332,7 @@ def review(d, opt, now, targets=None):
                 token[3] = prior[3]
             if targets is not None:
                 targets.setdefault("change", r)
+                targets.setdefault("changes", []).append(r)
             tracked.update(ack=False, at=now, token=token)
         else:
             if prior[3] is None and token[3] is not None:
@@ -340,5 +341,6 @@ def review(d, opt, now, targets=None):
             tracked["at"] = now
             if targets is not None:
                 targets.setdefault("reminder", r)
+                targets.setdefault("reminders", []).append(r)
             reminders.append(r["name"])
     return changes, reminders
