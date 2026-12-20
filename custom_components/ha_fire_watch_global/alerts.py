@@ -9,6 +9,22 @@ from .const import NAME
 from .core import quiet_hour
 
 
+def allowed(opt, category):
+    """Profiles can only narrow the categories already explicitly enabled."""
+    mode = opt.get("mode", "home")
+    if mode == "monitor":
+        return False
+    if category == "alarm":
+        return True
+    if mode == "sleep":
+        return False
+    if mode == "holiday":
+        return category in {"official", "intelligence"}
+    if mode == "away":
+        return category in {"official", "intelligence", "advisory"}
+    return mode in {"home", "high"}
+
+
 def payload(opt, target, message, alarm=False):
     value = {"title": NAME + " · " + opt["name"], "message": message}
     if alarm and target in opt.get("ios", []):
@@ -60,7 +76,7 @@ def previews(opt):
         disabled = [
             k
             for k in ("advisory", "escalated", "official", "alarm", "intelligence")
-            if target in opt.get("exclude_" + k, [])
+            if target in opt.get("exclude_" + k, []) or not allowed(opt, k)
         ]
         if not opt.get("alarm_notify"):
             disabled.append("alarm")
@@ -86,6 +102,8 @@ BANDS = ("inner", "middle", "outer")
 
 
 def decision(opt, key, sent, target, now, watch, inward=False):
+    if not allowed(opt, "intelligence"):
+        return "Profile"
     band = None
     rule = {}
     if key.startswith("zone:"):
@@ -132,7 +150,7 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
     async def send(target):
         if not target.startswith("mobile_app_"):
             return None
-        if alarm and target in opts.get("exclude_alarm", []):
+        if alarm and (target in opts.get("exclude_alarm", []) or not allowed(opts, "alarm")):
             return None
         routed = dict(parts or {})
         accepted = {}
@@ -186,7 +204,9 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             message
             if not parts
             else " ".join(
-                v for k, v in routed.items() if v and target not in opts.get("exclude_" + k, [])
+                v
+                for k, v in routed.items()
+                if v and allowed(opts, k) and target not in opts.get("exclude_" + k, [])
             )
         )
         if not body:
@@ -202,6 +222,8 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
                 + "… Open Fire Watch Global for details."
             )
         packet = payload(opts, target, body, alarm)
+        if opts.get("mode") == "high" and not alarm:
+            packet["title"] = "Watch · " + packet["title"]
         if compact and valid_path(opts.get("dashboard_path", "")):
             packet.setdefault("data", {})["url"] = opts["dashboard_path"]
         if (

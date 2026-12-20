@@ -182,6 +182,8 @@ def test_independent_world_status_and_gaps(browser):
 @pytest.mark.parametrize("width", [320, 820, 1400])
 def test_regional(browser, width):
     p = browser.new_page(viewport={"width": width, "height": 940})
+    # Keep the synthetic route in its valid hour, even across a wall-clock rollover.
+    p.clock.set_fixed_time("2026-12-20T10:15:00Z")
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on("request", lambda q: errors.append(q.url) if q.url.startswith("http") else None)

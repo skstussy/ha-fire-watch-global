@@ -72,5 +72,13 @@ async def async_get_triggers(hass):
             "smoke_weaker",
             "warning_cancelled",
             "essential_loss",
+            "attention_change",
+            "room_elevated",
+            "possible_infiltration",
+            "sustained_room",
+            "persistent_gap",
+            "maintenance_due",
+            "indicator_agreement",
+            "warning_expired",
         )
     }

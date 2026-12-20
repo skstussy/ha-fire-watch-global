@@ -50,22 +50,40 @@ async def test_install(tmp_path):
 
             hass.services.async_register("notify", "mobile_app_mock", fake_notify)
             first = await e.flow.async_init(DOMAIN, context={"source": "user"})
-            form = first["data_schema"]({})
-            assert not form.get("phones") and not form["models"]
-            assert not form.get("alarm_notify") and not form.get("authorities")
-            incorrect = await e.flow.async_configure(
-                first["flow_id"], form | {"zone_inner": 30, "zone_middle": 10}
-            )
-            assert incorrect["errors"] == {"base": "zone_order"}
-            invalid_platform = await e.flow.async_configure(
-                first["flow_id"], form | {"ios": ["mobile_app_mock"]}
-            )
-            assert invalid_platform["errors"] == {"base": "platform"}
-            invalid = await e.flow.async_configure(
-                first["flow_id"], form | {"zone": "Invalid/Timezone"}
-            )
-            assert invalid["errors"] == {"zone": "zone"}
-            result = await e.flow.async_configure(first["flow_id"], form)
+
+            async def walkthrough(start, configure, changes=None):
+                result = start
+                for page in (
+                    "place",
+                    "zones",
+                    "sources",
+                    "equipment",
+                    "air",
+                    "notifications",
+                    "display",
+                    "review",
+                ):
+                    assert result["step_id"] in (("user", "init") if page == "place" else (page,))
+                    values = result["data_schema"]({})
+                    if page == "sources":
+                        assert not values.get("models") and not values.get("authorities")
+                    if page == "notifications":
+                        assert not values.get("phones") and not values.get("alarm_notify")
+                    result = await configure(
+                        result["flow_id"], values | (changes or {}).get(page, {})
+                    )
+                return result
+
+            for page, values, expected in [
+                ("zones", {"zone_inner": 30, "zone_middle": 10}, {"base": "zone_order"}),
+                ("notifications", {"ios": ["mobile_app_mock"]}, {"base": "platform"}),
+                ("place", {"zone": "Invalid/Timezone"}, {"zone": "zone"}),
+            ]:
+                flow = await e.flow.async_init(DOMAIN, context={"source": "user"})
+                invalid = await walkthrough(flow, e.flow.async_configure, {page: values})
+                assert invalid["errors"] == expected
+                e.flow.async_abort(flow["flow_id"])
+            result = await walkthrough(first, e.flow.async_configure)
             entry = result["result"]
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.state == ConfigEntryState.LOADED
@@ -99,7 +117,7 @@ async def test_install(tmp_path):
             await edit_watch(hass, conn, {**change_msg, "action": "resume"})
             assert not entry.runtime_data.data["paused"]
             assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
-            assert len(entry.runtime_data.listeners) == 8
+            assert len(entry.runtime_data.listeners) == 13
             from homeassistant.helpers import device_registry as dr
             from homeassistant.helpers.trigger import TriggerConfig
 
@@ -127,15 +145,13 @@ async def test_install(tmp_path):
             action.assert_called_once()
             disconnect()
             step = await e.options.async_init(entry.entry_id)
-            values = step["data_schema"]({})
+
             selected = {"phones": ["mobile_app_mock"], "ios": ["mobile_app_mock"]}
-            await e.options.async_configure(step["flow_id"], values | selected)
+            await walkthrough(step, e.options.async_configure, {"notifications": selected})
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.options["phones"] == selected["phones"]
             step = await e.options.async_init(entry.entry_id)
-            cleared = step["data_schema"]({})
-            assert not cleared.get("phones") and not cleared.get("ios")
-            await e.options.async_configure(step["flow_id"], cleared | {"radius": 70})
+            await walkthrough(step, e.options.async_configure, {"zones": {"radius": 70}})
             assert not entry.options.get("phones") and not entry.options.get("ios")
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.options["radius"] == 70

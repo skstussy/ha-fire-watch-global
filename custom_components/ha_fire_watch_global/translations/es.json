@@ -3,66 +3,46 @@
   "config": {
     "step": {
       "user": {
-        "title": "Vigilar un lugar",
-        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada.",
+        "title": "1/8 · Lugar",
         "data": {
           "name": "Nombre",
           "location": "Centro",
           "zone": "Zona horaria IANA",
+          "country": "País del lugar (ISO de dos letras, XX si se desconoce)"
+        },
+        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada."
+      },
+      "zones": {
+        "title": "2/8 · Zonas",
+        "data": {
           "radius": "Radio de vigilancia",
-          "interval": "Intervalo",
-          "models": "Pronósticos Open-Meteo (uso no comercial)",
-          "alarms": "Alarmas de humo, gas o CO",
-          "indoor": "Sensor PM2,5 interior",
-          "phones": "Móviles (vacío para desactivar)",
-          "sound": "Sonido normal",
           "alert_radius": "Radio de avisos",
-          "quiet_start": "Silencio desde",
-          "quiet_end": "Silencio hasta (misma hora para desactivar)",
-          "world": "Descargar el mapa mundial de calor (archivos grandes)",
-          "country": "País del lugar (ISO de dos letras, XX si se desconoce)",
-          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
           "inner": "Radio interior limitado al radio de avisos",
           "activity": "Umbral de detecciones en seis horas",
           "lead": "Horas de anticipación",
           "particles": "Umbral de PM2,5 previsto",
           "wind_min": "Viento mínimo para la estimación",
           "angle": "Desviación máxima del viento",
+          "muted": "Excluir celdas repetidas de alertas de calor y viento",
+          "zone_inner": "Radio de zona interior (km)",
+          "zone_middle": "Radio de zona intermedia (km)",
+          "edge_threshold": "Umbral de distancia al perímetro (km)",
+          "change_count": "Aumento respecto a las seis horas anteriores"
+        }
+      },
+      "sources": {
+        "title": "3/8 · Fuentes",
+        "data": {
+          "interval": "Intervalo",
+          "models": "Pronósticos Open-Meteo (uso no comercial)",
+          "world": "Descargar el mapa mundial de calor (archivos grandes)",
           "authorities": "Informes y perímetros oficiales (NSW, BC, EE. UU.). BC y EE. UU. reciben una zona aproximada.",
-          "agency_alerts": "Informes oficiales al móvil",
           "hms": "Humo observado por NOAA en Norteamérica",
           "multipoint": "Vientos en ruta (envía tres ubicaciones redondeadas a Open-Meteo)",
-          "retention": "Días de historial",
-          "dust": "PM10 interior",
-          "co": "Monóxido de carbono",
-          "co2": "Dióxido de carbono",
-          "temp": "Temperatura interior",
-          "rh": "Humedad interior",
-          "voc": "Compuestos orgánicos volátiles",
-          "formaldehyde": "Formaldehído (solo HCHO)",
-          "alarm_notify": "Avisar de nuevas alarmas físicas",
-          "custom_sound": "Usar FireWatch.wav importado para iOS",
-          "override": "Permitir alarmas físicas en horas de silencio",
-          "volume": "Volumen crítico en iOS",
-          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
-          "android": "Canal de alarma Android",
           "multi_route": "Comparar hasta tres grupos (solicitudes adicionales)",
           "nws": "Avisos de incendios de EE. UU. (envía coordenadas a 0,01° al NWS)",
-          "room_limit": "Umbral de PM2.5 interior",
-          "batteries": "Sensores de batería de detectores",
-          "muted": "Excluir celdas repetidas de alertas de calor y viento",
-          "exclude_alarm": "Omitir alarmas en estos teléfonos",
-          "exclude_advisory": "Omitir avisos de calor y viento en",
-          "exclude_official": "Omitir avisos oficiales en",
-          "exclude_escalated": "Omitir escaladas en",
-          "standard_only": "Omitir solicitud de sonido normal en",
-          "outdoor": "PM2.5 exterior medido",
-          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "wa": "Enlaces de avisos de incendios de Emergency WA",
           "eonet": "Catálogo de eventos de NASA EONET (complementario)",
-          "station_speed": "Velocidad del viento local",
-          "station_from": "Dirección de procedencia (°)",
-          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
           "national": "Canadá · incendios activos federales",
           "south_au": "Australia Meridional · incendios CFS",
           "cross_border": "Incluir organismos transfronterizos de EE. UU. y Canadá",
@@ -70,19 +50,65 @@
           "aerosols": "Incluir polvo y espesor óptico de aerosoles",
           "openaq_key": "Clave de API OpenAQ opcional",
           "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
-          "zone_inner": "Radio de zona interior (km)",
-          "zone_middle": "Radio de zona intermedia (km)",
+          "fwi": "Sensor local de previsiones FWI fechadas",
+          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+        }
+      },
+      "equipment": {
+        "title": "4/8 · Equipos",
+        "data": {
+          "alarms": "Alarmas de humo, gas o CO",
+          "batteries": "Sensores de batería de detectores",
+          "maintenance": "Próxima revisión"
+        }
+      },
+      "air": {
+        "title": "5/8 · Sensores",
+        "data": {
+          "indoor": "Sensor PM2,5 interior",
+          "dust": "PM10 interior",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura interior",
+          "rh": "Humedad interior",
+          "voc": "Compuestos orgánicos volátiles",
+          "formaldehyde": "Formaldehído (solo HCHO)",
+          "room_limit": "Umbral de PM2.5 interior",
+          "outdoor": "PM2.5 exterior medido",
+          "station_speed": "Velocidad del viento local",
+          "station_from": "Dirección de procedencia (°)",
+          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)"
+        }
+      },
+      "notifications": {
+        "title": "6/8 · Avisos",
+        "data": {
+          "phones": "Móviles (vacío para desactivar)",
+          "sound": "Sonido normal",
+          "quiet_start": "Silencio desde",
+          "quiet_end": "Silencio hasta (misma hora para desactivar)",
+          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
+          "agency_alerts": "Informes oficiales al móvil",
+          "alarm_notify": "Avisar de nuevas alarmas físicas",
+          "custom_sound": "Usar FireWatch.wav importado para iOS",
+          "override": "Permitir alarmas físicas en horas de silencio",
+          "volume": "Volumen crítico en iOS",
+          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
+          "android": "Canal de alarma Android",
+          "exclude_alarm": "Omitir alarmas en estos teléfonos",
+          "exclude_advisory": "Omitir avisos de calor y viento en",
+          "exclude_official": "Omitir avisos oficiales en",
+          "exclude_escalated": "Omitir escaladas en",
+          "standard_only": "Omitir solicitud de sonido normal en",
+          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "notify_inner": "Avisar al entrar en zona interior",
           "notify_middle": "Avisar al entrar en zona intermedia",
           "notify_outer": "Avisar al entrar en zona exterior",
-          "edge_threshold": "Umbral de distancia al perímetro (km)",
           "intelligent": "Activar avisos de indicios y zonas",
           "recovery_alert": "Incluir avisos de recuperación de fuentes",
           "cooldown": "Minutos entre avisos de indicios",
           "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas",
-          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
-          "fwi": "Sensor local de previsiones FWI fechadas",
-          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
           "watched_only": "Solo entradas de incidentes seguidos en estos móviles",
           "exclude_inner": "Excluir zona interior en",
           "exclude_middle": "Excluir zona intermedia en",
@@ -90,12 +116,24 @@
           "cooldown_inner": "Intervalo zona interior",
           "cooldown_middle": "Intervalo zona intermedia",
           "cooldown_outer": "Intervalo zona exterior",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
-          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
           "closer_only": "Solo entradas a una zona más cercana para estos móviles",
           "closer": "Destacar el paso a zonas más cercanas",
-          "change_count": "Aumento respecto a las seis horas anteriores"
+          "mode": "Perfil de avisos"
+        },
+        "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
+      },
+      "display": {
+        "title": "7/8 · Pantalla e historial",
+        "data": {
+          "retention": "Días de historial",
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
+          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
+          "layout": "Diseño predeterminado"
         }
+      },
+      "review": {
+        "title": "8/8 · Revisar ajustes",
+        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}"
       }
     },
     "error": {
@@ -111,72 +149,53 @@
       "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
       "agency_required": "Activa los informes oficiales.",
-      "room_count": "Selecciona hasta ocho habitaciones adicionales."
+      "room_count": "Selecciona hasta ocho habitaciones adicionales.",
+      "invalid_date": "Elige una fecha válida."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Preferencias de vigilancia",
-        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada.",
+        "title": "1/8 · Lugar",
         "data": {
           "name": "Nombre",
           "location": "Centro",
           "zone": "Zona horaria IANA",
+          "country": "País del lugar (ISO de dos letras, XX si se desconoce)"
+        },
+        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada."
+      },
+      "zones": {
+        "title": "2/8 · Zonas",
+        "data": {
           "radius": "Radio de vigilancia",
-          "interval": "Intervalo",
-          "models": "Pronósticos Open-Meteo (uso no comercial)",
-          "alarms": "Alarmas de humo, gas o CO",
-          "indoor": "Sensor PM2,5 interior",
-          "phones": "Móviles (vacío para desactivar)",
-          "sound": "Sonido normal",
           "alert_radius": "Radio de avisos",
-          "quiet_start": "Silencio desde",
-          "quiet_end": "Silencio hasta (misma hora para desactivar)",
-          "world": "Descargar el mapa mundial de calor (archivos grandes)",
-          "country": "País del lugar (ISO de dos letras, XX si se desconoce)",
-          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
           "inner": "Radio interior limitado al radio de avisos",
           "activity": "Umbral de detecciones en seis horas",
           "lead": "Horas de anticipación",
           "particles": "Umbral de PM2,5 previsto",
           "wind_min": "Viento mínimo para la estimación",
           "angle": "Desviación máxima del viento",
+          "muted": "Excluir celdas repetidas de alertas de calor y viento",
+          "zone_inner": "Radio de zona interior (km)",
+          "zone_middle": "Radio de zona intermedia (km)",
+          "edge_threshold": "Umbral de distancia al perímetro (km)",
+          "change_count": "Aumento respecto a las seis horas anteriores"
+        }
+      },
+      "sources": {
+        "title": "3/8 · Fuentes",
+        "data": {
+          "interval": "Intervalo",
+          "models": "Pronósticos Open-Meteo (uso no comercial)",
+          "world": "Descargar el mapa mundial de calor (archivos grandes)",
           "authorities": "Informes y perímetros oficiales (NSW, BC, EE. UU.). BC y EE. UU. reciben una zona aproximada.",
-          "agency_alerts": "Informes oficiales al móvil",
           "hms": "Humo observado por NOAA en Norteamérica",
           "multipoint": "Vientos en ruta (envía tres ubicaciones redondeadas a Open-Meteo)",
-          "retention": "Días de historial",
-          "dust": "PM10 interior",
-          "co": "Monóxido de carbono",
-          "co2": "Dióxido de carbono",
-          "temp": "Temperatura interior",
-          "rh": "Humedad interior",
-          "voc": "Compuestos orgánicos volátiles",
-          "formaldehyde": "Formaldehído (solo HCHO)",
-          "alarm_notify": "Avisar de nuevas alarmas físicas",
-          "custom_sound": "Usar FireWatch.wav importado para iOS",
-          "override": "Permitir alarmas físicas en horas de silencio",
-          "volume": "Volumen crítico en iOS",
-          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
-          "android": "Canal de alarma Android",
           "multi_route": "Comparar hasta tres grupos (solicitudes adicionales)",
           "nws": "Avisos de incendios de EE. UU. (envía coordenadas a 0,01° al NWS)",
-          "room_limit": "Umbral de PM2.5 interior",
-          "batteries": "Sensores de batería de detectores",
-          "muted": "Excluir celdas repetidas de alertas de calor y viento",
-          "exclude_alarm": "Omitir alarmas en estos teléfonos",
-          "exclude_advisory": "Omitir avisos de calor y viento en",
-          "exclude_official": "Omitir avisos oficiales en",
-          "exclude_escalated": "Omitir escaladas en",
-          "standard_only": "Omitir solicitud de sonido normal en",
-          "outdoor": "PM2.5 exterior medido",
-          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "wa": "Enlaces de avisos de incendios de Emergency WA",
           "eonet": "Catálogo de eventos de NASA EONET (complementario)",
-          "station_speed": "Velocidad del viento local",
-          "station_from": "Dirección de procedencia (°)",
-          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
           "national": "Canadá · incendios activos federales",
           "south_au": "Australia Meridional · incendios CFS",
           "cross_border": "Incluir organismos transfronterizos de EE. UU. y Canadá",
@@ -184,19 +203,65 @@
           "aerosols": "Incluir polvo y espesor óptico de aerosoles",
           "openaq_key": "Clave de API OpenAQ opcional",
           "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
-          "zone_inner": "Radio de zona interior (km)",
-          "zone_middle": "Radio de zona intermedia (km)",
+          "fwi": "Sensor local de previsiones FWI fechadas",
+          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+        }
+      },
+      "equipment": {
+        "title": "4/8 · Equipos",
+        "data": {
+          "alarms": "Alarmas de humo, gas o CO",
+          "batteries": "Sensores de batería de detectores",
+          "maintenance": "Próxima revisión"
+        }
+      },
+      "air": {
+        "title": "5/8 · Sensores",
+        "data": {
+          "indoor": "Sensor PM2,5 interior",
+          "dust": "PM10 interior",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura interior",
+          "rh": "Humedad interior",
+          "voc": "Compuestos orgánicos volátiles",
+          "formaldehyde": "Formaldehído (solo HCHO)",
+          "room_limit": "Umbral de PM2.5 interior",
+          "outdoor": "PM2.5 exterior medido",
+          "station_speed": "Velocidad del viento local",
+          "station_from": "Dirección de procedencia (°)",
+          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)"
+        }
+      },
+      "notifications": {
+        "title": "6/8 · Avisos",
+        "data": {
+          "phones": "Móviles (vacío para desactivar)",
+          "sound": "Sonido normal",
+          "quiet_start": "Silencio desde",
+          "quiet_end": "Silencio hasta (misma hora para desactivar)",
+          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
+          "agency_alerts": "Informes oficiales al móvil",
+          "alarm_notify": "Avisar de nuevas alarmas físicas",
+          "custom_sound": "Usar FireWatch.wav importado para iOS",
+          "override": "Permitir alarmas físicas en horas de silencio",
+          "volume": "Volumen crítico en iOS",
+          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
+          "android": "Canal de alarma Android",
+          "exclude_alarm": "Omitir alarmas en estos teléfonos",
+          "exclude_advisory": "Omitir avisos de calor y viento en",
+          "exclude_official": "Omitir avisos oficiales en",
+          "exclude_escalated": "Omitir escaladas en",
+          "standard_only": "Omitir solicitud de sonido normal en",
+          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "notify_inner": "Avisar al entrar en zona interior",
           "notify_middle": "Avisar al entrar en zona intermedia",
           "notify_outer": "Avisar al entrar en zona exterior",
-          "edge_threshold": "Umbral de distancia al perímetro (km)",
           "intelligent": "Activar avisos de indicios y zonas",
           "recovery_alert": "Incluir avisos de recuperación de fuentes",
           "cooldown": "Minutos entre avisos de indicios",
           "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas",
-          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
-          "fwi": "Sensor local de previsiones FWI fechadas",
-          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
           "watched_only": "Solo entradas de incidentes seguidos en estos móviles",
           "exclude_inner": "Excluir zona interior en",
           "exclude_middle": "Excluir zona intermedia en",
@@ -204,12 +269,24 @@
           "cooldown_inner": "Intervalo zona interior",
           "cooldown_middle": "Intervalo zona intermedia",
           "cooldown_outer": "Intervalo zona exterior",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
-          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
           "closer_only": "Solo entradas a una zona más cercana para estos móviles",
           "closer": "Destacar el paso a zonas más cercanas",
-          "change_count": "Aumento respecto a las seis horas anteriores"
+          "mode": "Perfil de avisos"
+        },
+        "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
+      },
+      "display": {
+        "title": "7/8 · Pantalla e historial",
+        "data": {
+          "retention": "Días de historial",
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)",
+          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
+          "layout": "Diseño predeterminado"
         }
+      },
+      "review": {
+        "title": "8/8 · Revisar ajustes",
+        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}"
       }
     },
     "error": {
@@ -225,7 +302,8 @@
       "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
       "agency_required": "Activa los informes oficiales.",
-      "room_count": "Selecciona hasta ocho habitaciones adicionales."
+      "room_count": "Selecciona hasta ocho habitaciones adicionales.",
+      "invalid_date": "Elige una fecha válida."
     }
   },
   "triggers": {
@@ -597,6 +675,78 @@
           "name": "Lugar"
         }
       }
+    },
+    "attention_change": {
+      "name": "Cambió la atención del lugar",
+      "description": "Cambió la atención del lugar.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "room_elevated": {
+      "name": "PM2,5 alcanzó el umbral interior",
+      "description": "PM2,5 alcanzó el umbral interior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "possible_infiltration": {
+      "name": "Aumento exterior y luego interior, origen desconocido",
+      "description": "Aumento exterior y luego interior, origen desconocido.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "sustained_room": {
+      "name": "PM2,5 elevado por 30 minutos",
+      "description": "PM2,5 elevado por 30 minutos.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "persistent_gap": {
+      "name": "Cobertura satelital incompleta por una hora",
+      "description": "Cobertura satelital incompleta por una hora.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "maintenance_due": {
+      "name": "Revisión del equipo pendiente",
+      "description": "Revisión del equipo pendiente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "indicator_agreement": {
+      "name": "Dos o más indicios de humo",
+      "description": "Dos o más indicios de humo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "warning_expired": {
+      "name": "Se alcanzó el vencimiento del aviso",
+      "description": "Se alcanzó el vencimiento del aviso.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
     }
   },
   "entity": {
@@ -618,6 +768,12 @@
       },
       "pm25": {
         "name": "PM2,5 modelado"
+      },
+      "attention": {
+        "name": "Atención del lugar"
+      },
+      "indicators": {
+        "name": "Indicios de humo"
       }
     },
     "binary_sensor": {
@@ -626,6 +782,34 @@
       },
       "coverage": {
         "name": "Fuentes satelitales actualizadas"
+      },
+      "possible": {
+        "name": "Posible infiltración de partículas"
+      },
+      "due": {
+        "name": "Revisión pendiente"
+      },
+      "persistent": {
+        "name": "Sin cobertura completa por una hora"
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "home": "Casa · categorías activas",
+        "away": "Ausente · omitir escaladas",
+        "holiday": "Vacaciones · agencia, indicios y detectores",
+        "sleep": "Descanso · solo detectores físicos",
+        "high": "Atención alta · marcar avisos activos",
+        "monitor": "Solo observar · sin envíos al móvil"
+      }
+    },
+    "layout": {
+      "options": {
+        "standard": "Estándar",
+        "compact": "Compacto",
+        "wall": "Panel mural"
       }
     }
   }

@@ -69,6 +69,23 @@ def schema(hass, old):
     fields.update(
         {
             field("year", False): bool,
+            field("mode", "home"): selector(
+                {
+                    "select": {
+                        "options": ["home", "away", "sleep", "holiday", "high", "monitor"],
+                        "translation_key": "mode",
+                    }
+                }
+            ),
+            field("layout", "standard"): selector(
+                {
+                    "select": {
+                        "options": ["standard", "compact", "wall"],
+                        "translation_key": "layout",
+                    }
+                }
+            ),
+            optional("maintenance"): selector({"date": {}}),
             field("closer", False): bool,
             field("change_count", 5): num(2, 500, "signals"),
             optional("rooms"): selector(
@@ -199,6 +216,13 @@ def schema(hass, old):
 
 
 async def validate(hass, values):
+    if values.get("maintenance"):
+        from datetime import date
+
+        try:
+            date.fromisoformat(values["maintenance"])
+        except TypeError, ValueError:
+            return {"maintenance": "invalid_date"}
     values["country"] = values["country"].strip().upper()
     if (
         len(values["country"]) != 2
@@ -274,14 +298,107 @@ async def validate(hass, values):
     return {}
 
 
-class Flow(config_entries.ConfigFlow, domain=DOMAIN):
-    async def async_step_user(self, user_input=None):
-        errors = await validate(self.hass, user_input) if user_input else {}
-        if user_input and not errors:
-            return self.async_create_entry(title=user_input["name"], data={}, options=user_input)
+PAGES = ("place", "zones", "sources", "equipment", "air", "notifications", "display", "review")
+FIELDS = {
+    "place": "name location zone country",
+    "zones": "radius alert_radius zone_inner zone_middle edge_threshold inner activity wind_min angle lead particles change_count muted",
+    "sources": "interval models world meteoalarm fwi discover authorities national south_au cross_border inpe aerosols openaq_key openaq_station hms multipoint multi_route nws wa eonet",
+    "equipment": "alarms batteries maintenance",
+    "air": "station_speed station_from indoor outdoor rooms room_limit dust co co2 voc formaldehyde temp rh",
+    "display": "dashboard_path retention layout year",
+}
+GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}
+
+
+class Wizard:
+    """Build each form from the same schema used to validate the entire entry."""
+
+    async def page(self, page, values=None):
+        editing = isinstance(self, Options)
+        if not hasattr(self, "answers"):
+            self.answers = dict(self.config_entry.options) if editing else {}
+        errors = {}
+        if values is not None:
+            if page == "review":
+                values = dict(self.answers)
+                errors = await validate(self.hass, values)
+                if not errors:
+                    if editing:
+                        self.hass.config_entries.async_update_entry(
+                            self.config_entry, title=values["name"]
+                        )
+                        return self.async_create_entry(data=values)
+                    return self.async_create_entry(title=values["name"], data={}, options=values)
+                key, reason = next(iter(errors.items()))
+                page = GROUP.get(
+                    key,
+                    {
+                        "zone_order": "zones",
+                        "station_id": "sources",
+                        "agency_required": "sources",
+                        "station": "air",
+                        "room_count": "air",
+                        "duplicate": "air",
+                    }.get(reason, "notifications"),
+                )
+            else:
+                remaining = {
+                    k: v for k, v in self.answers.items() if GROUP.get(k, "notifications") != page
+                }
+                self.answers = {**remaining, **values}
+                page = PAGES[PAGES.index(page) + 1]
+        ident = ("init" if editing else "user") if page == "place" else page
+        if page == "review":
+            a = self.answers
+            return self.async_show_form(
+                step_id=ident,
+                data_schema=vol.Schema({}),
+                description_placeholders={
+                    "place": a["name"],
+                    "country": a["country"],
+                    "radius": str(a["radius"]),
+                    "zone": a["zone"],
+                    "phones": str(len(a.get("phones", []))),
+                    "layout": a["layout"],
+                    "mode": a["mode"],
+                    "rooms": str(len(a.get("rooms", []))),
+                    "detectors": str(len(a.get("alarms", []))),
+                },
+                last_step=True,
+            )
+        full = schema(self.hass, self.answers)
+        fields = {
+            k: v for k, v in full.schema.items() if GROUP.get(str(k), "notifications") == page
+        }
         return self.async_show_form(
-            step_id="user", data_schema=schema(self.hass, user_input or {}), errors=errors
+            step_id=ident, data_schema=vol.Schema(fields), errors=errors, last_step=False
         )
+
+    async def async_step_zones(self, user_input=None):
+        return await self.page("zones", user_input)
+
+    async def async_step_sources(self, user_input=None):
+        return await self.page("sources", user_input)
+
+    async def async_step_equipment(self, user_input=None):
+        return await self.page("equipment", user_input)
+
+    async def async_step_air(self, user_input=None):
+        return await self.page("air", user_input)
+
+    async def async_step_notifications(self, user_input=None):
+        return await self.page("notifications", user_input)
+
+    async def async_step_display(self, user_input=None):
+        return await self.page("display", user_input)
+
+    async def async_step_review(self, user_input=None):
+        return await self.page("review", user_input)
+
+
+class Flow(Wizard, config_entries.ConfigFlow, domain=DOMAIN):
+    async def async_step_user(self, user_input=None):
+        return await self.page("place", user_input)
 
     @staticmethod
     @callback
@@ -289,14 +406,6 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         return Options()
 
 
-class Options(config_entries.OptionsFlowWithReload):
+class Options(Wizard, config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
-        errors = await validate(self.hass, user_input) if user_input else {}
-        if user_input and not errors:
-            self.hass.config_entries.async_update_entry(self.config_entry, title=user_input["name"])
-            return self.async_create_entry(data=user_input)
-        return self.async_show_form(
-            step_id="init",
-            data_schema=schema(self.hass, user_input or self.config_entry.options),
-            errors=errors,
-        )
+        return await self.page("place", user_input)

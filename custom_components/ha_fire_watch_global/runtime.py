@@ -11,6 +11,7 @@ from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
+from .focus import monitor
 from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .international import discover, local_inpe, station_report
@@ -69,6 +70,7 @@ class Watch:
             failures={},
             measurements={},
             predictions=[],
+            lifecycles={},
             room_samples={},
             milestones=[],
             route_log=[],
@@ -156,6 +158,8 @@ class Watch:
                 key: old.get("room_samples", {}).get(key, [])
                 for key in self.opt.get("rooms", [])[:8]
             }
+            if old.get("country") == self.data["country"]:
+                self.data["lifecycles"] = old.get("lifecycles", {})
             self.data["milestones"] = old.get("milestones", [])[:80]
             self.data["health_log"] = old.get("health_log", {})
             self.data["device_health"] = old.get("device_health", {})
@@ -173,6 +177,7 @@ class Watch:
             else:
                 self.state.pop("intelligence", None)
                 self.state.pop("readiness", None)
+                self.state.pop("focus", None)
             if (
                 old.get("routing_limits") == [z["limit"] for z in self.data["zones"]]
                 and old.get("country") == self.data["country"]
@@ -180,6 +185,7 @@ class Watch:
                 self.data["route_log"] = old.get("route_log", [])[-200:]
             if old.get("brief_settings") != self.brief_settings():
                 self.state.pop("readiness", None)
+                self.state.pop("focus", None)
             self.data["predictions"] = old.get("predictions", [])
             for key in ("outdoor", "indoor"):
                 if self.opt.get(key) and old.get(key) == self.opt[key]:
@@ -503,6 +509,16 @@ class Watch:
             state,
             evidence if self.opt.get("muted") else None,
         )
+        signals += monitor(
+            self.data,
+            self.opt,
+            getattr(self.hass, "states", {}),
+            now,
+            self.zone,
+            self.state,
+            state,
+            evidence,
+        )
         if signals or events7:
             self.revision += 1
         for key in self.data["unselected"] + [
@@ -749,7 +765,16 @@ class Watch:
     def brief_settings(self):
         """Rebaseline derived events when input selection or thresholds change."""
         return [
-            self.opt.get(k) for k in ("rooms", "room_limit", "meteoalarm", "change_count", "muted")
+            self.opt.get(k)
+            for k in (
+                "rooms",
+                "room_limit",
+                "meteoalarm",
+                "change_count",
+                "muted",
+                "maintenance",
+                "alarms",
+            )
         ]
 
     async def save(self):
@@ -783,6 +808,7 @@ class Watch:
                     **{
                         key: self.data[key]
                         for key in (
+                            "lifecycles",
                             "room_samples",
                             "milestones",
                             "route_log",

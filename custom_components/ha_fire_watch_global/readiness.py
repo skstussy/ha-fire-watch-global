@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime
 from statistics import median
 
-from .alerts import decision, quiet
+from .alerts import allowed, decision, quiet
 from .core import DAY, SAT, available
 from .monitoring import snapshot
 
@@ -276,7 +276,7 @@ def replay(log, opt, watch, zone, devices):
                     else "Snoozed"
                     if event["paused"]
                     else "Category excluded"
-                    if target in opt.get("exclude_advisory", [])
+                    if target in opt.get("exclude_advisory", []) or not allowed(opt, "advisory")
                     else "Would advise"
                 )
                 result.append(

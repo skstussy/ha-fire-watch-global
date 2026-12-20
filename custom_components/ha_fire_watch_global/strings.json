@@ -3,66 +3,46 @@
   "config": {
     "step": {
       "user": {
-        "title": "Monitor a place",
-        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off.",
+        "title": "1/8 · Property",
         "data": {
           "name": "Place name",
           "location": "Monitoring centre",
           "zone": "Time zone (IANA name)",
+          "country": "Country code for this place (ISO 2 letters, XX if unknown)"
+        },
+        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off."
+      },
+      "zones": {
+        "title": "2/8 · Monitoring zones",
+        "data": {
           "radius": "Watch radius",
-          "interval": "Refresh interval",
-          "models": "Use Open-Meteo forecasts (non-commercial use only)",
-          "alarms": "Local smoke, gas or CO alarms",
-          "indoor": "Indoor PM2.5 sensor",
-          "phones": "Companion phones (empty disables alerts)",
-          "sound": "Request standard sound on selected phones",
           "alert_radius": "New detection alert radius",
-          "quiet_start": "Quiet from (local hour)",
-          "quiet_end": "Quiet until (same hour disables)",
-          "world": "Download worldwide heat overview (large additional files)",
-          "country": "Country code for this place (ISO 2 letters, XX if unknown)",
-          "escalation": "Also notify for inner radius, activity and outlook thresholds",
           "inner": "Inner radius (limited to alert radius)",
           "activity": "Six-hour heat threshold inside alert radius",
           "lead": "Forecast alert lookahead",
           "particles": "Modelled PM2.5 alert threshold",
           "wind_min": "Minimum wind speed for smoke screening",
           "angle": "Maximum wind angle from the detection",
+          "muted": "Exclude repeated cells from heat and wind alerts only",
+          "zone_inner": "Inner zone radius (km)",
+          "zone_middle": "Middle zone radius (km)",
+          "edge_threshold": "Boundary crossing distance (km)",
+          "change_count": "Increase over previous six hours"
+        }
+      },
+      "sources": {
+        "title": "3/8 · Data sources",
+        "data": {
+          "interval": "Refresh interval",
+          "models": "Use Open-Meteo forecasts (non-commercial use only)",
+          "world": "Download worldwide heat overview (large additional files)",
           "authorities": "Agency reports and perimeters (NSW, BC, US). BC and US queries share a coarse area.",
-          "agency_alerts": "Send agency updates to selected phones",
           "hms": "NOAA satellite smoke analysis for North America",
           "multipoint": "Compare winds along the route (sends three rounded locations to Open-Meteo)",
-          "retention": "Local replay retention",
-          "dust": "Indoor PM10",
-          "co": "Carbon monoxide",
-          "co2": "Carbon dioxide",
-          "temp": "Indoor temperature",
-          "rh": "Indoor humidity",
-          "voc": "Volatile organic compounds",
-          "formaldehyde": "Formaldehyde (select HCHO only)",
-          "alarm_notify": "Notify selected phones for new physical alarm transitions",
-          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
-          "override": "Allow physical alarm messages during quiet hours",
-          "volume": "iOS critical volume",
-          "ios": "iOS critical alerts (selected phones only, may override mute)",
-          "android": "Android alarm stream (selected phones only)",
           "multi_route": "Compare up to three heat groups (extra forecast requests)",
           "nws": "US fire weather alerts (sends coordinates rounded to 0.01° to NWS)",
-          "room_limit": "Indoor PM2.5 automation threshold",
-          "batteries": "Detector battery sensors",
-          "muted": "Exclude repeated cells from heat and wind alerts only",
-          "exclude_alarm": "Skip detector messages on these phones",
-          "exclude_advisory": "Skip heat and wind advisories on",
-          "exclude_official": "Skip agency updates on",
-          "exclude_escalated": "Skip escalation messages on",
-          "standard_only": "Skip the standard sound request on",
-          "outdoor": "Measured outdoor PM2.5",
-          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "wa": "Emergency WA bushfire warning links",
           "eonet": "NASA EONET event catalogue (supplementary)",
-          "station_speed": "Local station wind speed",
-          "station_from": "Local wind from (°)",
-          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
           "national": "Canada · federal active fire listings",
           "south_au": "South Australia · CFS vegetation incidents",
           "cross_border": "Include US and Canadian agencies across borders",
@@ -70,19 +50,65 @@
           "aerosols": "Include modelled dust and aerosol optical depth",
           "openaq_key": "Optional OpenAQ API key",
           "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
-          "zone_inner": "Inner zone radius (km)",
-          "zone_middle": "Middle zone radius (km)",
+          "fwi": "Local forecast sensor with dated FWI values",
+          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
+          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+        }
+      },
+      "equipment": {
+        "title": "4/8 · Household equipment",
+        "data": {
+          "alarms": "Local smoke, gas or CO alarms",
+          "batteries": "Detector battery sensors",
+          "maintenance": "Next equipment review"
+        }
+      },
+      "air": {
+        "title": "5/8 · Air and weather sensors",
+        "data": {
+          "indoor": "Indoor PM2.5 sensor",
+          "dust": "Indoor PM10",
+          "co": "Carbon monoxide",
+          "co2": "Carbon dioxide",
+          "temp": "Indoor temperature",
+          "rh": "Indoor humidity",
+          "voc": "Volatile organic compounds",
+          "formaldehyde": "Formaldehyde (select HCHO only)",
+          "room_limit": "Indoor PM2.5 automation threshold",
+          "outdoor": "Measured outdoor PM2.5",
+          "station_speed": "Local station wind speed",
+          "station_from": "Local wind from (°)",
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)"
+        }
+      },
+      "notifications": {
+        "title": "6/8 · Phone notifications",
+        "data": {
+          "phones": "Companion phones (empty disables alerts)",
+          "sound": "Request standard sound on selected phones",
+          "quiet_start": "Quiet from (local hour)",
+          "quiet_end": "Quiet until (same hour disables)",
+          "escalation": "Also notify for inner radius, activity and outlook thresholds",
+          "agency_alerts": "Send agency updates to selected phones",
+          "alarm_notify": "Notify selected phones for new physical alarm transitions",
+          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
+          "override": "Allow physical alarm messages during quiet hours",
+          "volume": "iOS critical volume",
+          "ios": "iOS critical alerts (selected phones only, may override mute)",
+          "android": "Android alarm stream (selected phones only)",
+          "exclude_alarm": "Skip detector messages on these phones",
+          "exclude_advisory": "Skip heat and wind advisories on",
+          "exclude_official": "Skip agency updates on",
+          "exclude_escalated": "Skip escalation messages on",
+          "standard_only": "Skip the standard sound request on",
+          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "notify_inner": "Advise on inner zone entry",
           "notify_middle": "Advise on middle zone entry",
           "notify_outer": "Advise on outer zone entry",
-          "edge_threshold": "Boundary crossing distance (km)",
           "intelligent": "Enable evidence and zone phone advisories",
           "recovery_alert": "Include provider recovery advisories",
           "cooldown": "Minimum minutes per evidence advisory",
           "exclude_intelligence": "Exclude these phones from evidence and zone advisories",
-          "year": "Keep 365 daily summaries (default 30)",
-          "fwi": "Local forecast sensor with dated FWI values",
-          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
           "watched_only": "Zone entries only for watched incidents on these phones",
           "exclude_inner": "Skip inner zone on",
           "exclude_middle": "Skip middle zone on",
@@ -90,12 +116,24 @@
           "cooldown_inner": "Inner zone cooldown",
           "cooldown_middle": "Middle zone cooldown",
           "cooldown_outer": "Outer zone cooldown",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor",
-          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
           "closer_only": "Only send zone advisories to these phones on inward transitions",
           "closer": "Flag inward zone transitions in selected advisories",
-          "change_count": "Increase over previous six hours"
+          "mode": "Notification profile"
+        },
+        "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
+      },
+      "display": {
+        "title": "7/8 · Display and history",
+        "data": {
+          "retention": "Local replay retention",
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
+          "year": "Keep 365 daily summaries (default 30)",
+          "layout": "Default dashboard layout"
         }
+      },
+      "review": {
+        "title": "8/8 · Review settings",
+        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}"
       }
     },
     "error": {
@@ -111,72 +149,53 @@
       "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first.",
-      "room_count": "Select at most eight additional rooms."
+      "room_count": "Select at most eight additional rooms.",
+      "invalid_date": "Choose a valid date."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Monitoring preferences",
-        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off.",
+        "title": "1/8 · Property",
         "data": {
           "name": "Place name",
           "location": "Monitoring centre",
           "zone": "Time zone (IANA name)",
+          "country": "Country code for this place (ISO 2 letters, XX if unknown)"
+        },
+        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off."
+      },
+      "zones": {
+        "title": "2/8 · Monitoring zones",
+        "data": {
           "radius": "Watch radius",
-          "interval": "Refresh interval",
-          "models": "Use Open-Meteo forecasts (non-commercial use only)",
-          "alarms": "Local smoke, gas or CO alarms",
-          "indoor": "Indoor PM2.5 sensor",
-          "phones": "Companion phones (empty disables alerts)",
-          "sound": "Request standard sound on selected phones",
           "alert_radius": "New detection alert radius",
-          "quiet_start": "Quiet from (local hour)",
-          "quiet_end": "Quiet until (same hour disables)",
-          "world": "Download worldwide heat overview (large additional files)",
-          "country": "Country code for this place (ISO 2 letters, XX if unknown)",
-          "escalation": "Also notify for inner radius, activity and outlook thresholds",
           "inner": "Inner radius (limited to alert radius)",
           "activity": "Six-hour heat threshold inside alert radius",
           "lead": "Forecast alert lookahead",
           "particles": "Modelled PM2.5 alert threshold",
           "wind_min": "Minimum wind speed for smoke screening",
           "angle": "Maximum wind angle from the detection",
+          "muted": "Exclude repeated cells from heat and wind alerts only",
+          "zone_inner": "Inner zone radius (km)",
+          "zone_middle": "Middle zone radius (km)",
+          "edge_threshold": "Boundary crossing distance (km)",
+          "change_count": "Increase over previous six hours"
+        }
+      },
+      "sources": {
+        "title": "3/8 · Data sources",
+        "data": {
+          "interval": "Refresh interval",
+          "models": "Use Open-Meteo forecasts (non-commercial use only)",
+          "world": "Download worldwide heat overview (large additional files)",
           "authorities": "Agency reports and perimeters (NSW, BC, US). BC and US queries share a coarse area.",
-          "agency_alerts": "Send agency updates to selected phones",
           "hms": "NOAA satellite smoke analysis for North America",
           "multipoint": "Compare winds along the route (sends three rounded locations to Open-Meteo)",
-          "retention": "Local replay retention",
-          "dust": "Indoor PM10",
-          "co": "Carbon monoxide",
-          "co2": "Carbon dioxide",
-          "temp": "Indoor temperature",
-          "rh": "Indoor humidity",
-          "voc": "Volatile organic compounds",
-          "formaldehyde": "Formaldehyde (select HCHO only)",
-          "alarm_notify": "Notify selected phones for new physical alarm transitions",
-          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
-          "override": "Allow physical alarm messages during quiet hours",
-          "volume": "iOS critical volume",
-          "ios": "iOS critical alerts (selected phones only, may override mute)",
-          "android": "Android alarm stream (selected phones only)",
           "multi_route": "Compare up to three heat groups (extra forecast requests)",
           "nws": "US fire weather alerts (sends coordinates rounded to 0.01° to NWS)",
-          "room_limit": "Indoor PM2.5 automation threshold",
-          "batteries": "Detector battery sensors",
-          "muted": "Exclude repeated cells from heat and wind alerts only",
-          "exclude_alarm": "Skip detector messages on these phones",
-          "exclude_advisory": "Skip heat and wind advisories on",
-          "exclude_official": "Skip agency updates on",
-          "exclude_escalated": "Skip escalation messages on",
-          "standard_only": "Skip the standard sound request on",
-          "outdoor": "Measured outdoor PM2.5",
-          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "wa": "Emergency WA bushfire warning links",
           "eonet": "NASA EONET event catalogue (supplementary)",
-          "station_speed": "Local station wind speed",
-          "station_from": "Local wind from (°)",
-          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
           "national": "Canada · federal active fire listings",
           "south_au": "South Australia · CFS vegetation incidents",
           "cross_border": "Include US and Canadian agencies across borders",
@@ -184,19 +203,65 @@
           "aerosols": "Include modelled dust and aerosol optical depth",
           "openaq_key": "Optional OpenAQ API key",
           "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
-          "zone_inner": "Inner zone radius (km)",
-          "zone_middle": "Middle zone radius (km)",
+          "fwi": "Local forecast sensor with dated FWI values",
+          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
+          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+        }
+      },
+      "equipment": {
+        "title": "4/8 · Household equipment",
+        "data": {
+          "alarms": "Local smoke, gas or CO alarms",
+          "batteries": "Detector battery sensors",
+          "maintenance": "Next equipment review"
+        }
+      },
+      "air": {
+        "title": "5/8 · Air and weather sensors",
+        "data": {
+          "indoor": "Indoor PM2.5 sensor",
+          "dust": "Indoor PM10",
+          "co": "Carbon monoxide",
+          "co2": "Carbon dioxide",
+          "temp": "Indoor temperature",
+          "rh": "Indoor humidity",
+          "voc": "Volatile organic compounds",
+          "formaldehyde": "Formaldehyde (select HCHO only)",
+          "room_limit": "Indoor PM2.5 automation threshold",
+          "outdoor": "Measured outdoor PM2.5",
+          "station_speed": "Local station wind speed",
+          "station_from": "Local wind from (°)",
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)"
+        }
+      },
+      "notifications": {
+        "title": "6/8 · Phone notifications",
+        "data": {
+          "phones": "Companion phones (empty disables alerts)",
+          "sound": "Request standard sound on selected phones",
+          "quiet_start": "Quiet from (local hour)",
+          "quiet_end": "Quiet until (same hour disables)",
+          "escalation": "Also notify for inner radius, activity and outlook thresholds",
+          "agency_alerts": "Send agency updates to selected phones",
+          "alarm_notify": "Notify selected phones for new physical alarm transitions",
+          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
+          "override": "Allow physical alarm messages during quiet hours",
+          "volume": "iOS critical volume",
+          "ios": "iOS critical alerts (selected phones only, may override mute)",
+          "android": "Android alarm stream (selected phones only)",
+          "exclude_alarm": "Skip detector messages on these phones",
+          "exclude_advisory": "Skip heat and wind advisories on",
+          "exclude_official": "Skip agency updates on",
+          "exclude_escalated": "Skip escalation messages on",
+          "standard_only": "Skip the standard sound request on",
+          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "notify_inner": "Advise on inner zone entry",
           "notify_middle": "Advise on middle zone entry",
           "notify_outer": "Advise on outer zone entry",
-          "edge_threshold": "Boundary crossing distance (km)",
           "intelligent": "Enable evidence and zone phone advisories",
           "recovery_alert": "Include provider recovery advisories",
           "cooldown": "Minimum minutes per evidence advisory",
           "exclude_intelligence": "Exclude these phones from evidence and zone advisories",
-          "year": "Keep 365 daily summaries (default 30)",
-          "fwi": "Local forecast sensor with dated FWI values",
-          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
           "watched_only": "Zone entries only for watched incidents on these phones",
           "exclude_inner": "Skip inner zone on",
           "exclude_middle": "Skip middle zone on",
@@ -204,12 +269,24 @@
           "cooldown_inner": "Inner zone cooldown",
           "cooldown_middle": "Middle zone cooldown",
           "cooldown_outer": "Outer zone cooldown",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor",
-          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
           "closer_only": "Only send zone advisories to these phones on inward transitions",
           "closer": "Flag inward zone transitions in selected advisories",
-          "change_count": "Increase over previous six hours"
+          "mode": "Notification profile"
+        },
+        "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
+      },
+      "display": {
+        "title": "7/8 · Display and history",
+        "data": {
+          "retention": "Local replay retention",
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)",
+          "year": "Keep 365 daily summaries (default 30)",
+          "layout": "Default dashboard layout"
         }
+      },
+      "review": {
+        "title": "8/8 · Review settings",
+        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}"
       }
     },
     "error": {
@@ -225,7 +302,8 @@
       "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first.",
-      "room_count": "Select at most eight additional rooms."
+      "room_count": "Select at most eight additional rooms.",
+      "invalid_date": "Choose a valid date."
     }
   },
   "triggers": {
@@ -597,6 +675,78 @@
           "name": "Monitoring place"
         }
       }
+    },
+    "attention_change": {
+      "name": "Property attention changed",
+      "description": "Property attention changed.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_elevated": {
+      "name": "Room PM2.5 reached the threshold",
+      "description": "Room PM2.5 reached the threshold.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "possible_infiltration": {
+      "name": "Outdoor then indoor PM2.5 rose, source unknown",
+      "description": "Outdoor then indoor PM2.5 rose, source unknown.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "sustained_room": {
+      "name": "PM2.5 elevated for 30 minutes",
+      "description": "PM2.5 elevated for 30 minutes.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "persistent_gap": {
+      "name": "Satellite coverage incomplete for one hour",
+      "description": "Satellite coverage incomplete for one hour.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "maintenance_due": {
+      "name": "Equipment review due",
+      "description": "Equipment review due.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "indicator_agreement": {
+      "name": "Two or more smoke indicators present",
+      "description": "Two or more smoke indicators present.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "warning_expired": {
+      "name": "Recorded warning expiry reached",
+      "description": "Recorded warning expiry reached.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
     }
   },
   "entity": {
@@ -618,6 +768,12 @@
       },
       "pm25": {
         "name": "Modelled PM2.5"
+      },
+      "attention": {
+        "name": "Property attention"
+      },
+      "indicators": {
+        "name": "Smoke indicators"
       }
     },
     "binary_sensor": {
@@ -626,6 +782,34 @@
       },
       "coverage": {
         "name": "Satellite feeds current"
+      },
+      "possible": {
+        "name": "Possible particle infiltration"
+      },
+      "due": {
+        "name": "Equipment review due"
+      },
+      "persistent": {
+        "name": "Satellite gap over one hour"
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "home": "Home · enabled categories",
+        "away": "Away · skip escalations",
+        "holiday": "Holiday · agency, evidence and detectors",
+        "sleep": "Sleep · physical detectors only",
+        "high": "High attention · label enabled advisories",
+        "monitor": "Monitor only · all phone delivery off"
+      }
+    },
+    "layout": {
+      "options": {
+        "standard": "Standard",
+        "compact": "Compact",
+        "wall": "Wall display"
       }
     }
   }
