@@ -1,6 +1,7 @@
 """Small automation sensors plus a non-recorded operational snapshot."""
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, NAME
@@ -16,12 +17,12 @@ class Place(Entity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_name = label
         self._attr_icon = f"mdi:{icon}"
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"{NAME} {entry.title}",
-            "manufacturer": NAME,
-            "model": "Satellite watch",
-        }
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=f"{NAME} {entry.title}",
+            manufacturer=NAME,
+            model="Satellite watch",
+        )
 
     async def async_added_to_hass(self):
         self.rt.listeners.add(self.async_write_ha_state)

@@ -68,12 +68,22 @@ async def test_install(tmp_path):
 
             from custom_components.ha_fire_watch_global.trigger import WatchTrigger
 
-            device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+            device = dr.async_get(hass).async_get_device_by_identifier(
+                (DOMAIN, entry.entry_id), entry.entry_id
+            )
             trigger = WatchTrigger(
-                hass, TriggerConfig(key="nearby", target=None, options={"device_id": device.id})
+                hass,
+                TriggerConfig(
+                    key=DOMAIN + ".nearby", target=None, options={"device_id": device.id}
+                ),
             )
             action = Mock()
             disconnect = await trigger.async_attach_runner(action)
+            from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+            async_dispatcher_send(
+                hass, DOMAIN + "_nearby", "different-device", "Elsewhere", "nearby"
+            )
             entry.runtime_data.dispatch("activity")
             action.assert_not_called()
             entry.runtime_data.dispatch("nearby")

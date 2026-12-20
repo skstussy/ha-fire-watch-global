@@ -46,7 +46,9 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.dispatcher import async_dispatcher_send
 
     def dispatch(kind):
-        device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
         if device:
             async_dispatcher_send(hass, DOMAIN + "_" + kind, device.id, entry.title, kind)
 
