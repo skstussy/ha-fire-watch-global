@@ -84,6 +84,28 @@ export function plot(card, points, weather, tone) {
    c.fillStyle=fade;c.fill();
   }
  }
+ if(card.view==='map'&&!card.cursor){
+  const outline=(ring,ink,fill)=>{
+   if(ring.length<3)return;
+   c.beginPath();
+   for(const [b,a] of ring)c.lineTo(...pos(a,b));
+   c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=1.8;c.stroke()
+  };
+  if(card.showSmoke&&card.usable('NOAA')){
+   for(const p of card.d.plumes||[])if(card.now-p.t<86400)outline(p.ring,'#d0a4ff88','#ad84ff35')
+  }
+  if(card.showReports)for(const r of card.d.reports||[]){
+   if(r.missing||r.out||!card.usable(r.agency))continue;
+   for(const ring of r.rings)outline(ring,'#ff7478','#ff374631');
+   const [a,b]=pos(r.point[1],r.point[0]);
+   if(a<0||b<0||a>W||b>H)continue;
+   const el=document.createElement('button');el.className='agencyPin';
+   el.style.left=a+'px';el.style.top=b+'px';el.title=r.name+' · '+r.status;
+   el.textContent='◆';el.setAttribute('aria-label',el.title);
+   el.onclick=()=>{card.view='incidents';card.draw();card.shadowRoot.querySelectorAll('.incident')[card.d.reports.indexOf(r)]?.scrollIntoView({block:'nearest'})};
+   box.querySelector('.surface').append(el)
+  }
+ }
  if(card.rings){
   for(const part of [.5,1]){
    c.beginPath();
@@ -103,8 +125,7 @@ export function plot(card, points, weather, tone) {
  }
  circle(17,'#5dfcce28');circle(9,'#0d2435');circle(7,'white');circle(5,'#1ad1ac');
  const bins=[];
- if(!card.heat)return;
- for(const item of points){
+ for(const item of card.heat?points:[]){
   let [x,y]=pos(item.lat,item.lon);
   const separation=Math.hypot(x-ox,y-oy);
   if(separation<29){
@@ -133,7 +154,7 @@ export function plot(card, points, weather, tone) {
  if(card.center){
   const [x,y]=pos(card.center.lat,card.center.lon);
   card.center=null;card.dx+=x-W/2;card.dy+=y-H/2;
-  box.querySelectorAll('.pin,.tiles img').forEach(el=>el.remove());
+  box.querySelectorAll('.pin,.agencyPin,.tiles img').forEach(el=>el.remove());
   return plot(card,points,weather,tone);
  }
  let start;

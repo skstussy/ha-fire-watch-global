@@ -20,6 +20,18 @@
     },
     "gap": {
       "trigger": "mdi:satellite-variant"
+    },
+    "official": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "revised": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "resolved": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "recovery": {
+      "trigger": "mdi:alert-circle-outline"
     }
   }
 }

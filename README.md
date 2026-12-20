@@ -13,12 +13,24 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
-## New in v0.2.0
+## New in v0.3.0
+
+- Two new dashboard views, **Incidents** and **Home safety**, bring the total to seven.
+- Opt in to official reports and published boundaries from NSW RFS, British Columbia and US NIFC. Missing reports never imply extinction.
+- View overhead NOAA smoke in North America, conditional wind windows and optional three-point wind comparisons.
+- Review repeated heat locations and 30-day summaries alongside up to seven days of playback.
+- Map eight types of indoor readings. Preview alerts silently, inspect recent activity and optionally configure physical alarm sounds for selected phones.
+- Eleven visual automation triggers include agency updates, explicit reported resolutions and provider recovery.
+
+![Synthetic agency report](docs/incidents.png)
+![Home Safety with simulated indoor values](docs/house.png)
+
+## Core features
 
 - Explore local, regional, country and world views with optional global heat totals and a dated Copernicus GWIS fire danger layer.
 - Inspect persistent groups of nearby observations and compare consecutive six-hour windows across reporting satellites.
 - Review the next 24 model hours of possible smoke exposure, compare indoor and outdoor PM2.5, or replay seven days of retained heat and archived wind.
-- Set wind thresholds, optional escalation and seven visual automation triggers. Check provider latency and country-specific emergency guidance in System.
+- Set wind thresholds, optional escalation and visual automation triggers. Check provider latency and country-specific emergency guidance in System.
 - Choose an opening view or wall display in the visual editor. English and Spanish setup and trigger translations are included.
 
 ![World heat overview with synthetic observations](docs/map.png)
@@ -41,7 +53,7 @@ Prefer manual installation? Download the ZIP from [Releases](https://github.com/
 - Six Home Assistant entities for visual automations. Optional Companion notifications with quiet hours and persistent duplicate suppression. **Phones and forecasts start off.**
 - Separate services, storage and dashboard resources from Fire Watch ZA. Neither integration requires the other.
 
-Read the [manual, data policy and limitations](docs/MANUAL.md) before enabling forecasts or alerts. This release provides global satellite coverage subject to data availability. The verified directory covers selected countries. Official incident confirmation and local warnings remain outside this release.
+Read the [manual, data policy and limitations](docs/MANUAL.md) before enabling forecasts or alerts. This release provides global satellite coverage subject to data availability. The verified directory covers selected countries. Regional agency data remains optional. Follow official warnings for your area.
 
 <img src="docs/mobile.png" alt="Dark theme mobile layout with synthetic observations" width="315">
 

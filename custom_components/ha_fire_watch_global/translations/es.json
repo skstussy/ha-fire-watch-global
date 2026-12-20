@@ -27,7 +27,25 @@
           "lead": "Horas de anticipación",
           "particles": "Umbral de PM2,5 previsto",
           "wind_min": "Viento mínimo para la estimación",
-          "angle": "Desviación máxima del viento"
+          "angle": "Desviación máxima del viento",
+          "authorities": "Informes y perímetros oficiales (NSW, BC, EE. UU.). BC y EE. UU. reciben una zona aproximada.",
+          "agency_alerts": "Informes oficiales al móvil",
+          "hms": "Humo observado por NOAA en Norteamérica",
+          "multipoint": "Vientos en ruta (envía tres ubicaciones redondeadas a Open-Meteo)",
+          "retention": "Días de historial",
+          "dust": "PM10 interior",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura interior",
+          "rh": "Humedad interior",
+          "voc": "Compuestos orgánicos volátiles",
+          "formaldehyde": "Formaldehído (solo HCHO)",
+          "alarm_notify": "Avisar de nuevas alarmas físicas",
+          "custom_sound": "Usar FireWatch.wav importado para iOS",
+          "override": "Permitir alarmas físicas en horas de silencio",
+          "volume": "Volumen crítico en iOS",
+          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
+          "android": "Canal de alarma Android"
         }
       }
     },
@@ -35,7 +53,10 @@
       "country": "Escribe un código de dos letras o XX.",
       "radius": "El radio de avisos supera al de vigilancia.",
       "name": "Escribe un nombre.",
-      "zone": "Indica una zona IANA válida."
+      "zone": "Indica una zona IANA válida.",
+      "platform": "Revisa los móviles seleccionados y asigna una plataforma por móvil.",
+      "requires_models": "Activa los pronósticos.",
+      "duplicate": "Usa sensores distintos."
     }
   },
   "options": {
@@ -65,7 +86,25 @@
           "lead": "Horas de anticipación",
           "particles": "Umbral de PM2,5 previsto",
           "wind_min": "Viento mínimo para la estimación",
-          "angle": "Desviación máxima del viento"
+          "angle": "Desviación máxima del viento",
+          "authorities": "Informes y perímetros oficiales (NSW, BC, EE. UU.). BC y EE. UU. reciben una zona aproximada.",
+          "agency_alerts": "Informes oficiales al móvil",
+          "hms": "Humo observado por NOAA en Norteamérica",
+          "multipoint": "Vientos en ruta (envía tres ubicaciones redondeadas a Open-Meteo)",
+          "retention": "Días de historial",
+          "dust": "PM10 interior",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura interior",
+          "rh": "Humedad interior",
+          "voc": "Compuestos orgánicos volátiles",
+          "formaldehyde": "Formaldehído (solo HCHO)",
+          "alarm_notify": "Avisar de nuevas alarmas físicas",
+          "custom_sound": "Usar FireWatch.wav importado para iOS",
+          "override": "Permitir alarmas físicas en horas de silencio",
+          "volume": "Volumen crítico en iOS",
+          "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
+          "android": "Canal de alarma Android"
         }
       }
     },
@@ -73,7 +112,10 @@
       "country": "Escribe un código de dos letras o XX.",
       "radius": "El radio de avisos supera al de vigilancia.",
       "name": "Escribe un nombre.",
-      "zone": "Indica una zona IANA válida."
+      "zone": "Indica una zona IANA válida.",
+      "platform": "Revisa los móviles seleccionados y asigna una plataforma por móvil.",
+      "requires_models": "Activa los pronósticos.",
+      "duplicate": "Usa sensores distintos."
     }
   },
   "triggers": {
@@ -134,6 +176,42 @@
     "gap": {
       "name": "Interrupción de cobertura",
       "description": "Interrupción de cobertura en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "official": {
+      "name": "Nuevo informe oficial",
+      "description": "Nuevo informe oficial en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "revised": {
+      "name": "Cambio de estado oficial",
+      "description": "Cambio de estado oficial en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "resolved": {
+      "name": "Extinción publicada por la agencia",
+      "description": "Extinción publicada por la agencia en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "recovery": {
+      "name": "Se recuperó el proveedor",
+      "description": "Se recuperó el proveedor en el lugar seleccionado.",
       "fields": {
         "device_id": {
           "name": "Lugar"

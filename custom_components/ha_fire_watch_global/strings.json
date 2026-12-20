@@ -27,7 +27,25 @@
           "lead": "Forecast alert lookahead",
           "particles": "Modelled PM2.5 alert threshold",
           "wind_min": "Minimum wind speed for smoke screening",
-          "angle": "Maximum wind angle from the detection"
+          "angle": "Maximum wind angle from the detection",
+          "authorities": "Agency reports and perimeters (NSW, BC, US). BC and US queries share a coarse area.",
+          "agency_alerts": "Send agency updates to selected phones",
+          "hms": "NOAA satellite smoke analysis for North America",
+          "multipoint": "Compare winds along the route (sends three rounded locations to Open-Meteo)",
+          "retention": "Local replay retention",
+          "dust": "Indoor PM10",
+          "co": "Carbon monoxide",
+          "co2": "Carbon dioxide",
+          "temp": "Indoor temperature",
+          "rh": "Indoor humidity",
+          "voc": "Volatile organic compounds",
+          "formaldehyde": "Formaldehyde (select HCHO only)",
+          "alarm_notify": "Notify selected phones for new physical alarm transitions",
+          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
+          "override": "Allow physical alarm messages during quiet hours",
+          "volume": "iOS critical volume",
+          "ios": "iOS critical alerts (selected phones only, may override mute)",
+          "android": "Android alarm stream (selected phones only)"
         }
       }
     },
@@ -35,7 +53,10 @@
       "zone": "Enter a valid IANA zone such as America/Chicago.",
       "name": "Enter a place name.",
       "radius": "Alert radius cannot exceed the watch radius.",
-      "country": "Enter a two-letter country code such as ZA or XX."
+      "country": "Enter a two-letter country code such as ZA or XX.",
+      "platform": "Choose a single platform per selected phone.",
+      "requires_models": "Enable Open-Meteo forecasts first.",
+      "duplicate": "Select a distinct sensor for each reading."
     }
   },
   "options": {
@@ -65,7 +86,25 @@
           "lead": "Forecast alert lookahead",
           "particles": "Modelled PM2.5 alert threshold",
           "wind_min": "Minimum wind speed for smoke screening",
-          "angle": "Maximum wind angle from the detection"
+          "angle": "Maximum wind angle from the detection",
+          "authorities": "Agency reports and perimeters (NSW, BC, US). BC and US queries share a coarse area.",
+          "agency_alerts": "Send agency updates to selected phones",
+          "hms": "NOAA satellite smoke analysis for North America",
+          "multipoint": "Compare winds along the route (sends three rounded locations to Open-Meteo)",
+          "retention": "Local replay retention",
+          "dust": "Indoor PM10",
+          "co": "Carbon monoxide",
+          "co2": "Carbon dioxide",
+          "temp": "Indoor temperature",
+          "rh": "Indoor humidity",
+          "voc": "Volatile organic compounds",
+          "formaldehyde": "Formaldehyde (select HCHO only)",
+          "alarm_notify": "Notify selected phones for new physical alarm transitions",
+          "custom_sound": "Use imported FireWatch.wav for critical iOS alerts",
+          "override": "Allow physical alarm messages during quiet hours",
+          "volume": "iOS critical volume",
+          "ios": "iOS critical alerts (selected phones only, may override mute)",
+          "android": "Android alarm stream (selected phones only)"
         }
       }
     },
@@ -73,7 +112,10 @@
       "zone": "Enter a valid IANA zone such as Europe/Paris.",
       "name": "Enter a place name.",
       "radius": "Alert radius cannot exceed the watch radius.",
-      "country": "Enter a two-letter country code such as ZA or XX."
+      "country": "Enter a two-letter country code such as ZA or XX.",
+      "platform": "Choose a single platform per selected phone.",
+      "requires_models": "Enable Open-Meteo forecasts first.",
+      "duplicate": "Select a distinct sensor for each reading."
     }
   },
   "triggers": {
@@ -134,6 +176,42 @@
     "gap": {
       "name": "Satellite coverage interrupted",
       "description": "Satellite coverage interrupted at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "official": {
+      "name": "New agency report",
+      "description": "New agency report at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "revised": {
+      "name": "Agency status changed",
+      "description": "Agency status changed at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "resolved": {
+      "name": "Agency explicitly reports fire out",
+      "description": "Agency explicitly reports fire out at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "recovery": {
+      "name": "Provider recovered",
+      "description": "Provider recovered at the selected place.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

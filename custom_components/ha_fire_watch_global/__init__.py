@@ -54,6 +54,17 @@ async def async_setup_entry(hass, entry):
 
     rt.dispatch = dispatch
     await rt.restore()
+    if entry.options.get("alarm_notify") and entry.options.get("alarms"):
+        from homeassistant.helpers.event import async_track_state_change_event
+
+        from .alerts import detector
+
+        async def changed(event):
+            await detector(rt, event)
+
+        entry.async_on_unload(
+            async_track_state_change_event(hass, entry.options["alarms"], changed)
+        )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_track_time_interval(hass, rt.update, timedelta(minutes=1)))
     entry.async_create_background_task(hass, rt.update(), "Initial Fire Watch Global refresh")

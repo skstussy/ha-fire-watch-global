@@ -171,3 +171,40 @@ def test_independent_world_status_and_gaps(browser):
     p.locator('[data-do="view-system"]').click()
     assert "Stale" in p.locator(".provider").filter(has_text="MODIS · World").inner_text()
     p.close()
+
+
+@pytest.mark.parametrize("width", [320, 820, 1400])
+def test_regional(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda q: errors.append(q.url) if q.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+
+    def click(act):
+        p.locator('[data-do="' + act + '"]').click(timeout=5000)
+        assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+2"), act
+
+    click("view-incidents")
+    assert "Under control" in p.locator(".incident").inner_text()
+    click("report-0")
+    assert p.locator(".agencyPin").count() == 1
+    click("reports")
+    assert not p.locator(".agencyPin").count()
+    click("save")
+    click("in")
+    click("recall")
+    assert p.evaluate('()=>document.querySelector("fire-watch-global").zoom') == 2
+    p.locator("[type=search]").fill("Example")
+    click("find")
+    assert p.locator(".agencyPin").count() == 1
+    click("view-house")
+    for k in ["heat", "smoke", "alarm"]:
+        click("sim-" + k)
+        assert "No notification sent" in p.locator(".preview").inner_text()
+    click("view-air")
+    assert p.get_by_text("2 of 3 aligned", exact=True).is_visible()
+    click("view-timeline")
+    assert p.locator(".hist i").count() == 30
+    assert not errors
+    p.close()

@@ -30,5 +30,17 @@ class WatchTrigger(Trigger):
 async def async_get_triggers(hass):
     return {
         key: WatchTrigger
-        for key in ("nearby", "proximity", "activity", "alignment", "outlook", "particles", "gap")
+        for key in (
+            "nearby",
+            "proximity",
+            "activity",
+            "alignment",
+            "outlook",
+            "particles",
+            "gap",
+            "official",
+            "revised",
+            "resolved",
+            "recovery",
+        )
     }

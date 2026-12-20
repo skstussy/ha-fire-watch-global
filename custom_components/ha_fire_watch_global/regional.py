@@ -1,0 +1,325 @@
+"""Optional public incident feeds. Agency reports and satellite pixels remain separate."""
+
+import json
+import math
+import re
+from datetime import UTC, datetime
+from urllib.parse import urlencode
+from xml.etree import ElementTree as ET
+from zoneinfo import ZoneInfo
+
+from .core import DAY, available, geo, number
+
+REGIONS = {
+    "NSW": ("AU", -38, 140, -27, 154),
+    "BC": ("CA", 48, -140, 61, -114),
+    "US": ("US", 17, -180, 73, -65),
+}
+NIFC = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_"
+BC = "https://openmaps.gov.bc.ca/geo/pub/wfs"
+HMS = "https://www.ospo.noaa.gov/pub/Land/HMS/Smoke_Polygons/KML/"
+
+
+def routes(opt, now):
+    loc = opt["location"]
+    y, x = loc["latitude"], loc["longitude"]
+    r = opt["radius"] / 110
+    dx = r / max(0.15, math.cos(math.radians(abs(y) + r)))
+    country = opt.get("country", "XX")
+    box = ",".join(
+        map(
+            str,
+            [
+                max(-180, math.floor(x - dx)),
+                max(-90, math.floor(y - r)),
+                min(180, math.ceil(x + dx)),
+                min(90, math.ceil(y + r)),
+            ],
+        )
+    )
+    result = {}
+    if opt.get("authorities"):
+        for key, (code, s, w, n, e) in REGIONS.items():
+            if country != code or y + r < s or y - r > n or x + dx < w or x - dx > e:
+                continue
+            if key == "NSW":
+                result[key] = "https://www.rfs.nsw.gov.au/feeds/majorIncidents.json"
+            elif key == "BC":
+                for kind, name in [("PNTS", "BC"), ("POLYS", "BC boundary")]:
+                    result[name] = (
+                        BC
+                        + "?"
+                        + urlencode(
+                            {
+                                "service": "WFS",
+                                "version": "2.0.0",
+                                "request": "GetFeature",
+                                "typeNames": "pub:WHSE_LAND_AND_NATURAL_RESOURCE.PROT_CURRENT_FIRE_"
+                                + kind
+                                + "_SP",
+                                "outputFormat": "application/json",
+                                "srsName": "EPSG:4326",
+                                "bbox": box + ",EPSG:4326",
+                                "count": 2000,
+                            }
+                        )
+                    )
+            else:
+                for kind, name in [
+                    ("Incident_Locations", "US"),
+                    ("Interagency_Perimeters", "US boundary"),
+                ]:
+                    result[name] = (
+                        NIFC
+                        + kind
+                        + "_Current/FeatureServer/0/query?"
+                        + urlencode(
+                            {
+                                "where": "1=1"
+                                if name.endswith("boundary")
+                                else "IncidentTypeCategory='WF'",
+                                "geometry": box,
+                                "geometryType": "esriGeometryEnvelope",
+                                "inSR": 4326,
+                                "spatialRel": "esriSpatialRelIntersects",
+                                "outFields": "poly_IRWINID,poly_DateCurrent"
+                                if name.endswith("boundary")
+                                else "IrwinID,IncidentName,ModifiedOnDateTime_dt,FireOutDateTime,PercentContained,IncidentTypeCategory",
+                                "outSR": 4326,
+                                "f": "geojson",
+                                "maxAllowableOffset": 0.001,
+                            }
+                        )
+                    )
+    if opt.get("hms") and -180 <= x <= -50 and 10 <= y <= 80:
+        result["NOAA"] = hms_url(now)
+    return result
+
+
+def hms_url(now):
+    return HMS + datetime.fromtimestamp(now, UTC).strftime("%Y/%m/hms_smoke%Y%m%d.kml")
+
+
+def coordinates(point):
+    return [number(point[0], -180, 180), number(point[1], -90, 90)]
+
+
+def shapes(g):
+    if not g:
+        return [], []
+    kind = g.get("type")
+    coords = g.get("coordinates")
+    if kind == "Point":
+        return coordinates(coords), []
+    if kind == "GeometryCollection":
+        center = []
+        rings = []
+        for element in g.get("geometries", []):
+            p, lines = shapes(element)
+            center = center or p
+            rings += lines
+        return center, rings
+    polys = [coords] if kind == "Polygon" else coords if kind == "MultiPolygon" else []
+    return [], [
+        [coordinates(p) for p in poly[0][:: max(1, math.ceil(len(poly[0]) / 160))]]
+        for poly in polys[:6]
+        if poly and len(poly[0]) >= 3
+    ]
+
+
+def text(value):
+    return " ".join(str(value or "").split())[:120]
+
+
+def stamp(value):
+    if isinstance(value, (float, int)):
+        return int(value / 1000)
+    if not value:
+        return None
+    return int(datetime.fromisoformat(str(value)[:10]).replace(tzinfo=UTC).timestamp())
+
+
+def parse_incidents(raw, key):
+    data = json.loads(raw)
+    if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
+        raise ValueError("schema")
+    reports = []
+    boundary = key.endswith("boundary")
+    partial = bool(
+        data.get("exceededTransferLimit")
+        or (data.get("properties") or {}).get("exceededTransferLimit")
+        or len(data["features"]) >= 2000
+    )
+    dropped = 0
+    for f in data["features"]:
+        try:
+            a = f["properties"]
+            p, lines = shapes(f.get("geometry"))
+            closed = False
+            level = ""
+            if key == "NSW":
+                parts = {
+                    k.strip().upper(): v.strip()
+                    for k, v in (
+                        line.split(":", 1)
+                        for line in re.split(r"<br\s*/?>", a["description"])
+                        if ":" in line
+                    )
+                }
+                if parts.get("FIRE", "").lower() != "yes" or parts.get("TYPE", "").lower() not in (
+                    "bush fire",
+                    "grass fire",
+                    "forest fire",
+                    "vegetation fire",
+                ):
+                    continue
+                code = text(a["guid"]).rstrip("/").split("/")[-1]
+                name = text(a["title"])
+                status = text(parts["STATUS"])
+                level = text(a["category"])
+                updated = int(
+                    datetime.strptime(parts["UPDATED"], "%d %b %Y %H:%M")
+                    .replace(tzinfo=ZoneInfo("Australia/Sydney"))
+                    .timestamp()
+                )
+                closed = status.lower() in ("extinguished", "out")
+            elif key.startswith("BC"):
+                code = f"{a['FIRE_YEAR']}-{a['FIRE_NUMBER']}"
+                name = text(a.get("INCIDENT_NAME") or a.get("GEOGRAPHIC_DESCRIPTION") or code)
+                status = text(a["FIRE_STATUS"])
+                closed = status.lower() == "out" or bool(a.get("FIRE_OUT_DATE"))
+                updated = stamp(
+                    a.get("TRACK_DATE")
+                    if boundary
+                    else a.get("FIRE_OUT_DATE") or a.get("IGNITION_DATE")
+                )
+            else:
+                code = text(a.get("poly_IRWINID" if boundary else "IrwinID")).lower()
+                if not boundary and a["IncidentTypeCategory"] != "WF":
+                    continue
+                name = text(a.get("IncidentName") or code)
+                updated = stamp(
+                    a.get("poly_DateCurrent") if boundary else a.get("ModifiedOnDateTime_dt")
+                )
+                closed = bool(a.get("FireOutDateTime"))
+                status = "Out" if closed else "Reported"
+                if a.get("PercentContained") is not None:
+                    level = f"{number(a['PercentContained'], 0, 100):g}% contained"
+            if not code or (not p and not boundary):
+                raise ValueError
+            reports.append(
+                {
+                    "id": key.split()[0] + ":" + code,
+                    "agency": key.split()[0],
+                    "name": name,
+                    "point": p,
+                    "rings": lines,
+                    "status": status,
+                    "out": closed,
+                    "level": level,
+                    "date": updated,
+                }
+            )
+        except ValueError, TypeError, KeyError, IndexError, OverflowError:
+            dropped += 1
+    if dropped and dropped == len(data["features"]):
+        raise ValueError("invalid records")
+    return {"rows": reports, "partial": partial or bool(dropped)}
+
+
+def parse_hms(raw):
+    if b"<!" in raw.replace(b"<![CDATA[", b""):
+        raise ValueError("unsupported markup")
+    root = ET.fromstring(raw)
+    if root.tag.split("}")[-1] != "kml":
+        raise ValueError
+    plumes = []
+    for node in root.findall(".//{*}Placemark"):
+        info = node.findtext("{*}description", "")
+        end = re.search(r"End Time:\s*(\d{7} \d{4})", info)
+        kind = re.search(r"Density:\s*(Light|Medium|Heavy)", info)
+        if not end or not kind:
+            continue
+        t = int(datetime.strptime(end[1], "%Y%j %H%M").replace(tzinfo=UTC).timestamp())
+        for ring in node.findall(".//{*}outerBoundaryIs//{*}coordinates"):
+            pts = [coordinates(token.split(",")) for token in (ring.text or "").split()]
+            if len(pts) > 2:
+                plumes.append(
+                    {"t": t, "density": kind[1], "ring": pts[:: max(1, math.ceil(len(pts) / 200))]}
+                )
+    if not plumes:
+        raise ValueError("no analysis")
+    return plumes
+
+
+def regional(data, previous, payload, now):
+    """Never promote a nearby pixel or disappearance into an official status."""
+    lat, lon = data["location"]["latitude"], data["location"]["longitude"]
+    seen = set()
+    reports = {}
+    bounds = {}
+    signals = set()
+    active = {k for k in REGIONS if k in payload}
+    for agency, item in payload.items():
+        if agency.endswith("boundary"):
+            for poly in item["rows"]:
+                bounds.setdefault(poly["id"], []).extend(poly["rings"])
+    for agency in active:
+        for item in payload[agency]["rows"]:
+            x, y = item["point"]
+            km, deg = geo(lat, lon, y, x)
+            if km > data["radius"]:
+                continue
+            uid = item["id"]
+            if (
+                item["out"]
+                and uid not in previous
+                and (not item["date"] or now - item["date"] > 7 * DAY)
+            ):
+                continue
+            old = previous.get(uid)
+            prior = old and old["status"]
+            reports[uid] = {
+                **item,
+                "km": round(km, 2),
+                "deg": round(deg),
+                "seen": now,
+                "missing": False,
+                "rings": (item["rings"] or bounds.get(uid, []))[:6],
+                "prior": prior if prior and prior != item["status"] else (old or {}).get("prior"),
+            }
+            if old and not old["out"] and item["out"]:
+                signals.add("resolved")
+            elif old and (old["status"], old["level"]) != (item["status"], item["level"]):
+                signals.add("revised")
+            elif not old and agency in data.get("baselines", []) and not item["out"]:
+                signals.add("official")
+            seen.add(uid)
+    for uid, old in previous.items():
+        if uid not in seen and now - old["seen"] <= 7 * DAY:
+            reports[uid] = {**old, "missing": True, "rings": []}
+    data["baselines"] = sorted(set(data.get("baselines", [])) | active)
+    ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
+    data["reports_limited"] = len(ordered) > 100 or any(x.get("partial") for x in payload.values())
+    if data["reports_limited"]:
+        signals.discard("official")
+    data["reports"] = ordered[:100]
+    return signals
+
+
+def associate(data, now):
+    for r in data.get("reports", []):
+        r["matches"] = []
+        if r["missing"] or r["out"] or now - r["seen"] > 10800:
+            continue
+        x, y = r["point"]
+        r["matches"] = list(
+            dict.fromkeys(
+                p["group"]
+                for p in data["points"]
+                if p.get("group")
+                and 0 <= now - p["t"] <= DAY
+                and available(data["health"].get(p["source"]), now)
+                and geo(y, x, p["lat"], p["lon"])[0] <= 5
+            )
+        )[:12]

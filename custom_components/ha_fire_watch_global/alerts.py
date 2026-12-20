@@ -1,0 +1,94 @@
+"""Optional Companion delivery and previews. High priority is limited to physical alarm edges."""
+
+import asyncio
+from datetime import datetime
+from time import time
+
+from .const import NAME
+
+
+def payload(opt, target, message, alarm=False):
+    value = {"title": NAME + " · " + opt["name"], "message": message}
+    if alarm and target in opt.get("ios", []):
+        sound = {
+            "name": "FireWatch.wav" if opt.get("custom_sound") else "default",
+            "critical": 1,
+            "volume": opt.get("volume", 80) / 100,
+        }
+        value["data"] = {"push": {"sound": sound}}
+    elif alarm and target in opt.get("android", []):
+        value["data"] = {"channel": "alarm_stream", "ttl": 0, "priority": "high"}
+    elif opt.get("sound"):
+        value["data"] = {"push": {"sound": "default"}, "channel": "Fire Watch Global"}
+    return value
+
+
+def quiet(opt, now, zone):
+    start, end = opt["quiet_start"], opt["quiet_end"]
+    return (datetime.fromtimestamp(now, zone).hour - start) % 24 < (end - start) % 24
+
+
+def record(rt, now, kind, status):
+    rt.data["journal"] = [{"t": now, "kind": kind, "status": status}, *rt.data.get("journal", [])][
+        :40
+    ]
+
+
+async def deliver(rt, message, signature, now, alarm=False):
+    opts = rt.opt
+    failed = False
+    called = False
+    for target in opts.get("phones", []):
+        if not target.startswith("mobile_app_"):
+            continue
+        key = (target, signature)
+        sent = vars(rt.client).setdefault("sent", {})
+        for k in list(sent):
+            if sent[k] < now - 3600:
+                del sent[k]
+        if key in sent and 0 <= now - sent[key] < (30 if alarm else 300):
+            record(rt, now, "Duplicate", "Suppressed")
+            continue
+        sent[key] = now
+        called = True
+        try:
+            async with asyncio.timeout(15):
+                await rt.hass.services.async_call(
+                    "notify", target, payload(opts, target, message, alarm), blocking=True
+                )
+            record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
+        except Exception:  # noqa: BLE001
+            failed = True
+            sent.pop(key, None)
+            record(rt, now, "Detector" if alarm else "Advisory", "Service error")
+    if called:
+        rt.data["delivery"] = "Service error" if failed else "Service called"
+
+
+async def detector(rt, event):
+    before = event.data.get("old_state")
+    after = event.data.get("new_state")
+    now = int(time())
+    if not before or not after or before.state != "off" or after.state != "on":
+        return
+    if after.entity_id not in rt.opt.get("alarms", []) or after.attributes.get(
+        "device_class"
+    ) not in ("smoke", "gas", "carbon_monoxide"):
+        return
+    if after.attributes.get("restored") or not 0 <= now - after.last_updated.timestamp() <= 60:
+        return
+    if (
+        rt.data.get("storage_error")
+        or not rt.opt.get("alarm_notify")
+        or (quiet(rt.opt, now, rt.zone) and not rt.opt.get("override"))
+    ):
+        return
+    await deliver(
+        rt,
+        "Household alarm · " + str(after.attributes.get("friendly_name", after.entity_id)),
+        ("alarm", after.entity_id),
+        now,
+        True,
+    )
+    for cb in list(rt.listeners):
+        cb()

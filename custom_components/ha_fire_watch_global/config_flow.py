@@ -63,6 +63,28 @@ def schema(hass, old):
             {"entity": {"filter": {"domain": "sensor", "device_class": "pm25"}}}
         ),
     }
+    fields.update(
+        {
+            field("authorities", False): bool,
+            field("agency_alerts", False): bool,
+            field("hms", False): bool,
+            field("multipoint", False): bool,
+            field("retention", 7): num(1, 7, "d"),
+        }
+    )
+    for metric, kind in [
+        ("dust", "pm10"),
+        ("co", "carbon_monoxide"),
+        ("co2", "carbon_dioxide"),
+        ("voc", "volatile_organic_compounds"),
+        ("formaldehyde", None),
+        ("temp", "temperature"),
+        ("rh", "humidity"),
+    ]:
+        match = {"domain": "sensor"}
+        if kind:
+            match["device_class"] = kind
+        fields[optional(metric)] = selector({"entity": {"filter": match}})
     if phones:
         fields[optional("phones")] = selector(
             {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
@@ -75,6 +97,19 @@ def schema(hass, old):
             field("quiet_end", 0): num(0, 23, "h"),
         }
     )
+    if phones:
+        fields.update(
+            {
+                field("alarm_notify", False): bool,
+                field("custom_sound", False): bool,
+                field("override", False): bool,
+                field("volume", 80): num(1, 100, "%"),
+            }
+        )
+        for platform in ("ios", "android"):
+            fields[optional(platform)] = selector(
+                {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
+            )
     return vol.Schema(fields)
 
 
@@ -86,6 +121,19 @@ async def validate(hass, values):
         or not values["country"].isalpha()
     ):
         return {"country": "country"}
+    ios = set(values.get("ios", []))
+    android = set(values.get("android", []))
+    if ios & android or (ios | android) - set(values.get("phones", [])):
+        return {"base": "platform"}
+    if values.get("multipoint") and not values.get("models"):
+        return {"multipoint": "requires_models"}
+    sensors = [
+        values[k]
+        for k in ("indoor", "dust", "co", "co2", "voc", "formaldehyde", "temp", "rh")
+        if values.get(k)
+    ]
+    if len(set(sensors)) != len(sensors):
+        return {"base": "duplicate"}
     if not values["name"].strip():
         return {"name": "name"}
     if values["alert_radius"] > values["radius"] and values.get("phones"):

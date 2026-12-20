@@ -44,9 +44,19 @@ async def test_install(tmp_path):
         )
         with patch.object(Client, "fetch", fake):
             e = hass.config_entries
+
+            async def fake_notify(call):
+                raise AssertionError("No live notification expected")
+
+            hass.services.async_register("notify", "mobile_app_mock", fake_notify)
             first = await e.flow.async_init(DOMAIN, context={"source": "user"})
             form = first["data_schema"]({})
             assert not form.get("phones") and not form["models"]
+            assert not form.get("alarm_notify") and not form.get("authorities")
+            invalid_platform = await e.flow.async_configure(
+                first["flow_id"], form | {"ios": ["mobile_app_mock"]}
+            )
+            assert invalid_platform["errors"] == {"base": "platform"}
             invalid = await e.flow.async_configure(
                 first["flow_id"], form | {"zone": "Invalid/Timezone"}
             )

@@ -92,7 +92,11 @@ def outlook(data, now):
 
 
 def weather_log(data, now):
-    log = {a["t"]: a for a in data.get("archive", []) if now - 7 * DAY <= a["t"] <= now}
+    log = {
+        a["t"]: a
+        for a in data.get("archive", [])
+        if now - data.get("retention", 7) * DAY <= a["t"] <= now
+    }
     hour = now // 3600 * 3600
     w = samples(data, "Weather", now).get(hour)
     if w:

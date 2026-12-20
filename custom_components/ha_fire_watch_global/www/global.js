@@ -21,11 +21,102 @@ function spark(series){
  <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#16bda6" stop-opacity=".4"/><stop offset="1" stop-color="#16bda6" stop-opacity=".03"/></linearGradient></defs>
  <path d="M0 54 L${path} L275 54Z" fill="url(#fill)"/><polyline points="${path}" fill="none" stroke="#16bda6" stroke-width="2.7" stroke-linejoin="round"/></svg>`;
 }
-const pages=['overview','map','air','timeline','system'];
+const pages=['overview','map','incidents','air','house','timeline','system'];
 const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15','M2 8h11a3 3 0 1 0-3-3 M2 12h17a3 3 0 1 1-3 3 M2 16h6a3 3 0 1 1-3 3','M3 12a9 9 0 1 0 3-6L3 9 M3 4v5h5 M12 7v5l4 2','M4 7h16 M4 12h16 M4 17h16 M7 5v4 M15 10v4 M10 15v4'];
+const agencyLinks={NSW:'https://www.rfs.nsw.gov.au/fire-information/fires-near-me',BC:'https://wildfiresituation.nrs.gov.bc.ca/map',US:'https://www.nifc.gov/fire-information/maps'};
+function incidentPanel(c){
+ const d=c.d;
+ const link=k=>`<a target="_blank" rel="noopener noreferrer" href="${agencyLinks[k]}">${k==='US'?'NIFC':k==='NSW'?'NSW RFS':'BC Wildfire'} ↗</a>`;
+ const reports=d.reports||[];
+ const active=Object.keys(agencyLinks).filter(k=>d.health[k]);
+ return `<section class="horizon"><div class="row"><b class="eyebrow">Agency reports · ${esc(d.country||'XX')}</b><span>${active.map(link).join(' · ')}</span></div>
+ <h2>${!d.authorities?'Agency monitoring off':!active.length?'No supported agency for this place':reports.length?reports.length+' retained report'+(reports.length===1?'':'s'):'No local reports returned'}</h2>
+ <small>Records depend on agency coverage and incident point location. Heat within 5 km is shown separately. A missing report cannot establish resolution.</small>
+ ${d.reports_limited?'<p class="hint warn">Partial result · reports or boundaries may be missing.</p>':''}</section>
+ <section class="cards">${reports.map((r,i)=>{
+ const current=!r.missing&&c.usable(r.agency)&&c.now-r.seen<=10800;
+ return `<article class="incident"><div class="row"><span class="eyebrow">${link(r.agency)}</span><span class="pill">${current?(r.out?'Reported out':'Published'):'Last known'}</span></div>
+ <h2>${esc(r.name)}</h2><small>${c.distance(r.km)} ${compass(r.deg)} · ${esc(r.id)}</small>
+ <div class="hint ${current&&!r.out?'warn':''}">${r.prior?esc(r.prior)+' → ':''}<b>${esc(r.status)}</b> ${esc(r.level)}</div>
+ ${row('Last listed',c.date(r.seen))}${row(r.agency==='BC'?r.out?'Out date':'Ignition date':'Source updated',r.agency==='BC'&&r.date?new Date(r.date*1000).toISOString().slice(0,10):c.date(r.date))}
+ ${row('Recent heat groups',current&&!r.out&&c.complete?(r.matches||[]).length:'—')}
+ ${current&&!r.out?button('report-'+i,'Locate on map ↗','Locate agency point'):'<small>Check agency guidance for current information.</small>'}</article>`
+ }).join('')}</section>
+ <div class="strip"><small>NSW RFS Current Incidents information by NSW Rural Fire Service · <a href="https://creativecommons.org/licenses/by/3.0/au/">CC BY 3.0 AU</a>. Contains information licensed under the <a href="https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61">Open Government Licence – British Columbia</a>. US data from NIFC WFIGS. Filtered and simplified for display.</small></div>`;
+}
+function homePanel(c,air,online){
+ const d=c.d,names={indoor:'PM2.5',dust:'PM10',co:'CO',co2:'CO₂',voc:'TVOC',formaldehyde:'HCHO',temp:'Temperature',rh:'Humidity'};
+ const series=(d.indoor_log||[]).filter(([t])=>c.now-t<=86400);
+ const nums=series.slice(0,-1).map(r=>r[1]).sort((a,b)=>a-b);
+ const baseline=nums.length>=4?(nums[Math.floor(nums.length/2)]+nums[Math.ceil(nums.length/2)-1])/2:null;
+ const room=(d.room||[]).map(r=>({...r,value:online&&c.h.states[r.entity]&&c.now-r.t>=0&&c.now-r.t<=1800&&!['unknown','unavailable'].includes(c.h.states[r.entity].state)?r.value:null}));
+ const current=room.find(r=>r.key==='indoor')?.value;
+ return `<section class="dual"><article><b class="eyebrow">Room history · up to 24 hours</b>
+ <h2>${current!=null?c.fmt(current)+' µg/m³':'No fresh PM2.5'}</h2>
+ ${series.length>=2?spark(series.map(r=>r[1])):'<p>Choose an indoor PM2.5 entity to build a local history.</p>'}
+ ${row('Prior sample median',baseline==null?'Collecting':c.fmt(baseline)+' µg/m³')}
+ ${row('Change from median',baseline!=null&&current!=null?c.fmt(current-baseline)+' µg/m³':'—')}
+ ${row('CAMS outdoors',air?c.fmt(air.pm2_5)+' µg/m³':'—')}
+ <small>Available 15-minute samples only. Regional particles can have many sources.</small></article>
+ <article><span class="eyebrow">Mapped home sensors</span>
+ ${room.map(r=>row(names[r.key],r.value==null?'Check source':c.fmt(r.value)+' '+esc(r.unit))).join('')||'<p>Add compatible Home Assistant entities under integration options.</p>'}
+ <div class="hint">These readings cannot confirm a fire or replace certified alarms. CO and CO₂ are distinct measurements.</div></article></section>
+ <section class="dual"><article><span class="eyebrow">Notification centre</span>
+ ${row('Phone service',esc(d.delivery))}${row('Physical alarm alerts',d.alarm_notify?'Enabled':'Off')}
+ <p>Silent preview · no phone, sound, HA event or state change</p>
+ <div class="row">${['heat','alarm','smoke'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':'Wind','Preview '+k,c.sim===k)).join('')}</div>
+ ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small></div>`:''}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.3.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ </article><article><span class="eyebrow">Recent activity · last 40</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
+}
+function windPanel(c,weather,wind){
+ const d=c.d,route=d.route;
+ const slots=weather&&c.complete?(d.windows||[]).filter(x=>x.end>c.now):[];
+ return `<section class="dual"><article><span class="eyebrow">Conditional wind windows</span>
+ ${slots.map(x=>row(c.date(x.start)+' – '+c.date(x.end),(x.end-x.start)/3600+' h')).join('')||'No complete alignment window available.'}
+ <p><small>Model hours, assuming the same sources persist. These are not smoke arrival or clearance times.</small></p></article>
+ <article><span class="eyebrow">Wind along the route · now</span>
+ ${route&&weather&&c.usable('Route')&&c.complete&&route.readings[0][0]+3600>c.now?`<h2>${route.agree} of 3 aligned</h2>${route.readings.map((r,i)=>row(['Nearest recent heat','Midpoint','Monitored place'][i],wind(r[1])+' · '+compass(r[2]))).join('')}<small>Surface wind only. No plume height or travel time model.</small>`:d.multipoint?'No usable three-point comparison':'Opt in to route winds in integration settings.'}</article></section>`;
+}
+function historyPanel(c){
+ const d=c.d,days=d.summary?.days||[],utc=Math.floor(c.now/86400);
+ const list=Array.from({length:30},(_,i)=>days.find(x=>x.day===utc-29+i));
+ const max=Math.max(1,...list.map(x=>x?.count||0));
+ const today=c.points.length;
+ const rep=Object.entries(d.summary?.repeat||{}).sort((a,b)=>b[1]-a[1]);
+ return `<section class="dual"><article><div class="row"><b>Observation history</b><small>30 UTC days</small></div>
+ <div class="hist">${list.map(a=>`<i title="${a?new Date(a.day*86400000).toISOString().slice(0,10)+' · '+a.count:'Missing'}" style="height:${a?Math.max(4,a.count*100/max):7}%;background:${!a?'var(--hair)':a.partial?'#ed9852':'#24b49e'}"></i>`).join('')}</div>
+ <small>Grey missing · amber partial · teal recorded</small>
+ ${row(c.cursor?'Replay · 24 h':'Rolling 24 h',today+' retained')}
+ ${[7,30].map(n=>{const a=list.slice(-n).filter(Boolean);return row(n+' UTC days · '+a.length+' recorded',a.length?a.reduce((v,x)=>v+x.count,0)+' signals':'—')}).join('')}
+ <small>Daily retained count peaks. Different observation coverage can change totals.</small></article>
+ <article><span class="eyebrow">Repeated heat · review</span>${rep.slice(0,6).map(([xy,n])=>row(esc(xy)+'°',n+' days')).join('')||'No grid cells observed on at least three days.'}
+ <p><small>Rounded 0.01° cells. Repetition does not determine the cause. No alerts are suppressed.</small></p>
+ <b>Coverage · latest local heat</b>${['NOAA-20','NOAA-21','MODIS'].map(k=>row(k,c.date(d.points.find(p=>p.source===k)?.t))).join('')}
+ <small>Detection timestamps cannot establish overpass coverage. <a target="_blank" rel="noopener" href="https://firms.modaps.eosdis.nasa.gov/map/">FIRMS satellite map ↗</a></small></article></section>`;
+}
+function briefing(c,live,aligned,weather){
+ const d=c.d;
+ const active=(d.reports||[]).filter(r=>!r.out&&!r.missing&&c.usable(r.agency));
+ const a=active[0];
+ const headline=!live?'Exploring stored observations':a?esc(a.name)+' · '+c.distance(a.km):aligned?'Wind aligns with recent heat':!c.complete?'Partial satellite coverage':c.points.length?'Satellite heat in range':'No recent heat in range';
+ const label=live&&a?'Agency report · '+esc(a.agency):live?'Local briefing':'Historical replay';
+ const context=live&&a?esc(a.status)+' · Check the agency for updates':!live?'Household reports remain current':!weather?'Wind screen unavailable':aligned?'Possible smoke · exposure unverified':'Follow official local guidance';
+ return `<section class="brief"><div><span class="eyebrow">${label}</span><h2>${headline}</h2><span>${context}</span></div>
+ <div class="dial"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" stroke="#76d4cb" stroke-opacity=".6" stroke-width="5" stroke-dasharray="1 3.29" fill="none"/><circle cx="50" cy="50" r="32" stroke="#89fadd40" fill="none"/><text x="50" y="12">N</text>${weather?`<path d="M50 18 60 61 50 54 40 61Z" fill="#ffc180" transform="rotate(${Number(weather.wind_direction_10m)+180} 50 50)"/>`:''}<circle cx="50" cy="50" r="4" fill="#68efd8"/></svg><small>${weather?'Wind toward '+compass((weather.wind_direction_10m+180)%360):'Wind unknown'}</small></div></section>`
+}
+function mapTools(c){
+ return `<div class="tools"><input type="search" aria-label="Search this map" placeholder="Find a report, feed or group" maxlength="80"/>
+ ${button('find','Find','Locate matching record')}${button('save','Save view','Save position on this browser')}${button('recall','Restore','Restore saved view')}
+ ${button('reports','Agency','Agency markers and simplified boundaries',c.showReports)}${button('plumes','Smoke','NOAA overhead smoke',c.showSmoke)}</div>
+ <small>${esc(c.message)} ◆ Agency point · coral outline published perimeter · violet NOAA smoke overhead · amber estimated wind sector. ${c.d.hms?c.usable('NOAA')&&c.d.plumes?.length?'NOAA HMS · latest analysis '+c.date(Math.max(...c.d.plumes.map(r=>r.t))):'NOAA smoke unavailable.':'NOAA layer off in settings.'}</small>`
+}
+
+paths.splice(2,0,'M12 3 2 21h20z M12 10v4 M12 17v1');
+paths.splice(4,0,'M3 11 12 3 21 11v10H3z M9 20v-7h6v7');
 function navigation(card){
  const es=card.h.language?.startsWith('es');
- const labels=es?['Resumen','Mapa','Atmósfera','Historial','Sistema']:['Overview','Live map','Atmosphere','Timeline','System'];
+ const labels=es?['Resumen','Mapa','Incidentes','Atmósfera','Hogar','Historial','Sistema']:['Overview','Live map','Incidents','Atmosphere','Home safety','Timeline','System'];
  return `<nav>${pages.map((key,i)=>`<button data-do="view-${key}" aria-pressed="${card.view===key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>${labels[i]}</button>`).join('')}</nav>`;
 }
 const contacts={
@@ -105,7 +196,7 @@ class GlobalCard extends HTMLElement {
   super();this.attachShadow({mode:'open'});this.settings={};this.rings=true;this.wind=true;this.reset();
   this.resize=new ResizeObserver(()=>{if(this.clientWidth!==this.oldWidth){this.oldWidth=this.clientWidth;this.draw()}});
  }
- reset(){this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop()}
+ reset(){this.message="";this.sim=null;this.showReports=true;this.showSmoke=true;this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop()}
  connectedCallback(){
   this.resize.observe(this);this.timer=setInterval(()=>this.draw(),30000);
   shore??=fetch(new URL('coast.json',import.meta.url)).then(r=>r.json()).catch(()=>null);
@@ -166,6 +257,7 @@ class GlobalCard extends HTMLElement {
   const aligned=live&&weather&&weather.wind_speed_10m>=(d.wind_min??5)&&points.some(p=>now-p.t<=21600&&p.km<=100&&Math.abs((p.deg-weather.wind_direction_10m+540)%360-180)<=(d.angle??30));
   const available=complete&&!d.limited;
   const status=!online?'Disconnected':!d.updated?'Starting':!available?'Limited coverage':'Feeds current';
+  this.usable=k=>good(k)&&!d.health[k].error;this.complete=complete;
   const errors=Object.keys(d.health).filter(k=>!good(k)||d.health[k].error);
   const wind=v=>this.fmt(this.us?v*.621371:v)+(this.us?' mph':' km/h');
   const pm=air?d.Air.filter(a=>a.t>=air.t).slice(0,24).map(a=>a.pm2_5):[];
@@ -173,11 +265,12 @@ class GlobalCard extends HTMLElement {
   const historical=(d.archive||[]).find(a=>a.t<=t&&t<a.t+3600);
   const windFrame=live?weather:historical;
   const wide=this.view==='map'&&this.scope!=='local';
-  const visible=!wide&&!['system','air'].includes(this.view);
+  const visible=!wide&&!['system','air','incidents','house'].includes(this.view);
   const quality=new Map((d.history_health||[]).map(q=>[q.hour,q.feeds===3&&!q.limited]));
-  const covered=i=>quality.get(Math.floor(now/3600)-167+i);
-  const bars=Array(168).fill(0);
-  for(const p of d.points){const i=167-Math.floor((now-p.t)/step);if(i>=0&&i<168)bars[i]++}
+  const covered=i=>quality.get(Math.floor(now/3600)-hours+1+i);
+  const hours=24*(d.retention||7);this.hours=hours;
+  const bars=Array(hours).fill(0);
+  for(const p of d.points){const i=hours-1-Math.floor((now-p.t)/step);if(i>=0&&i<hours)bars[i]++}
   const b=button;
   const polar=Math.abs(d.location.latitude)+d.radius/110>84;
   root.innerHTML=`<style>${css}</style><ha-card class="view-${this.view} ${wide?'scope-wide':''} ${this.settings.wall?'wall':''}">
@@ -186,6 +279,7 @@ class GlobalCard extends HTMLElement {
    <select aria-label="Place">${options(all,this.idPlace)}</select>${this.requestFullscreen?b('full','⛶','Toggle fullscreen'):''}</header>${navigation(this)}
    ${!available||errors.length||d.storage_error||d.delivery==='Service error'||this.tileError?`<div class="strip warn" role="status">${!online?'Connection lost. Last known reports only. ':!d.updated?'Waiting for first reports. ':''}${errors.length?'Delayed or unavailable · '+errors.map(esc).join(', ')+'. Check source times. ':''}${d.limited?'History capped at 1,500 observations. ':''}${d.storage_error?'Storage error. Phone alerts suspended. ':''}${d.delivery==='Service error'?'Phone delivery error. ':''}${this.tileError?'Street tiles unavailable. Local plot restored.':''}</div>`:''}
    ${this.house(d,now,online)}
+   ${this.view==='overview'?briefing(this,live,aligned,weather):''}
    <div class="stats">
    ${stat(live?'Heat · 24 h':'Replay · 24 h',points.length||(!live||available?0:'—'),live&&!available&&points.length?'+':'',this.distance(d.radius)+' radius')}
    ${stat('Nearest heat',near?this.distance(near.km).split(' ')[0]:'—',near?(this.us?'mi':'km')+' '+compass(near.deg):'',near?this.date(near.t):'No usable reading')}
@@ -194,6 +288,7 @@ class GlobalCard extends HTMLElement {
    </div>
    ${this.view==='map'?mapView(this):this.view==='air'?airView(this,air,weather,online,wind):this.view==='system'?systemView(this,good):''}
    ${this.view==='timeline'?`<div class="hint">${live?'Select a replay hour to see archived model conditions.':historical?'Archived model · '+wind(historical.wind_speed_10m)+' from '+compass(historical.wind_direction_10m)+' · PM2.5 '+(historical.pm??'—')+' µg/m³':'No archived model for this hour.'} Striped bars mark missing or limited feed records. A quiet hour does not establish safety.</div>`:''}
+   ${this.view==='incidents'?incidentPanel(this):this.view==='house'?homePanel(this,air,online):this.view==='air'?windPanel(this,weather,wind):this.view==='timeline'?historyPanel(this):this.view==='map'&&!wide?`<div class="strip">${mapTools(this)}</div>`:''}
    <div class="body"><section class="scene">
    <div class="map"><div class="surface"><div class="tiles"></div><canvas></canvas></div>
    <div class="layers">${b('rings','Radius','Distance rings',this.rings)}${windFrame?b('wind','Wind','Wind toward',this.wind):''}${!polar&&!h.demo?b('tiles','Streets','Load OpenStreetMap tiles for this area',this.tiles):''}</div>
@@ -203,16 +298,16 @@ class GlobalCard extends HTMLElement {
    <div class="mapnote">${this.tiles?attr:live?'24 h · '+this.date(t,false):'Replay · '+this.date(t)}</div>
    </div>
    <div class="legend"><span><i class="key" style="--k:#2ddabb"></i>Station</span><span class="spacer"></span>Confidence ${['Low','Nominal','High'].map((k,i)=>`<span><i class="key" style="--k:${['#ffda72','#ffa34d','#ff6946'][i]}"></i>${k}</span>`).join('')}</div>
-   <div class="playback"><div class="row"><b>${live?'7 days':this.date(t)}</b>
+   <div class="playback"><div class="row"><b>${live?(d.retention||7)+' d':this.date(t)}</b>
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
-   <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>167-(now-t)/step?.24:1}"></i>`).join('')}</div>
-   <input aria-label="Replay hour" data-do="time" type="range" min="0" max="168" value="${168-Math.round((now-t)/step)}"></div>
-   <div class="hours"><span>−7 d</span><span>−5 d</span><span>−2 d</span><span>Now</span></div></div>
+   <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>hours-1-(now-t)/step?.24:1}"></i>`).join('')}</div>
+   <input aria-label="Replay hour" data-do="time" type="range" min="0" max="${hours}" value="${hours-Math.round((now-t)/step)}"></div>
+   <div class="hours"><span>−${hours} h</span><span>−${hours*2/3} h</span><span>−${hours/3} h</span><span>Now</span></div></div>
    </section>
    <aside><div class="panel"><div class="top"><span class="eyebrow">${live?'Satellite heat':'Replay evidence'}</span><div class="tabs">${b('prev','‹','Previous detection')}${b('next','›','Next detection')}</div></div>
    ${current?`<h2><i class="key" style="--k:${tone(current)}"></i> ${this.distance(current.km)} ${compass(current.deg)}</h2>
    <small>${this.date(current.t)} · ${esc(current.source)} ${current.source==='MODIS'?esc(current.sat):'VIIRS'}</small>
-   <div class="hint">Heat signal · Fire unconfirmed</div>
+   <div class="hint">Fire unconfirmed · ${Math.max(0,Math.floor((t-current.t)/60))} min before view · ${esc(current.sat||current.source)}</div>
    ${row('Confidence',esc(current.conf))}${row('Radiative power',this.fmt(current.frp)+' MW')}
    <a class="link" href="https://www.google.com/maps/@?api=1&map_action=map&center=${Number(current.lat)}%2C${Number(current.lon)}&zoom=16&basemap=satellite" rel="noopener noreferrer" target="_blank">Satellite close-up ↗</a>`:`<h2>${available&&live?'No recent heat':'No observations'}</h2><p>Missing detections cannot establish safety or extinction.</p>`}
    </div><div class="panel"><div class="top"><span class="eyebrow">Atmosphere · now</span></div>
@@ -232,13 +327,48 @@ class GlobalCard extends HTMLElement {
   oldDetails.forEach(id=>{const item=root.getElementById(id);if(item)item.open=true});
   root.querySelector('.list').scrollTop=scroll;
   if(focus)root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
+  const search=root.querySelector('[type=search]');
+  if(search)search.onkeydown=e=>{if(e.key==='Enter')this.action('find')};
   root.querySelector('select').onchange=e=>{this.reset();this.idPlace=e.target.value;this.draw()};
-  root.querySelector('input').onpointerdown=()=>{this.dragging=true;this.stop()};
-  root.querySelector('input').onpointerup=root.querySelector('input').onpointercancel=()=>{this.dragging=false};
-  root.querySelector('input').onchange=e=>{this.dragging=false;this.stop();this.seek(now-(168-Number(e.target.value))*3600)};
+  root.querySelector('.track input').onpointerdown=()=>{this.dragging=true;this.stop()};
+  root.querySelector('.track input').onpointerup=root.querySelector('.track input').onpointercancel=()=>{this.dragging=false};
+  root.querySelector('.track input').onchange=e=>{this.dragging=false;this.stop();this.seek(now-(hours-Number(e.target.value))*3600)};
   root.querySelectorAll('button[data-do],button[data-item]').forEach(el=>el.onclick=()=>this.action(el.dataset.do,el.dataset.item));
  }
  action(id,i){
+  if(id.startsWith('sim-')){this.sim=id.slice(4);this.draw();return}
+  if(id.startsWith('report-')){
+   const r=this.d.reports[Number(id.slice(7))];
+   this.stop();this.cursor=null;this.view='map';this.scope='local';this.showReports=true;
+   this.center={lat:r.point[1],lon:r.point[0]};this.zoom=2;this.message=r.name+' · '+r.status;
+   this.draw();return
+  }
+  if(id==='reports'||id==='plumes'){
+   if(id==='reports')this.showReports=!this.showReports;else this.showSmoke=!this.showSmoke;
+   this.draw();return
+  }
+  if(id==='save'||id==='recall'){
+   try{
+    const key='fwg-view-'+this.idPlace;
+    if(id==='save'){
+     localStorage.setItem(key,JSON.stringify([this.zoom,this.dx,this.dy]));
+     this.message='Map view saved.';
+    }else{
+     const v=JSON.parse(localStorage.getItem(key));
+     if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)||Math.abs(v[0])>10||Math.max(Math.abs(v[1]),Math.abs(v[2]))>10000000)throw Error();
+     [this.zoom,this.dx,this.dy]=v;this.message='View restored.';
+    }
+   }catch{this.message='No saved position available.'}
+   this.draw();return
+  }
+  if(id==='find'){
+   const q=this.shadowRoot.querySelector('input[type=search]').value.trim().toLowerCase();
+   const j=(this.d.reports||[]).findIndex(r=>!r.missing&&!r.out&&this.usable(r.agency)&&(r.name+' '+r.id).toLowerCase().includes(q));
+   if(q&&j>=0)return this.action('report-'+j);
+   const k=this.points.findIndex(p=>(p.source+' '+p.group).toLowerCase().includes(q));
+   if(q&&k>=0){this.message='Heat observation selected.';this.heat=true;return this.action('',String(k))}
+   this.message='No matching visible record.';this.draw();return
+  }
   if(id==='full'){(document.fullscreenElement?document.exitFullscreen():this.requestFullscreen()).then(()=>this.draw()).catch(()=>{});return}
   if(id.startsWith('view-')){
    this.stop();this.view=id.slice(5);this.heat=true;this.confidence=true;
@@ -252,7 +382,7 @@ class GlobalCard extends HTMLElement {
   if(id==='speed'){this.speed=this.speed===4?1:this.speed*2;if(this.player){this.stop();this.action('play')}else this.draw();return}
   if(id==='play'){
    if(this.player)this.stop();
-   else {this.cursor??=this.now-168*3600;this.chosen=null;this.player=setInterval(()=>this.seek(this.cursor+3600>=this.now-60?this.now:this.cursor+3600),800/this.speed)}
+   else {this.cursor??=this.now-this.hours*3600;this.chosen=null;this.player=setInterval(()=>this.seek(this.cursor+3600>=this.now-60?this.now:this.cursor+3600),800/this.speed)}
   }else if(id==='live'){this.seek(this.now);return}
   else if(id==='in'||id==='out'){const dz=id==='in'?1:-1;const z=Math.min(10,Math.max(-2,this.zoom+dz));this.dx*=2**(z-this.zoom);this.dy*=2**(z-this.zoom);this.zoom=z}
   else if(id==='home'){this.zoom=this.dx=this.dy=0;this.chosen=null}

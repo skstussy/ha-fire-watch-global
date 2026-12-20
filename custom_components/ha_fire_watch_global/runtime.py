@@ -6,10 +6,12 @@ from datetime import datetime
 from time import time
 from zoneinfo import ZoneInfo
 
-from .const import NAME
+from .alerts import deliver, record
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
+from .monitoring import context, indoor_log, pathway, profile, route_view, snapshot, windows
 from .providers import urls
+from .regional import associate, hms_url, regional, routes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +38,23 @@ class Watch:
             "indoor": opt.get("indoor"),
             "delivery": "Off" if not opt.get("phones") else "Opted in",
         }
+        self.pending = set()
+        self.days = []
+        self.retention = int(opt.get("retention", 7))
+        self.data.update(
+            retention=self.retention,
+            reports=[],
+            baselines=[],
+            plumes=[],
+            journal=[],
+            indoor_log=[],
+            room=[],
+            summary={},
+            authorities=opt.get("authorities", False),
+            hms=opt.get("hms", False),
+            multipoint=opt.get("multipoint", False),
+            alarm_notify=opt.get("alarm_notify", False),
+        )
         self.dispatch = None
         self.window = None
         self.data.update(
@@ -64,6 +83,67 @@ class Watch:
             )
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
+            self.days = old.get("days", [])
+            self.data.update(
+                journal=old.get("journal", []),
+                indoor_log=old.get("indoor_log", [])
+                if old.get("indoor") == self.opt.get("indoor")
+                else [],
+            )
+            if self.opt.get("authorities") and old.get("country") == self.data["country"]:
+                self.data.update(
+                    reports=[{**r, "missing": True} for r in old.get("reports", [])],
+                    baselines=old.get("baselines", []),
+                )
+
+    async def supplemental(self, now):
+        endpoints = routes(self.opt, now)
+        path = pathway(self.data, now) if self.opt.get("multipoint") else None
+        self.data["path"] = None
+        if path:
+            endpoints["Route"] = path[1]
+        else:
+            self.data["health"].pop("Route", None)
+        agencies = {}
+        results = await asyncio.gather(
+            *(self.client.fetch(k, u, self.opt) for k, u in endpoints.items()),
+            return_exceptions=True,
+        )
+        for k, result in zip(endpoints, results, strict=True):
+            if isinstance(result, Exception):
+                result = (
+                    {
+                        "error": "Unavailable",
+                        "at": 0,
+                        "stamp": 0,
+                        "interval": 3600,
+                        "due": self.next,
+                    },
+                    None,
+                )
+            meta, value = result
+            if k == "NOAA" and meta["error"] == "HTTP 404":
+                meta, value = await self.client.fetch(k, hms_url(now - DAY), self.opt)
+            now = int(time())
+            self.data["health"][k] = meta
+            if not available(meta, now):
+                continue
+            if k == "Route":
+                self.data["path"] = {**path[0], "series": value}
+            elif k == "NOAA":
+                self.data["plumes"] = [r for r in value if 0 <= now - r["t"] < DAY][:180]
+                if not self.data["plumes"]:
+                    meta["error"] = "Analysis older than 24 h"
+            else:
+                agencies[k] = value
+        previous = {r["id"]: r for r in self.data["reports"]}
+        self.pending = regional(self.data, previous, agencies, now)
+        associate(self.data, now)
+        failed = {k for k, a in self.data["health"].items() if not available(a, now)}
+        if (set(self.state.get("failed", [])) - failed) & self.data["health"].keys():
+            self.pending.add("recovery")
+        for kind in sorted(self.pending):
+            record(self, now, kind, "Provider update")
 
     async def update(self, *_):
         if self.lock.locked():
@@ -85,7 +165,9 @@ class Watch:
             return_exceptions=True,
         )
         now = int(time())
-        history = {p["id"]: p for p in self.data["points"] if 0 <= now - p["t"] < 7 * DAY}
+        history = {
+            p["id"]: p for p in self.data["points"] if 0 <= now - p["t"] < self.retention * DAY
+        }
         for key, result in zip(self.sources, batch, strict=True):
             if isinstance(result, Exception):
                 self.data["health"][key] = {
@@ -113,7 +195,10 @@ class Watch:
         )
         # Keep six-hour threshold evidence independent of the display retention limit.
         self.window = [p for p in rows if now - p["t"] <= 21600] if len(rows) > LIMIT else None
-        await self.check_alerts(now, persist=True)
+        self.days = context({"days": self.days, **self.data}, rows, now)
+        self.data["summary"] = profile({"days": self.days})
+        await self.supplemental(now)
+        await self.check_alerts(int(time()), persist=True)
         if self.opt.get("world"):
             self.values = evaluate(self.data, int(time()))
             for cb in list(self.listeners):
@@ -134,6 +219,9 @@ class Watch:
             self.data["world_enabled"] = True
 
     async def check_alerts(self, now, persist):
+        readings = snapshot(self.opt, getattr(self.hass, "states", {}), now)
+        self.data["room"] = readings
+        self.data["indoor_log"] = indoor_log(self.data, readings, now)
         hour = now // 3600
         if persist or self.data.get("hour") != hour:
             self.data.update(hour=hour, archive=weather_log(self.data, now))
@@ -149,6 +237,8 @@ class Watch:
         health_log[hour] = quality
         self.data["history_health"] = list(health_log.values())
         self.data["outlook"] = outlook(self.data, now)
+        self.data["windows"] = windows(self.data["outlook"])
+        self.data["route"] = route_view(self.data, now) if self.data.get("path") else None
         evidence = self.data if self.window is None else {**self.data, "points": self.window}
         state, message = notice(
             evidence,
@@ -158,12 +248,24 @@ class Watch:
             self.opt,
         )
         signals = changes(evidence, now, self.opt, self.state, state)
+        new_ids = tuple(sorted(set(state["ids"]) - self.state.get("ids", {}).keys()))
+        signals += sorted(self.pending)
+        self.pending.clear()
+        state["failed"] = sorted(k for k, a in self.data["health"].items() if not available(a, now))
+        if signals:
+            record(self, now, ", ".join(signals), "Automation event")
         local = datetime.fromtimestamp(now, self.zone).hour
         start, end = self.opt["quiet_start"], self.opt["quiet_end"]
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
             message = " ".join(
                 filter(None, [message, *[MESSAGES[s] for s in signals if s in MESSAGES]])
             )
+        if (
+            self.opt.get("agency_alerts")
+            and (local - start) % 24 >= (end - start) % 24
+            and any(k in signals for k in ("official", "revised", "resolved"))
+        ):
+            message = (message or "") + " Agency report updated. Review the official source."
         state["hour"] = hour
         state["quality"] = quality
         if not persist and self.state == state and not self.data.get("storage_error"):
@@ -177,6 +279,13 @@ class Watch:
                 {
                     "history_health": self.data["history_health"],
                     "archive": self.data["archive"],
+                    "reports": self.data["reports"],
+                    "baselines": self.data["baselines"],
+                    "country": self.data["country"],
+                    "days": self.days,
+                    "journal": self.data["journal"],
+                    "indoor": self.opt.get("indoor"),
+                    "indoor_log": self.data["indoor_log"],
                     "points": self.data["points"],
                     "limited": self.data["limited"],
                     "identity": self.identity,
@@ -189,16 +298,9 @@ class Watch:
             return
         self.data["storage_error"] = False
         if message and self.opt.get("phones"):
-            failed = False
-            for target in self.opt.get("phones", []):
-                if not target.startswith("mobile_app_"):
-                    continue
-                payload = {"title": NAME + " · " + self.opt["name"], "message": message}
-                if self.opt["sound"]:
-                    payload["data"] = {"push": {"sound": "default"}, "channel": "Fire Watch Global"}
-                try:
-                    await self.hass.services.async_call("notify", target, payload, blocking=True)
-                except Exception:  # noqa: BLE001 - isolate external HA services
-                    failed = True
-                    _LOGGER.warning("Companion notification service failed")
-            self.data["delivery"] = "Service error" if failed else "Service called"
+            signature = (
+                ("heat", new_ids, tuple(signals))
+                if new_ids
+                else (self.identity[0], self.identity[1], tuple(signals), message)
+            )
+            await deliver(self, message, signature, now)

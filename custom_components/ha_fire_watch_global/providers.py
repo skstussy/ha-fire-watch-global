@@ -9,6 +9,8 @@ from urllib.parse import urlencode
 
 from .core import FIELDS, SAT, forecast, nearby, parse_csv
 from .intelligence import world_cells
+from .monitoring import path_hours
+from .regional import parse_hms, parse_incidents
 
 
 def urls(area, opt):
@@ -79,7 +81,7 @@ class Client:
             raw = bytearray()
             async for block in r.content.iter_chunked(65536):
                 raw.extend(block)
-                if len(raw) > (32 * 1024 * 1024 if key in SAT else 512 * 1024):
+                if len(raw) > (32 * 1024 * 1024 if key not in FIELDS else 512 * 1024):
                     raise ValueError
             if key in SAT:
                 stamp = int(parsedate_to_datetime(r.headers["Last-Modified"]).timestamp())
@@ -89,6 +91,12 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
+            if key == "Route":
+                return path_hours(json.loads(raw), now), now, "", 0
+            if key == "NOAA":
+                return await self.hass.async_add_executor_job(parse_hms, raw), now, "", 0
+            if key not in FIELDS:
+                return await self.hass.async_add_executor_job(parse_incidents, raw, key), now, "", 0
             return forecast(json.loads(raw), key, now, 27), now, "", 0
 
     async def fetch(self, key, url, opt):

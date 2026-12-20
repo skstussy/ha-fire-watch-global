@@ -7,7 +7,7 @@ function demo(name,lat,lon,zone){
   let deg=(i*137+320)%360,km=14+(i*17)%44;
   if(i%4===2){deg=43+i*.5;km=40+i%4}
   if(i===0)km=8.7;
-  return {id:String(i),t,source:names[i%3],sat:i%3===2?'A':'',km,deg,lat:lat+km*Math.cos(deg*rad)/111,lon:lon+km*Math.sin(deg*rad)/(111*Math.cos(lat*rad)),frp:12.8+i*3,conf:['high','nominal','63%','low','high','88%'][i%6]};
+  return {id:String(i),t,source:names[i%3],sat:i%3===2?'A':i%3===1?'N21':'N20',km,deg,lat:lat+km*Math.cos(deg*rad)/111,lon:lon+km*Math.sin(deg*rad)/(111*Math.cos(lat*rad)),frp:12.8+i*3,conf:['high','nominal','63%','low','high','88%'][i%6]};
  });
  const Air=[11,13,16,16,21,28,24,17,14,9,12,8,8,12,15,19,22,23,26,20,14,11,9,7].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
  const Weather=[{t:base,temperature_2m:27,wind_direction_10m:318,wind_speed_10m:22,wind_gusts_10m:39,relative_humidity_2m:32,precipitation:0}];
@@ -17,6 +17,16 @@ function demo(name,lat,lon,zone){
  names.slice(0,3).forEach((key,i)=>{world[key]={meta:health[key],cells:[[23,-101,10+i],[42,-120,15],[63,110,9],[-25,25,6],[30,81,6],[-34,151,23],[41,24,11],[-15,-58,4]]}});
  points.forEach((p,i)=>{p.group=i%4===2?'harbour1':(i===0||i===7?'coast17':'g'+i);if(i===7){Object.assign(p,{lat:points[0].lat+.009,lon:points[0].lon,km:9.5,deg:324})}});
  const fwg={history_health:archive.map((r,i)=>({hour:r.t/3600,feeds:i>=78&&i<=85?1:3})),outlook,archive,world,world_enabled:true,country:name==='Harbour Ridge'?'AU':'US',name,location:{latitude:lat,longitude:lon},radius:65,points,zone,health,Weather,Air,alarms:[],indoor:'sensor.room',delivery:'Off',region:name==='Harbour Ridge'?'Australia_NewZealand':'USA_contiguous_and_Hawaii',updated:now-440,models:true};
+ const point=[lon-.18,lat+.12];
+ const agency=name==='Harbour Ridge'?'NSW':'US';
+ health[agency]={...health.MODIS};health.Route={...health.MODIS};
+ Object.assign(fwg,{authorities:true,retention:7,baselines:[agency],reports:[{name:'Example ridge',id:'Demo 17',agency,point,km:21.4,deg:310,prior:'Reported',status:'Under control',level:'Example only',matches:['coast17'],date:now-2120,seen:now-1100,rings:[[[lon-.28,lat+.16],[lon-.18,lat+.2],[lon-.12,lat+.11],[lon-.23,lat+.08]]]}],
+ room:[{key:'indoor',value:7.2,t:now-160,entity:'sensor.room',unit:'µg/m³'}],
+ indoor_log:Array.from({length:72},(_,i)=>[now-(71-i)*900,Math.round(80+22*Math.sin(i/4)+8*Math.cos(i/2))/10]),
+ days:[],summary:{days:Array.from({length:30},(_,i)=>({day:Math.floor(now/86400)-29+i,count:Math.floor(10+6*Math.cos(i*.7)+i*.3),partial:i===15})),repeat:{}},
+ route:{agree:2,readings:[[base,23,320],[base,12,272],[base,22,318]]},
+ windows:[{start:base,end:base+3*3600},{start:base+17*3600,end:base+20*3600}],
+ journal:[{t:now-1500,kind:'Example agency update',status:'Simulation'}]});
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');
