@@ -11,7 +11,13 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Desktop card with synthetic observations](docs/dashboard.png)
+![Property briefing with synthetic observations](docs/briefing.png)
+
+## New in v0.9.0
+
+Read a local briefing, switch to wall display, compare four heat windows, inspect individual smoke indicators and review agency changes alongside retained measurements. Explore a country coverage atlas, configure up to eight additional PM2.5 sensors, review per-device service outcomes and replay captured advisory rules without sending anything. Includes seven new visual triggers, Home Assistant theme support and expanded Spanish and Brazilian Portuguese text. Regional references are informational. Testing used synthetic observations and simulated phone services.
+
+[Wall display](docs/wall-mobile.png) · [Room comparison](docs/rooms-mobile.png) · [Coverage atlas](docs/coverage-atlas.png) · [Setup and limitations](docs/MANUAL.md#updates-in-090)
 
 ## New in v0.8.1
 

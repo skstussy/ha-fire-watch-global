@@ -151,7 +151,8 @@ def regional_warning(states, entity, now):
             str(a.get(k, "")).strip().lower() in {"cancel", "cancelled", "canceled"}
             for k in ("message_type", "msg_type", "msgType", "messagetype", "status")
         ):
-            return {"status": "Cancelled"}
+            refs = str(a.get("references", "")).replace(",", " ").split()
+            return {"status": "Cancelled", "references": refs[:60]}
         if obj.state == "off":
             return {"status": "No active warning reported"}
         if obj.state != "on":
@@ -164,6 +165,7 @@ def regional_warning(states, entity, now):
             raise ValueError
         return {
             "status": "Active",
+            "identifier": str(a.get("identifier") or "")[:180],
             "headline": str(a.get("headline") or a["event"])[:240],
             "expires": end,
             "start": start,

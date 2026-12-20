@@ -90,7 +90,11 @@
           "cooldown_inner": "Inner zone cooldown",
           "cooldown_middle": "Middle zone cooldown",
           "cooldown_outer": "Outer zone cooldown",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+          "meteoalarm": "Local MeteoAlarm regional warning sensor",
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
+          "closer_only": "Only send zone advisories to these phones on inward transitions",
+          "closer": "Flag inward zone transitions in selected advisories",
+          "change_count": "Increase over previous six hours"
         }
       }
     },
@@ -106,7 +110,8 @@
       "station": "Choose both local wind sensors.",
       "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
-      "agency_required": "Enable agency reports first."
+      "agency_required": "Enable agency reports first.",
+      "room_count": "Select at most eight additional rooms."
     }
   },
   "options": {
@@ -199,7 +204,11 @@
           "cooldown_inner": "Inner zone cooldown",
           "cooldown_middle": "Middle zone cooldown",
           "cooldown_outer": "Outer zone cooldown",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+          "meteoalarm": "Local MeteoAlarm regional warning sensor",
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
+          "closer_only": "Only send zone advisories to these phones on inward transitions",
+          "closer": "Flag inward zone transitions in selected advisories",
+          "change_count": "Increase over previous six hours"
         }
       }
     },
@@ -215,7 +224,8 @@
       "station": "Choose both local wind sensors.",
       "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
-      "agency_required": "Enable agency reports first."
+      "agency_required": "Enable agency reports first.",
+      "room_count": "Select at most eight additional rooms."
     }
   },
   "triggers": {
@@ -519,6 +529,69 @@
     "storage_recovered": {
       "name": "Place history saves recovered",
       "description": "Place history saves recovered.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "multi_satellite": {
+      "name": "Multiple satellites observed one group",
+      "description": "Multiple satellites observed one group.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "heat_increase": {
+      "name": "Six-hour heat increase",
+      "description": "Six-hour heat increase.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "air_return": {
+      "name": "PM2.5 returned near the local baseline",
+      "description": "PM2.5 returned near the local baseline.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "smoke_stronger": {
+      "name": "Additional smoke evidence",
+      "description": "Additional smoke evidence.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "smoke_weaker": {
+      "name": "Fewer smoke indicators",
+      "description": "Fewer smoke indicators.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "warning_cancelled": {
+      "name": "Regional warning explicitly cancelled",
+      "description": "Regional warning explicitly cancelled.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "essential_loss": {
+      "name": "Essential satellite coverage lost",
+      "description": "Essential satellite coverage lost.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

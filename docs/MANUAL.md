@@ -1,4 +1,43 @@
-# Fire Watch Global 0.8.1 manual
+# Fire Watch Global 0.9.0 manual
+
+## Updates in 0.9.0
+
+Read a local briefing, switch to wall display, compare four heat windows, inspect individual smoke indicators and review agency changes alongside retained measurements. Explore a country coverage atlas, configure up to eight additional PM2.5 sensors, review per-device service outcomes and replay captured advisory rules without sending anything. Includes seven new visual triggers, Home Assistant theme support and expanded Spanish and Brazilian Portuguese text. Regional references are informational. Testing used synthetic observations and simulated phone services.
+
+### Read the briefing
+
+**Overview** shows the nearest recent heat group, the difference between two completed six-hour windows, multi-satellite groups, agency records and individual smoke indicators. A plus sign on a report count indicates partial coverage. A dash indicates missing information. Return visits can show up to four recent milestones using the last visit on this browser. Clearing browser storage resets the visit marker. Wall display keeps the priority strip, local clock, headline numbers and map together. Select a number to inspect its evidence. The card follows the selected Home Assistant theme. The standalone preview uses sample data and browser colours.
+
+**Timeline** compares four consecutive three-hour observation counts. A comparison needs 12 covered hours and observations in both halves. The listed instruments contributed within six hours. Satellite passes, cloud and grouping affect the counts. Multiple instruments can observe the same heat source. This does not verify a fire, its extent or an increase in fire size.
+
+In **Incidents**, choose a time to inspect the last recorded agency state, last mapped edge, nearby observations associated with current groups, wind, available particle samples and retained routing decisions. **Open replay** transfers that time to the map. Records may have been received later than their observation time. Missing fields cannot establish a resolution.
+
+### Air and rooms
+
+In **Atmosphere**, compare current wind alignment, measured outdoor PM2.5, modelled PM2.5 and an overhead plume separately. The denominator counts available indicators. Indicators can share inputs and have different geographic scales. The fraction is neither an exposure probability nor a fire confidence score.
+
+Under integration options, assign up to eight additional distinct PM2.5 entities. **Home safety** compares their values with primary indoor and outdoor measurements. The typical value is the median of daily medians for the same local hour on at least three earlier dates within seven days. Choose enough detailed retention to build that history. Samples use 15-minute buckets. A return requires an elevated reading at or above the configured threshold and more than 5 µg/m³ above typical, then three readings at or below typical plus 5 and below threshold. Gaps longer than 30 minutes break the sequence. An unchanged value for six hours warrants review. Unsupported units, stale reports and invalid values are flagged. These are descriptive checks on household data.
+
+### Notifications and automation
+
+Enable selected zone advisories and optionally flag inward transitions. Select **Only send zone advisories to these phones on inward transitions** to skip first entries for specific recipients. This rule only narrows zone alerts. Other categories retain their own controls. A closer mapped edge or corrected agency point can change the zone without any verified movement of a fire. Physical detector sounds remain separate.
+
+In **Notifications**, service counters count requests accepted, errors, exclusions and duplicate suppression. A successful service call says nothing about receipt on a device. Counters may lag after an abrupt restart. Administrators can select **Check current routing** to simulate retained transitions using current phone, zone, watch, exclusion and quiet-hour settings. The simulation observes captured snoozes, assumes successful zone delivery and uses independent cooldowns. It sends no messages or automation events. Up to 200 captured events and the most recent 200 results are retained or displayed. Changing zone distances or country resets the routing history. Only heat observations eligible at capture and recorded wind transitions are available. Expanding the radius cannot recover excluded observations. Delivery failures and provider delays are outside the simulation.
+
+There are now 41 visual triggers. The seven additions cover a new multi-satellite group, a configurable increase in detection counts, a measured return near the local baseline, more or fewer smoke indicators with the same inputs available, an explicit warning cancellation referencing the active warning, and loss of complete satellite coverage. Configure automations separately. None of these changes enables phone delivery.
+
+### Coverage review
+
+**System** shows a selectable country atlas and source performance. Country shading represents possible integration coverage. Check the status of your actual feeds and their last successful observation. Usable checks count local assessments of available data, including cached observations. The atlas and reference directory make no background requests.
+
+- The [MeteoAlarm API portal](https://api.meteoalarm.org/) documents MeteoGate and API-key access. Global retains the optional local Home Assistant warning bridge. No direct authenticated stream was tested.
+- [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) requires a feed request. [Tasmania Fire Service RSS](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) includes attribution, update and disclaimer requirements. Geolocation completeness remains unverified. The [Northern Territory incident map](https://pfes.nt.gov.au/fire-and-rescue-service/fire-incident-map) can be delayed. All three remain manual references.
+- [Fire and Emergency New Zealand](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) provides a limited recent report list. [IPMA](https://api.ipma.pt/) publishes municipal danger forecasts in Portugal. Neither was added as a confirmed incident feed.
+- [INPE open data](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) remains optional historical satellite context. [AFIS](https://www.afis.co.za/afisapi/) is an account-based reference. Global operates independently of Fire Watch ZA.
+
+### Verification scope
+
+Regression tests include 366 simulated days at hourly intervals with a 72-hour outage and a storage restart, 25 isolated test monitors and a 1,000-report batch on one of them. These are synthetic checks of bounds and transitions. They do not establish long-term hardware performance. Browser tests use the standalone preview. No real Companion notification, live household detector or authenticated regional stream was used.
 
 ## Updates in 0.8.1
 

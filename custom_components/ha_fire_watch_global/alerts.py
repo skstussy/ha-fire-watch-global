@@ -6,6 +6,7 @@ from datetime import datetime
 from time import time
 
 from .const import NAME
+from .core import quiet_hour
 
 
 def payload(opt, target, message, alarm=False):
@@ -25,8 +26,7 @@ def payload(opt, target, message, alarm=False):
 
 
 def quiet(opt, now, zone):
-    start, end = opt["quiet_start"], opt["quiet_end"]
-    return (datetime.fromtimestamp(now, zone).hour - start) % 24 < (end - start) % 24
+    return quiet_hour(opt, datetime.fromtimestamp(now, zone).hour)
 
 
 def record(rt, now, kind, status):
@@ -85,13 +85,15 @@ def previews(opt):
 BANDS = ("inner", "middle", "outer")
 
 
-def decision(opt, key, sent, target, now, watch):
+def decision(opt, key, sent, target, now, watch, inward=False):
     band = None
     rule = {}
     if key.startswith("zone:"):
         _, idx, uid = key.split(":", 2)
         band = BANDS[int(idx)]
         rule = watch.get(uid, {}).get("routing", {}) if isinstance(watch, dict) else {}
+        if target in opt.get("closer_only", []) and not inward:
+            return "Inward only"
         if rule and target not in rule["phones"]:
             return "Incident excluded"
         if int(idx) > rule.get("outermost", 2):
@@ -108,11 +110,11 @@ def decision(opt, key, sent, target, now, watch):
     return ""
 
 
-def advisory(opt, notices, sent, target, now, watch=()):
+def advisory(opt, notices, sent, target, now, watch=(), inward=()):
     return {
         key: text
         for key, text in notices.items()
-        if not decision(opt, key, sent, target, now, watch)
+        if not decision(opt, key, sent, target, now, watch, key in inward)
     }
 
 
@@ -141,16 +143,43 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
         )
 
         def outcome(status):
+            log = rt.data.setdefault("device_health", {}).setdefault(
+                str(device), {"accepted": 0, "failed": 0, "excluded": 0, "duplicates": 0}
+            )
+            metric = {
+                "Service accepted": "accepted",
+                "Service error": "failed",
+                "Excluded": "excluded",
+                "Duplicate": "duplicates",
+            }[status]
+            log[metric] += 1
+            log.update(last=status, at=now)
+            if metric == "failed":
+                log["last_error"] = now
             for key in accepted:
                 trace(rt, now, key, status, device)
 
         if isinstance(routed.get("intelligence"), dict):
             for ident in routed["intelligence"]:
-                why = decision(opts, ident, rt.state["advisories"], target, now, rt.data["watch"])
+                why = decision(
+                    opts,
+                    ident,
+                    rt.state["advisories"],
+                    target,
+                    now,
+                    rt.data["watch"],
+                    ident in rt.data.get("inward", []),
+                )
                 if why:
                     trace(rt, now, ident, why, device)
             accepted = advisory(
-                opts, routed["intelligence"], rt.state["advisories"], target, now, rt.data["watch"]
+                opts,
+                routed["intelligence"],
+                rt.state["advisories"],
+                target,
+                now,
+                rt.data["watch"],
+                rt.data.get("inward", []),
             )
             routed["intelligence"] = " ".join(accepted.values())
         body = (
@@ -161,6 +190,7 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             )
         )
         if not body:
+            outcome("Excluded")
             record(rt, now, "Routing", "Excluded by target settings")
             return None
         compact = len(body.encode("utf-8")) > 1400 and not alarm

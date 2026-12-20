@@ -40,6 +40,10 @@ function demo(name,lat,lon,zone){
  for(const r of fwg.calendar.days.slice(-7))r.count=points.filter(p=>Math.floor(p.t/86400)===r.day).length;
  fwg.comparison={indoor:{peak:42,seconds:1200,limit:35,covered:82800},outdoor:{peak:45,seconds:1800,limit:35,covered:83700},pairs:[{t:now-21500,lag:900}]};
  fwg.control={paired:15,rises:2};fwg.decisions=[{t:now-2700,event:'Demo 17 · Middle',result:'Quiet hours'}];
+ fwg.brief={at:now-30,comparable:true,previous:6,recent:9,multiple:2,count:2,facts:{wind:true,outdoor:false,model:true,plume:null},groups:[{id:points[0].group,last:points[0].t,trend:'more',bins:[1,3,5,6],feeds:['NOAA-20','NOAA-21']}]};
+ fwg.room_quality=['Living room','Bedroom','Outdoor'].map((name,i)=>({name,at:now-180,status:'current',baseline:6+i,value:7.2+1.2*i,days:6}));
+ fwg.health_log=Object.fromEntries(names.map(k=>[k,{checks:32,usable:31}]));
+ fwg.agency_sources=['US'];
  fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,interval:3600,shapes:[{id:'Demo 17',published:now-(12-i)*3600-750,edge:21-i*.3,rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
  fwg.turn={angle:124,t:base+3600*15,aligned:true};
  fwg.trend={delta:1.5,rapid:false,sustained:false};fwg.room.push({key:'outdoor',value:9.6,t:now-120,entity:'sensor.garden',unit:'µg/m³'});

@@ -200,7 +200,12 @@ def evaluate(data, now):
     }
 
 
-def notice(data, previous, now, local_hour, settings):
+def quiet_hour(settings, local_hour):
+    start, end = settings["quiet_start"], settings["quiet_end"]
+    return (local_hour - start) % 24 < (end - start) % 24
+
+
+def notice(data, previous, now, local_hour, settings, capture=None):
     current = evaluate(data, now)
     ids = {
         p["id"]: p["t"]
@@ -226,15 +231,25 @@ def notice(data, previous, now, local_hour, settings):
         "ready": bool(healthy or started),
         "sources": sorted(healthy | started),
     }
-    start, end = settings["quiet_start"], settings["quiet_end"]
-    quiet = (local_hour - start) % 24 < (end - start) % 24
-    if not previous.get("ready") or quiet:
+    if not previous.get("ready"):
+        return state, None
+    wind_edge = smoke and previous.get("smoke") is False
+    if capture is not None and (new or wind_edge):
+        capture.append(
+            {
+                "t": now,
+                "key": "satellite",
+                "nearest": min((p["km"] for p in new), default=None),
+                "wind": bool(wind_edge),
+            }
+        )
+    if quiet_hour(settings, local_hour):
         return state, None
     messages = []
     if new:
         messages.append(
             f"{len(new)} new satellite heat detection(s), nearest {min(p['km'] for p in new):.1f} km. Fire unconfirmed."
         )
-    if smoke and previous.get("smoke") is False:
+    if wind_edge:
         messages.append("Wind aligns with recent heat. Smoke exposure is possible, unverified.")
     return state, " ".join(messages) or None

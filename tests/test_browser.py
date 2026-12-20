@@ -670,3 +670,51 @@ def test_export_scope_and_context_age(browser):
     p.locator('[data-do="view-sites"]').click()
     assert "Discovery" not in p.locator(".place").first.inner_text()
     p.close()
+
+
+@pytest.mark.parametrize("width,language", [(320, "es"), (390, "pt-BR"), (1320, "en")])
+def test_briefing_wall_atlas_and_replay(browser, width, language):
+    p = browser.new_page(viewport={"width": width, "height": 920})
+    p.set_default_timeout(5000)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda req: errors.append(req.url) if req.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".brief9").wait_for()
+    p.evaluate(
+        """language=>{const c=document.querySelector("fire-watch-global"); c.h.language=language;c.h.callService=()=>{throw Error("service")};c.style.setProperty("--primary-color","#b45128");c.draw()}""",
+        language,
+    )
+
+    def click(name):
+        p.locator(f'[data-do="{name}"]').first.click()
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1")
+
+    click("nine-wall")
+    assert p.locator(".screen9 .tiles9 button").count() == 4
+    assert p.locator(".ops7").is_visible()
+    assert (
+        p.locator(".screen9").evaluate("a=>getComputedStyle(a).getPropertyValue('--accent').trim()")
+        == "#b45128"
+    )
+    click("view9-air")
+    assert not p.locator(".screen9").count()
+    assert p.locator(".tiles9>div").count() == 4
+    click("view-system")
+    click("nine-layer-smoke")
+    p.locator(".country9").select_option("BR")
+    assert p.locator(".picked9").get_attribute("data-land") == "BR"
+    assert p.locator(".atlas9 .yes9").count() == 3
+    click("view-house")
+    assert p.locator(".rooms9 article").count() > 0
+    click("view-incidents")
+    click("nine-time-6")
+    click("nine-sync")
+    assert p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');return c.view==='timeline'&&Math.abs(c.now-c.cursor-21600)<3600}"""
+    )
+    click("view-alerts")
+    click("nine-replay")
+    assert "Demo 17" in p.locator("ha-card").inner_text()
+    assert not errors
+    p.close()

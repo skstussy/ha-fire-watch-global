@@ -192,7 +192,7 @@ function caseDesk(c){
  <div>${row('Last archived edge',last?.edge!=null?c.distance(last.edge):'—')}
  ${row('Boundary publication',c.date(last?.published))}
  ${nums.length>1?spark(nums):''}<small>${edges.length} archived distances · changes can reflect mapping revisions or coverage gaps.</small></div></div>
- ${evidenceRail(c,r)}<div class="row">${button('case-map','Locate','View this report on map')}${button('case-replay','Replay history','Replay incident observations')}
+ ${investigate9(c,r)}${evidenceRail(c,r)}<div class="row">${button('case-map','Locate','View this report on map')}${button('case-replay','Replay history','Replay incident observations')}
  ${!changed&&i>=0&&current&&c.editable&&!d.watch[r.id].ack?button('confirmcase','Acknowledge update','Acknowledge displayed incident update'):''}</div></section>`
 }
 function routesPreview(c){
@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'0.8.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'0.9.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -321,7 +321,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.8.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.9.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -628,6 +628,148 @@ function replay8(c){
  <small>Service acceptance cannot verify delivery to a phone.</small></section>`
 }
 
+// Evidence panels share the card's data and theme. No map tiles or API requests.
+function words9(c,en,es,pt){
+ const lang=c.h.language||'en';
+ return lang.startsWith('es')?es:lang.startsWith('pt')?pt:en
+}
+function brief9(c,wall=false){
+ const d=c.d,b=d.brief,ok=b&&c.online&&c.now>=b.at&&c.now-b.at<180,nearest=c.points.reduce((a,p)=>!a||p.km<a.km?p:a,null);
+ const groupCount=new Set(c.points.map(p=>p.group||p.id)).size;
+ const multi=ok&&c.complete&&!d.limited?b.multiple:'—';
+ const active=d.reports.filter(r=>!r.out&&!r.missing&&c.usable(r.agency)&&(!r.expires||r.expires>c.now));
+ const win=d.windows?.find(x=>x.end>c.now);
+ const sentence=!c.online?'Disconnected · last known data':nearest?
+ words9(c,`${groupCount} heat groups in 24 h. Nearest observation ${c.distance(nearest.km)} ${compass(nearest.deg)}.`,`${groupCount} grupos de calor en 24 h. Observación más cercana a ${c.distance(nearest.km)} ${compass(nearest.deg)}.`,`${groupCount} grupos de calor em 24 h. Observação mais próxima a ${c.distance(nearest.km)} ${compass(nearest.deg)}.`):c.complete&&!d.limited?'No recent heat in range':'Partial satellite coverage';
+ const delta=ok&&b.comparable&&c.complete?b.recent-b.previous:null;
+ const clock=new Date(c.now*1000).toLocaleTimeString(c.h.language,{hour:'2-digit',minute:'2-digit',timeZone:d.zone});
+ if(!c.visit||!c.visit.key.endsWith("-"+c.idPlace))digest(c);
+ const marks=(d.milestones||[]).filter(x=>c.visit?.since&&x.t>c.visit.since);
+ const context=win&&ok&&c.usable('Weather')?c.date(win.start,false)+' – '+c.date(win.end,false):'—';
+ const agency=(d.agency_sources||[]).some(k=>c.usable(k))||active.length;
+ return `<section class="brief9 ${wall?'screen9':''}">
+ <div class="mast8"><b class="eyebrow">${wall?esc(d.name):words9(c,'Property briefing','Resumen local','Resumo local')}</b><span>${clock} · ${esc(d.zone)}</span></div>
+ <h2>${sentence}</h2>
+ <div class="tiles9">
+ ${[[multi,'Multi-satellite groups','timeline'],[delta==null?'—':(delta>0?'+':'')+delta,'Heat change · 6 h','timeline'],[agency?active.length+(d.reports_limited||d.boundary_gap||d.agency_sources?.some(k=>!c.usable(k))?'+':''):'—','Agency reports','incidents'],[ok?b.count+' / '+Object.values(b.facts).filter(v=>v!=null).length:'—','Smoke indicators','air']].map(([v,k,id])=>button('view9-'+id,'<strong>'+v+'</strong><span>'+k+'</span>',k)).join('')}
+ </div>
+ <div class="mast8"><div><small>Possible wind alignment</small><b class="stamp9">${context}</b></div><div><small>Last refresh</small><b class="stamp9">${c.date(d.updated)}</b></div>${button('nine-wall',wall?'Exit wall display':'Wall display','Wall display',wall)}</div>
+ <small>${words9(c,'Heat is unconfirmed. Indicators are independent observations and estimates. Missing data cannot establish safety.','Calor sin confirmar. Los indicadores son observaciones y estimaciones independientes. La falta de datos no garantiza seguridad.','Calor não confirmado. Os indicadores são observações e estimativas independentes. Dados ausentes não garantem segurança.')}</small>
+ ${marks.length?`<div class="marks">${marks.slice(0,4).map(m=>`<span>${c.date(m.t)} · ${eventName9(c,m.kind)}</span>`).join('')}</div>`:''}
+ </section>`
+}
+function eventName9(c,key){
+ const names={multi_satellite:['Multi-satellite group','Grupo multisatélite','Grupo multissatélite'],heat_increase:['More heat detections','Más detecciones de calor','Mais detecções de calor'],air_return:['Near baseline','Cerca del nivel habitual','Perto do nível habitual'],smoke_stronger:['More smoke indicators','Más indicios de humo','Mais indícios de fumaça'],smoke_weaker:['Fewer smoke indicators','Menos indicios de humo','Menos indícios de fumaça'],warning_cancelled:['Warning cancelled','Aviso cancelado','Alerta cancelado'],essential_loss:['Satellite coverage lost','Pérdida de cobertura','Perda de cobertura']};
+ return names[key]?words9(c,...names[key]):esc(key)
+}
+function signals9(c){
+ const d=c.d,b=d.brief;
+ if(!b)return '';
+ const usable=c.online&&c.now>=b.at&&c.now-b.at<180;
+ return `<section class="lab8"><div class="mast8"><b class="eyebrow">Smoke indicators</b><small>${c.date(b.at)}</small></div>
+ <div class="tiles9">${Object.keys(b.facts).map(k=>{
+ const value=usable?b.facts[k]:null;
+ return `<div><strong>${value==null?'—':value?'●':'○'}</strong><b>${({wind:'Wind alignment',outdoor:'Outdoor sensor',model:'PM2.5 forecast',plume:'Overhead plume'})[k]}</b><small>${value==null?'Unavailable':value?'Present':'Not indicated'}</small></div>`}).join('')}</div>
+ <p>${words9(c,'The sensor and model are compared with your PM2.5 threshold. Wind alignment requires recent satellite heat. An overhead plume may remain aloft. The count is not a probability.','El sensor y el modelo se comparan con tu umbral de PM2,5. La alineación exige calor reciente. El humo puede quedar en altura. El recuento no es una probabilidad.','Sensor e modelo são comparados ao limite de PM2,5. O alinhamento exige calor recente. A fumaça pode ficar em altitude. A contagem não é uma probabilidade.')}</p></section>`
+}
+function roomDesk9(c){
+ const rooms=c.d.room_quality||[];
+ if(!rooms.length)return '';
+ return `<section class="lab8"><div class="mast8"><b class="eyebrow">Room comparison</b><small>PM2.5 · µg/m³</small></div><div class="rooms9">${rooms.map(r=>{
+ const status=!c.online?'Disconnected':r.at&&c.now-r.at>1800?'stale':r.status;
+ const valid=status==='current';
+ return `<article><div class="mast8"><b>${esc(r.name)}</b><small>${esc(status)}</small></div><strong>${valid?c.fmt(r.value):'—'}</strong>
+ ${row('Typical this hour',r.baseline!=null?c.fmt(r.baseline):'—')}
+ ${row('Prior days',r.days)}
+ ${row('Last return',valid&&r.returned?c.date(r.returned.t)+' · '+Math.round(r.returned.duration/60)+' min':'—')}
+ ${valid&&r.since?row('Above baseline since',c.date(r.since)):''}
+ <small>${c.date(r.at)}</small></article>`}).join('')}</div>
+ <small>${words9(c,'Local-hour median from at least three prior days. A constant signal needs review. Return timing requires three samples near baseline and cannot establish safety.','Mediana de la hora local de al menos tres días anteriores. Revisa las lecturas constantes. El retorno requiere tres muestras cercanas al nivel habitual y no garantiza seguridad.','Mediana da hora local de pelo menos três dias anteriores. Verifique leituras constantes. O retorno exige três amostras perto do nível habitual e não garante segurança.')}</small></section>`
+}
+function evolution9(c){
+ const b=c.d.brief;
+ if(!b||!b.groups.length)return '';
+ return `<section class="activity9"><div class="mast8"><b class="eyebrow">Observed activity</b><small>4 × 3 h · ${c.date(b.at)}</small></div>
+ <div class="scroll9">${b.groups.slice(0,12).map(r=>{
+ const peak=Math.max(1,...r.bins);
+ const p=c.d.points.find(x=>(x.group||x.id)===r.id);
+ const ok=c.online&&c.complete&&b.comparable&&c.now>=b.at&&c.now-b.at<180;
+ return `<div class="evo9"><div><b>${p?c.distance(p.km)+' '+compass(p.deg):'—'}</b><small>${c.date(r.last)} · ${esc(p?.conf??'—')}</small></div>
+ <div class="bars9">${r.bins.map(v=>`<span style="--v:${v*100/peak}%">${v}</span>`).join('')}</div>
+ <div><b>${ok?esc(r.trend):'limited'}</b><small>${esc(r.feeds.join(' + ')||'—')}</small></div></div>`}).join('')}</div>
+ <small>${words9(c,'Group counts in completed windows. Instruments listed for the last six hours. Counts vary with overpasses and do not measure spread, growth or extinction.','Recuentos en intervalos completos. Instrumentos de las últimas seis horas. Los recuentos varían con los pasos y no miden propagación, crecimiento ni extinción.','Contagens em janelas completas. Instrumentos das últimas seis horas. Os valores variam com as passagens e não medem propagação, crescimento ou extinção.')}</small></section>`
+}
+function investigate9(c,r){
+ const d=c.d,t=c.invest9||c.now,frames=seriesFor(c,r.id).filter(x=>x.t<=t),f=frames.at(-1);
+ const hit=(r.history||[]).filter(h=>h[0]<=t).at(-1);
+ const points=d.points.filter(p=>r.matches?.includes(p.group)&&p.t<=t&&t-p.t<21600);
+ const weather=d.archive?.find(x=>x.t<=t&&t<x.t+3600);
+ const log=(d.decisions||[]).filter(x=>x.t<=t&&x.event.endsWith(':'+r.id)).slice(-3);
+ const hours=24*(d.retention||7);
+ return `<article class="invest9"><div class="mast8"><b>Evidence at selected hour</b><span>${c.date(t)}</span></div>
+ <div class="marks">${[48,24,12,6,1,0].filter(h=>h<=hours).map(h=>button('nine-time-'+h,h?'−'+h+' h':'Now',h?'−'+h+' h':'Now',h===c.shift9)).join('')}${button('nine-sync','Open replay','Open replay')}</div>
+ <div class="grid8"><div>${row('Last agency state',esc(hit?.[1]||'—'))}${row('Last archived edge',f?.edge!=null?c.distance(f.edge)+' · '+c.date(f.t):'—')}${row('Nearby heat · 6 h',points.length||'—')}</div>
+ <div>${row('Wind from',weather?compass(weather.wind_direction_10m):'—')}${row('Outdoor',particle(c,sampleAt(c,'outdoor',t)?.[1]))}${row('Indoor',particle(c,sampleAt(c,'indoor',t)?.[1]))}</div></div>
+ ${log.map(v=>row(c.date(v.t)+' · '+esc(v.event),esc(v.result))).join('')||'<small>No retained routing record</small>'}
+ </article>`
+}
+function health9(c){
+ const d=c.d;
+ return `<section class="lab8"><div class="mast8"><b class="eyebrow">Phone service health</b><small>${d.simulation?.length||0} · Companion</small></div>
+ <div class="rooms9">${(d.simulation||[]).map(p=>{
+ const r=d.device_health?.[p.history_number]||{};
+ const cooling=(d.cooling||[]).find(x=>x.device===p.history_number);
+ return `<article><b>Device ${p.history_number||p.number}</b>${row('Service accepted',r.accepted||0)}${row('Service error',r.failed||0)}${row('Excluded',r.excluded||0)}${row('Duplicates',r.duplicates||0)}${row('Active cooldowns',cooling?.count||0)}
+ <small>${esc(r.last||'—')} · ${c.date(r.at)}</small></article>`}).join('')||'<p>Phone delivery off</p>'}</div>
+ <div class="mast8"><b>Routing replay</b>${c.editable?button('nine-replay','Check current routing','Check current routing'):''}</div>
+ <small>${words9(c,'Current recipients, zone preferences, watch rules and quiet hours applied to captured zone, heat and wind events. Historical snoozes apply. Simulated acceptance starts a cooldown. No delivery or automation.','Destinatarios, zonas, seguimiento y silencio actuales para zonas, calor y viento registrados. Se respetan pausas históricas. La aceptación simulada inicia un intervalo. Sin avisos ni automatizaciones.','Destinatários, zonas, regras e silêncio atuais para zonas, calor e vento registrados. Pausas históricas são respeitadas. A aceitação simulada inicia um intervalo. Sem envio nem automações.')}</small>
+ ${c.result9?`<div class="scroll9">${c.result9.map(r=>row(c.date(r.t)+' · '+esc(r.key)+' · #'+r.device,esc(r.reason))).join('')||'No retained routing record'}</div>`:''}</section>`
+}
+const provider9={
+ US:['US NIFC','Agency · US','https://www.nifc.gov/'],CA:['Canadian Wildland Fire Information System','Federal + BC','https://cwfis.cfs.nrcan.gc.ca/'],AU:['Australia','NSW · QLD · SA · WA','https://www.rfs.nsw.gov.au/'],NZ:['Fire and Emergency NZ','Public reports','https://www.fireandemergency.nz/incidents-and-news/incident-reports/'],PT:['IPMA','Regional fire risk','https://api.ipma.pt/'],BR:['INPE GOES-19','Previous UTC day','https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/'],ZA:['AFIS','Account required','https://www.afis.co.za/afisapi/']
+};
+const resources9=[
+ ['Victoria','Access by request','https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed'],
+ ['Tasmania','Public reports','https://alert.tas.gov.au/'],
+ ['Northern Territory','Public reports','https://pfes.nt.gov.au/fire-and-rescue-service/fire-incident-map'],
+ ['MeteoGate','Account required','https://api.meteoalarm.org/']
+];
+function catalogue9(c){
+ const d=c.d,layer=c.cover9||'heat',chosen=c.country9||d.country;
+ const eligible=k=>layer==='heat'||layer==='reports'&&['US','CA','AU'].includes(k)||layer==='smoke'&&['US','CA','MX'].includes(k)||layer==='weather';
+ const item=provider9[chosen];
+ const path=r=>'M'+r.map((v,i)=>(i%2?90-v:v+180).toFixed(2)).join(' ')+'Z';
+ const links=([name,detail,url])=>row(`<a target="_blank" rel="noopener noreferrer" href="${url}">${esc(name)} ↗</a>`,esc(detail));
+ const names=Object.keys(borders).filter(k=>/^[A-Z]{2}$/.test(k));
+ const regions=new Intl.DisplayNames([c.h.language||'en'],{type:'region'});
+ return `<section class="lab8 atlas9"><div class="mast8"><b class="eyebrow">Coverage atlas</b><div class="marks">${['heat','reports','weather','smoke'].map((k,i)=>button('nine-layer-'+k,['Satellite heat','Agency reports','Weather','Smoke forecast'][i],['Satellite heat','Agency reports','Weather','Smoke forecast'][i],k===layer)).join('')}</div></div>
+ <div class="grid8"><svg viewBox="0 0 360 180" role="img" aria-label="Coverage atlas">${names.map(k=>`<path data-land="${k}" class="${k===chosen?'picked9':eligible(k)?'yes9':''}" d="${borders[k].map(path).join('')}"><title>${esc(regions.of(k))}</title></path>`).join('')}</svg>
+ <article><select aria-label="Country coverage" class="country9">${names.sort((a,b)=>regions.of(a).localeCompare(regions.of(b))).map(k=>`<option value="${k}" ${k===chosen?'selected':''}>${esc(regions.of(k))}</option>`).join('')}</select>
+ <h3>${esc(chosen)} · ${eligible(chosen)?'Potential coverage':'No integrated layer'}</h3>
+ <small>${({heat:'NASA FIRMS · VIIRS / MODIS',reports:'Regional agency coverage varies within countries.',weather:'Open-Meteo · optional model',smoke:'ECCC · fixed regional map'})[layer]}</small>
+ ${item?links(item):''}<small>${words9(c,'Catalogue only. Check live sources for your place. Country shading cannot guarantee coverage.','Solo catálogo. Comprueba las fuentes locales. El sombreado no garantiza cobertura.','Apenas catálogo. Confira as fontes locais. O destaque não garante cobertura.')}</small></article></div>
+ <details id="directory9"><summary>Regional references</summary>${[...resources9,...Object.values(provider9)].map(links).join('')}</details>
+ <h3>Provider performance</h3><div class="scroll9">${Object.entries(d.health).map(([k,m])=>{
+ const stats=d.health_log?.[k],lic=['NOAA-20','NOAA-21','MODIS'].includes(k)?'NASA FIRMS':/Weather|Air|Route/.test(k)?'Open-Meteo · non-commercial':/Discovery|Station|OpenAQ/.test(k)?'OpenAQ · station licence':'Agency terms';
+ return `<div class="evo9"><div><b>${esc(k)} · ${c.usable(k)?'Current':'Unavailable'}</b><small>${lic}</small></div><div>${stats?c.fmt(100*stats.usable/stats.checks)+'% · '+stats.checks:'—'}<small>Usable checks</small></div><div>${m.ms==null?'—':c.fmt(m.ms)+' ms'}<small>${Math.round(m.interval/60)} min · ${m.requests??'—'} requests</small></div></div>`}).join('')}</div></section>`
+}
+async function action9(c,id){
+ if(id==='nine-wall'){c.wall9=!c.wall9;c.view='overview';c.cursor=null;c.stop()}
+ if(id.startsWith('view9-')){c.wall9=false;return c.action('view-'+id.slice(6))}
+ if(id.startsWith('nine-layer-'))c.cover9=id.slice(11);
+ if(id.startsWith('nine-time-')){c.shift9=+id.slice(10);c.invest9=c.now-c.shift9*3600}
+ if(id==='nine-sync'){c.view='timeline';c.stop();return c.seek(c.invest9||c.now)}
+ if(id==='nine-replay'){
+  const place=c.idPlace;
+  try{
+   const result=c.h.demo?[{key:'Demo 17',t:c.now-2700,device:1,reason:'Quiet hours'}]:await c.h.callWS({type:'ha_fire_watch_global/simulate',entity_id:place});
+   if(c.idPlace!==place)return;
+   c.result9=result.reverse()
+  }catch{c.problem='Simulation unavailable'}
+ }
+ c.draw()
+}
+
 function sites(c){
  const stats=c.all.map((e,i)=>{
   const d=e.attributes.fwg;
@@ -706,9 +848,136 @@ const phrases8=[
 ['Wind','Viento','Vento'],['Radius','Radio','Raio'],['Play','Reproducir','Reproduzir'],['Pause','Pausa','Pausa'],['Live','En directo','Ao vivo'],['Confidence','Confianza','Confiança'],['Local Fire Weather Index','Índice meteorológico local de incendios','Índice meteorológico local de incêndios'],
 ['No paired rises','Sin aumentos coincidentes','Sem aumentos pareados'],['Peak','Pico','Pico'],['Observed','Observado','Observado'],['Outside threshold','Fuera del umbral','Fora do limite'],['Would advise','Enviaría aviso','Enviaria aviso']
 ];
+phrases8.push(...[
+["Multi-satellite groups", "Grupos multisatélite", "Grupos multissatélite"],
+["Heat change · 6 h", "Variación de calor · 6 h", "Variação de calor · 6 h"],
+["Agency reports", "Informes oficiales", "Relatórios oficiais"],
+["Smoke indicators", "Indicios de humo", "Indícios de fumaça"],
+["Possible wind alignment", "Posible alineación del viento", "Possível alinhamento do vento"],
+["Last refresh", "Última actualización", "Última atualização"],
+["Wall display", "Panel mural", "Painel de parede"],
+["Exit wall display", "Salir del panel mural", "Sair do painel de parede"],
+["Wind alignment", "Alineación del viento", "Alinhamento do vento"],
+["Outdoor sensor", "Sensor exterior", "Sensor externo"],
+["PM2.5 forecast", "Previsión de PM2,5", "Previsão de PM2,5"],
+["Overhead plume", "Columna en altura", "Pluma em altitude"],
+["Unavailable", "No disponible", "Indisponível"],
+["Present", "Presente", "Presente"],
+["Not indicated", "Sin indicios", "Sem indícios"],
+["Room comparison", "Comparar habitaciones", "Comparar cômodos"],
+["Typical this hour", "Habitual a esta hora", "Típico neste horário"],
+["Prior days", "Días anteriores", "Dias anteriores"],
+["Last return", "Último retorno", "Último retorno"],
+["Above baseline since", "Sobre el nivel habitual desde", "Acima do típico desde"],
+["Observed activity", "Actividad observada", "Atividade observada"],
+["limited", "datos limitados", "dados limitados"],
+["more", "más", "mais"],
+["fewer", "menos", "menos"],
+["level", "estable", "estável"],
+["current", "reciente", "recente"],
+["constant", "constante", "constante"],
+["stale", "desactualizado", "desatualizado"],
+["missing", "sin datos", "sem dados"],
+["range", "fuera de rango", "fora do intervalo"],
+["invalid", "inválido", "inválido"],
+["units", "revisar unidades", "verifique as unidades"],
+["Evidence at selected hour", "Datos a la hora seleccionada", "Dados no horário selecionado"],
+["Open replay", "Abrir reproducción", "Abrir reprodução"],
+["Last agency state", "Último estado oficial", "Último estado oficial"],
+["Last archived edge", "Último límite guardado", "Último limite salvo"],
+["Nearby heat · 6 h", "Calor cercano · 6 h", "Calor próximo · 6 h"],
+["Wind from", "Viento desde", "Vento de"],
+["No retained routing record", "Sin registro de envío", "Sem registro de envio"],
+["Phone service health", "Estado del servicio móvil", "Estado do serviço móvel"],
+["Service accepted", "Servicio aceptado", "Serviço aceito"],
+["Service error", "Error del servicio", "Erro do serviço"],
+["Excluded", "Excluido", "Excluído"],
+["Duplicates", "Duplicados", "Duplicados"],
+["Active cooldowns", "Pausas activas", "Pausas ativas"],
+["Phone delivery off", "Envíos desactivados", "Envios desativados"],
+["Routing replay", "Simular envíos", "Simular envios"],
+["Check current routing", "Comprobar reglas actuales", "Verificar regras atuais"],
+["Coverage atlas", "Atlas de cobertura", "Atlas de cobertura"],
+["Country coverage", "Cobertura por país", "Cobertura por país"],
+["Potential coverage", "Posible cobertura", "Cobertura possível"],
+["No integrated layer", "Sin capa integrada", "Sem camada integrada"],
+["Regional references", "Referencias regionales", "Referências regionais"],
+["Provider performance", "Rendimiento de las fuentes", "Desempenho das fontes"],
+["Regional agency coverage varies within countries.", "La cobertura regional varía dentro de cada país.", "A cobertura regional varia dentro de cada país."],
+["Public reports", "Informes públicos", "Relatórios públicos"],
+["Account required", "Cuenta necesaria", "Requer conta"],
+["Access by request", "Acceso bajo solicitud", "Acesso sob solicitação"],
+["Regional fire risk", "Riesgo regional de incendio", "Risco regional de incêndio"],
+["Previous UTC day", "Día UTC anterior", "Dia UTC anterior"],
+["Partial satellite coverage", "Cobertura satelital parcial", "Cobertura parcial de satélites"],
+["Disconnected · last known data", "Sin conexión · últimos datos", "Sem conexão · últimos dados"],
+["No recent heat in range", "Sin calor reciente en el radio", "Sem calor recente no raio"],
+["Would advise", "Se enviaría aviso", "Enviaria aviso"],
+["Quiet hours", "Horas de silencio", "Horário de silêncio"],
+["Zone disabled", "Zona desactivada", "Zona desativada"],
+["Inward only", "Solo acercamiento", "Apenas aproximação"],
+["Outside radius", "Fuera del radio", "Fora do raio"],
+["Add compatible Home Assistant entities under integration options.", "Añade entidades compatibles de Home Assistant en las opciones.", "Adicione entidades compatíveis do Home Assistant nas opções."],
+["Available 15-minute samples only. Regional particles can have many sources.", "Solo muestras disponibles de 15 minutos. Las partículas pueden tener varios orígenes.", "Apenas amostras disponíveis de 15 minutos. As partículas podem ter várias origens."],
+["Both samples must exceed or meet the threshold, with at most 30 minutes between them.", "Las dos muestras deben alcanzar el umbral en un intervalo máximo de 30 minutos.", "Ambas as amostras devem atingir o limite em até 30 minutos."],
+["Boundary snapshots only · A left, B right. Map differences do not establish fire spread. Exit comparison for heat and wind.", "Solo límites · A izquierda, B derecha. Las diferencias no demuestran propagación. Sal de la comparación para ver calor y viento.", "Apenas limites · A à esquerda, B à direita. As diferenças não demonstram propagação. Saia da comparação para ver calor e vento."],
+["Change recipients, events and sound requests in integration options.", "Cambia destinatarios, eventos y sonidos en las opciones de integración.", "Altere destinatários, eventos e sons nas opções da integração."],
+["Check agency guidance for current information.", "Consulta la información oficial actualizada.", "Consulte as orientações oficiais atuais."],
+["Choose an indoor PM2.5 entity to build a local history.", "Elige una entidad interior de PM2,5 para crear el historial local.", "Escolha uma entidade interna de PM2,5 para criar o histórico local."],
+["Clocks use each place’s time zone. Counts may overlap.", "Cada reloj usa la hora local. Los recuentos pueden solaparse.", "Cada relógio usa o horário local. Pode haver contagens repetidas."],
+["Compare indicators separately. Neither alignment nor overhead smoke establishes ground-level exposure.", "Compara cada indicador por separado. Ni el viento alineado ni el humo en altura confirman exposición en superficie.", "Compare cada indicador separadamente. Nem o vento alinhado nem a fumaça em altitude confirmam exposição no solo."],
+["Daily retained count peaks. Different observation coverage can change totals.", "Máximos diarios guardados. La cobertura puede alterar los totales.", "Máximos diários salvos. A cobertura pode alterar os totais."],
+["Detection timestamps cannot establish overpass coverage.", "Las horas de detección no demuestran la cobertura de los satélites.", "Os horários das detecções não comprovam a cobertura dos satélites."],
+["Direction only. Household, dust and other particle sources remain possible.", "Solo dirección. Las partículas pueden proceder del hogar, del polvo u otras fuentes.", "Apenas direção. As partículas podem vir da casa, da poeira ou de outras fontes."],
+["Each hour assumes recent heat persists. Amber shows wind alignment, teal shows no alignment, grey means missing. Bar height shows modelled PM2.5.", "Se supone que persiste el calor reciente. Ámbar indica alineación, turquesa sin alineación y gris sin datos. La altura indica PM2,5 modelada.", "Pressupõe calor recente persistente. Âmbar indica alinhamento, verde-azulado sem alinhamento e cinza sem dados. A altura indica PM2,5 modelado."],
+["Enable forecasts in integration settings for atmospheric context.", "Activa los pronósticos en los ajustes para obtener contexto atmosférico.", "Ative previsões nas configurações para obter contexto atmosférico."],
+["Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.", "Incluye versión, totales, almacenamiento y disponibilidad. Excluye coordenadas, nombres, identificadores y lecturas originales.", "Inclui versão, totais, armazenamento e disponibilidade. Exclui coordenadas, nomes, identificadores e leituras originais."],
+["FRP is measured radiative power. Observation times and cloud cover can change counts. Neither trend establishes fire growth or extinction.", "FRP es potencia radiativa medida. Horarios y nubes afectan los recuentos. Las tendencias no confirman crecimiento ni extinción.", "FRP é potência radiativa medida. Horários e nuvens afetam a contagem. As tendências não confirmam crescimento nem extinção."],
+["Fire Watch Global · Waiting for the selected monitoring place", "Fire Watch Global · Esperando el lugar seleccionado", "Fire Watch Global · Aguardando o local selecionado"],
+["First saved alignment at least one hour ahead. Compares adjacent hourly means with two or more samples each. Coincidence does not identify smoke.", "Primera alineación guardada con una hora de antelación. Compara medias horarias consecutivas con dos o más muestras. La coincidencia no identifica humo.", "Primeiro alinhamento salvo com uma hora de antecedência. Compara médias horárias consecutivas com duas ou mais amostras. A coincidência não identifica fumaça."],
+["For emergencies in the listed country. Check your physical location before calling, especially when watching a remote place.", "Para emergencias en el país indicado. Comprueba tu ubicación física antes de llamar, sobre todo al vigilar un lugar remoto.", "Para emergências no país indicado. Confira sua localização física antes de ligar, especialmente ao monitorar um local remoto."],
+["Forecast only · check the source for regional interpretation.", "Solo pronóstico · consulta la fuente para interpretarlo en tu región.", "Apenas previsão · consulte a fonte para interpretação regional."],
+["Groups with a detection within 5 km. Association does not confirm an origin or extent.", "Grupos con una detección a menos de 5 km. La asociación no confirma origen ni extensión.", "Grupos com uma detecção a até 5 km. A associação não confirma origem nem extensão."],
+["Hypothetical release now from recent heat within 100 km. Each highlighted hour assumes continuous aligned surface winds. No plume, arrival or fire is confirmed.", "Emisión hipotética desde calor reciente a menos de 100 km. Cada hora marcada supone viento superficial alineado continuo. No confirma humo, llegada ni incendio.", "Emissão hipotética a partir de calor recente em até 100 km. Cada hora marcada supõe vento superficial alinhado contínuo. Não confirma fumaça, chegada nem incêndio."],
+["Independent rules by observation time. Excludes actual delivery, provider delays and live multi-sample checks.", "Reglas independientes por hora de observación. Excluye envío, retrasos de fuentes y comprobaciones en vivo de varias muestras.", "Regras independentes por horário de observação. Exclui envio, atrasos das fontes e verificações ao vivo de várias amostras."],
+["Intervals up to 30 minutes between samples. Paired rises within two hours do not identify the source.", "Máximo 30 minutos entre muestras. Dos subidas en dos horas no identifican la fuente.", "Até 30 minutos entre amostras. Duas elevações em duas horas não identificam a fonte."],
+["Left bar · last indoor sample per hour　 /　 Right bar · archived outdoor model. Blank means missing.", "Izquierda · última muestra interior por hora / Derecha · modelo exterior guardado. Vacío indica falta de datos.", "Esquerda · última amostra interna por hora / Direita · modelo externo salvo. Vazio indica falta de dados."],
+["Local readings and a regional forecast have different footprints. Particles alone cannot identify their source.", "Las lecturas locales y el pronóstico regional cubren áreas diferentes. Las partículas por sí solas no identifican su origen.", "Leituras locais e previsão regional abrangem áreas diferentes. Partículas por si só não identificam a origem."],
+["Local receipt for reports and outlines. Place observations have no verified link to this incident.", "Recepción local de informes y límites. No hay vínculo verificado entre observaciones e incidente.", "Recepção local de relatórios e limites. Não há vínculo confirmado entre observações e incidente."],
+["Location activity may differ from PM2.5 availability. Enter an ID in integration options to select.", "Una estación activa puede carecer de PM2,5. Introduce un identificador en las opciones.", "Uma estação ativa pode não ter PM2,5. Informe um identificador nas opções."],
+["Missing detections cannot establish safety or extinction.", "La falta de detecciones no garantiza seguridad ni extinción.", "A ausência de detecções não garante segurança nem extinção."],
+["Model hours, assuming the same sources persist. These are not smoke arrival or clearance times.", "Horas modeladas suponiendo fuentes persistentes. No indican llegada ni dispersión del humo.", "Horários modelados supondo fontes persistentes. Não indicam chegada nem dispersão da fumaça."],
+["Nearby heat and particles cannot be attributed to this incident.", "El calor y las partículas cercanos no pueden atribuirse a este incidente.", "Não é possível atribuir calor e partículas próximos a este incidente."],
+["No grid cells observed on at least three days.", "Ninguna celda observada en tres días distintos.", "Nenhuma célula observada em três dias distintos."],
+["No verified entry. Check the configured country code and consult local authorities.", "Sin entrada verificada. Comprueba el código del país y consulta a las autoridades locales.", "Sem registro verificado. Confira o código do país e consulte as autoridades locais."],
+["No watched reports. Choose Watch on an active incident.", "Sin informes seguidos. Elige Seguir en un incidente activo.", "Sem relatórios acompanhados. Escolha Acompanhar em um incidente ativo."],
+["North up · centre + · larger circles indicate more days. Approximate 0.01° cells.", "Norte arriba · centro + · círculos mayores indican más días. Celdas de 0,01° aprox.", "Norte acima · centro + · círculos maiores indicam mais dias. Células de 0,01° aprox."],
+["Observation count, distinct timestamps and peak radiative power. Changes can reflect coverage.", "Recuento, horas distintas y potencia radiativa máxima. Los cambios pueden reflejar la cobertura.", "Contagem, horários distintos e potência radiativa máxima. Mudanças podem refletir a cobertura."],
+["Observation gaps never establish extinction. Follow local authorities.", "La falta de observaciones no confirma extinción. Sigue las indicaciones oficiales.", "Lacunas de observação não confirmam extinção. Siga as autoridades locais."],
+["On demand · regional request to GeoMet · no property coordinates", "A petición · consulta regional a GeoMet sin coordenadas del lugar", "Sob demanda · consulta regional ao GeoMet sem coordenadas do local"],
+["Only limits zone messages, never bypasses phone settings. Agency updates are separate.", "Solo limita mensajes de zona y respeta los ajustes del teléfono. Los avisos oficiales son independientes.", "Limita apenas mensagens de zona e respeita os ajustes do celular. Avisos oficiais são independentes."],
+["Partial result · reports or boundaries may be missing.", "Resultado parcial · pueden faltar informes o límites.", "Resultado parcial · podem faltar relatórios ou limites."],
+["Requests per shared URL. Remaining provider quotas are unavailable.", "Solicitudes por URL compartida. Se desconoce la cuota restante.", "Solicitações por URL compartilhada. A cota restante é desconhecida."],
+["Requires a full week and four complete comparison weeks. Feed checks cannot prove overpass coverage.", "Requiere una semana y cuatro de comparación completas. Comprobar las fuentes no demuestra cobertura satelital.", "Requer uma semana e quatro de comparação completas. Verificar fontes não comprova cobertura de satélite."],
+["Rise ≥10 µg/m³ from the previous hour. At least two samples per hour. First forecast frozen ≥1 h ahead.", "Aumento ≥10 µg/m³ en una hora. Mínimo dos muestras por hora. Primera previsión guardada con ≥1 h de antelación.", "Aumento ≥10 µg/m³ em uma hora. Mínimo de duas amostras por hora. Primeira previsão salva com ≥1 h de antecedência."],
+["Satellite activity · consecutive six-hour windows", "Actividad satelital · períodos consecutivos de seis horas", "Atividade de satélite · períodos consecutivos de seis horas"],
+["Select a UTC hour to sync the map · agency changes · PM2.5 hourly means in µg/m³ · blank means no sample or event. Each row scales separately.", "Elige una hora UTC para sincronizar el mapa · cambios oficiales · medias horarias de PM2,5 en µg/m³ · vacío sin muestra ni evento. Cada fila tiene su escala.", "Selecione uma hora UTC para sincronizar o mapa · mudanças oficiais · médias horárias de PM2,5 em µg/m³ · vazio sem amostra ou evento. Cada linha tem sua escala."],
+["Service acceptance cannot verify delivery to a phone.", "La aceptación del servicio no confirma la entrega al teléfono.", "A aceitação do serviço não confirma a entrega ao celular."],
+["Shaded sectors show possible downwind directions from recent heat using a single surface wind. They do not predict plume extent or fire spread.", "Los sectores muestran direcciones posibles a sotavento del calor reciente según un viento superficial. No predicen la extensión del humo ni del fuego.", "Os setores mostram direções possíveis a favor do vento a partir de calor recente. Não preveem extensão da fumaça nem propagação do fogo."],
+["Silent preview · no phone, sound, HA event or state change", "Vista silenciosa · sin envío, sonido, evento ni cambio de estado", "Prévia silenciosa · sem envio, som, evento ou mudança de estado"],
+["The linked revision has changed. Review current details in the watchlist.", "La versión enlazada cambió. Revisa los detalles en la lista de seguimiento.", "A versão vinculada mudou. Confira os detalhes na lista de acompanhamento."],
+["These readings cannot confirm a fire or replace certified alarms. CO and CO₂ are distinct measurements.", "Estas lecturas no confirman incendios ni sustituyen alarmas certificadas. CO y CO₂ son mediciones distintas.", "As leituras não confirmam incêndios nem substituem alarmes certificados. CO e CO₂ são medidas distintas."],
+["Times reflect local receipt of agency changes.", "Horas de recepción local de cambios oficiales.", "Horários de recebimento local das mudanças oficiais."],
+["Two archived outlines required for comparison.", "Se necesitan dos límites guardados para comparar.", "São necessários dois limites salvos para comparar."],
+["Watch an agency report to follow its status and perimeter distance.", "Sigue un informe para ver su estado y distancia al perímetro.", "Acompanhe um relatório para ver estado e distância do perímetro."]
+]);
 function translate8(root,lang){
  const i=lang?.startsWith('es')?1:lang?.startsWith('pt')?2:0;if(!i)return;
  const dict=new Map(phrases8.map(p=>[p[0],p[i]]));
+ for(const el of root.querySelectorAll('[aria-label],[title]'))for(const attr of ['aria-label','title']){
+  const key=el.getAttribute(attr);
+  if(dict.has(key))el.setAttribute(attr,dict.get(key))
+ }
  const iter=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;while((node=iter.nextNode())){
   if(node.parentElement?.closest('style,script,option[value^="sensor."],h2.place'))continue;
@@ -853,7 +1122,7 @@ class GlobalCard extends HTMLElement {
   super();this.attachShadow({mode:'open'});this.settings={};this.rings=true;this.wind=true;this.reset();
   this.resize=new ResizeObserver(()=>{if(this.clientWidth!==this.oldWidth){this.oldWidth=this.clientWidth;this.draw()}});
  }
- reset(){this.ruleDraft={};this.month8=0;this.smoke8=null;this.day8=null;this.sim8=null;this.zonesOn=[true,true,true];this.otherPlaces=false;this.goes=false;this.priority=null;this.visit=null;this.caseId=null;this.before=this.after=null;this.split=false;this.pair=null;this.limit=80;this.measure=false;this.line=[];this.preset=1;this.problem='';this.highlight=null;this.message="";this.sim=null;this.showReports=true;this.showSmoke=true;this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop();this.fold=false;this.rings=true;this.wind=true;
+ reset(){this.invest9=null;this.shift9=0;this.cover9="heat";this.country9=null;this.wall9=!!this.settings.wall;this.result9=null;this.ruleDraft={};this.month8=0;this.smoke8=null;this.day8=null;this.sim8=null;this.zonesOn=[true,true,true];this.otherPlaces=false;this.goes=false;this.priority=null;this.visit=null;this.caseId=null;this.before=this.after=null;this.split=false;this.pair=null;this.limit=80;this.measure=false;this.line=[];this.preset=1;this.problem='';this.highlight=null;this.message="";this.sim=null;this.showReports=true;this.showSmoke=true;this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop();this.fold=false;this.rings=true;this.wind=true;
   for(const key of ['heat','wind','confidence','corridor','rings','showReports','showSmoke'])if(typeof this.settings[key]==='boolean')this[key]=this.settings[key];
   if(this.settings.hidden?.includes(this.view))this.view='overview';}
  connectedCallback(){
@@ -939,7 +1208,7 @@ class GlobalCard extends HTMLElement {
   for(const p of d.points){const i=hours-1-Math.floor((now-p.t)/step);if(i>=0&&i<hours)bars[i]++}
   const b=button;
   const polar=Math.abs(d.location.latitude)+d.radius/110>84;
-  root.innerHTML=`<style>${css}</style><ha-card class="mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.settings.wall?'wall':''}">
+  root.innerHTML=`<style>${css}</style><ha-card class="mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.wall9&&this.view==='overview'?'wall wall9':''}">
    <header><div class="brand">${icon} Fire Watch Global</div>${h.demo?'<span class="tag">Simulation</span>':''}
    <div class="spacer"></div><span class="pill"><i class="dot" style="--dot:${available?'#17bc99':'#f7a437'}"></i>${status}</span>
    <select aria-label="Place">${options(all,this.idPlace)}</select>${this.requestFullscreen?b('full','⛶','Toggle fullscreen'):''}</header>${navigation(this)}
@@ -949,6 +1218,12 @@ class GlobalCard extends HTMLElement {
    ${live&&this.view==='overview'?(commandView(this,weather,aligned)||incidentMode(this)):''}
    ${d.paused>now&&!['alerts','incidents'].includes(this.view)?`<div class="strip warn">Built-in advisories snoozed until ${this.date(d.paused)}. Physical alarms unaffected.</div>`:''}
    ${this.house(d,now,online)}
+   ${live&&this.view==='overview'?brief9(this,this.wall9):''}
+   ${this.view==='system'?catalogue9(this):''}
+   ${this.view==='house'?roomDesk9(this):''}
+   ${this.view==='air'?signals9(this):''}
+   ${this.view==='alerts'?health9(this):''}
+   ${this.view==='timeline'&&live?evolution9(this):''}
 
    ${this.view==='air'?airDesk(this,weather,air,aligned)+airReport(this,air,weather):''}
    ${this.view==='timeline'?playbackDesk(this,t,historical):''}
@@ -1016,6 +1291,10 @@ class GlobalCard extends HTMLElement {
   const search=root.querySelector('[type=search]');
   if(search)search.onkeydown=e=>{if(e.key==='Enter')this.action('find')};
   setupDesk(this,root);
+  const country=root.querySelector('.country9');
+  if(country)country.onchange=()=>{this.country9=country.value;this.draw()};
+  const earth=root.querySelector('.atlas9 svg');
+  if(earth)earth.onclick=e=>{if(e.target.dataset.land){this.country9=e.target.dataset.land;this.draw()}};
   root.querySelector('select').onchange=e=>{this.reset();this.idPlace=e.target.value;this.pool=null;this.draw()};
   root.querySelector('.track input').onpointerdown=()=>{this.dragging=true;this.stop()};
   root.querySelector('.track input').onpointerup=root.querySelector('.track input').onpointercancel=()=>{this.dragging=false};
@@ -1023,6 +1302,7 @@ class GlobalCard extends HTMLElement {
   root.querySelectorAll('button[data-do],button[data-item]').forEach(el=>el.onclick=()=>this.action(el.dataset.do,el.dataset.item));
  }
  action(id,i){
+  if(id?.startsWith('nine-')||id?.startsWith('view9-'))return action9(this,id);
   if(/^(un)?route8-/.test(id))return saveRoute8(this,id);
   if(id?.startsWith('lab-'))return labAction(this,id);
   if(/^(watch-|remove-|ack-|pause$|resume$)/.test(id)){const [op,n]=id.split('-');return changeWatch(this,op,Number(n))}

@@ -90,7 +90,11 @@
           "cooldown_inner": "Intervalo zona interior",
           "cooldown_middle": "Intervalo zona intermedia",
           "cooldown_outer": "Intervalo zona exterior",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
+          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
+          "closer_only": "Solo entradas a una zona más cercana para estos móviles",
+          "closer": "Destacar el paso a zonas más cercanas",
+          "change_count": "Aumento respecto a las seis horas anteriores"
         }
       }
     },
@@ -106,7 +110,8 @@
       "station": "Selecciona ambos sensores de viento.",
       "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
-      "agency_required": "Activa los informes oficiales."
+      "agency_required": "Activa los informes oficiales.",
+      "room_count": "Selecciona hasta ocho habitaciones adicionales."
     }
   },
   "options": {
@@ -199,7 +204,11 @@
           "cooldown_inner": "Intervalo zona interior",
           "cooldown_middle": "Intervalo zona intermedia",
           "cooldown_outer": "Intervalo zona exterior",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
+          "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
+          "closer_only": "Solo entradas a una zona más cercana para estos móviles",
+          "closer": "Destacar el paso a zonas más cercanas",
+          "change_count": "Aumento respecto a las seis horas anteriores"
         }
       }
     },
@@ -215,7 +224,8 @@
       "station": "Selecciona ambos sensores de viento.",
       "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
-      "agency_required": "Activa los informes oficiales."
+      "agency_required": "Activa los informes oficiales.",
+      "room_count": "Selecciona hasta ocho habitaciones adicionales."
     }
   },
   "triggers": {
@@ -519,6 +529,69 @@
     "storage_recovered": {
       "name": "Guardado del historial recuperado",
       "description": "Guardado del historial recuperado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "multi_satellite": {
+      "name": "Varios satélites observaron un grupo",
+      "description": "Varios satélites observaron un grupo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "heat_increase": {
+      "name": "Aumento de calor en seis horas",
+      "description": "Aumento de calor en seis horas.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "air_return": {
+      "name": "PM2,5 cerca del nivel habitual",
+      "description": "PM2,5 cerca del nivel habitual.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "smoke_stronger": {
+      "name": "Más indicios de humo",
+      "description": "Más indicios de humo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "smoke_weaker": {
+      "name": "Menos indicios de humo",
+      "description": "Menos indicios de humo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "warning_cancelled": {
+      "name": "Aviso regional cancelado expresamente",
+      "description": "Aviso regional cancelado expresamente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "essential_loss": {
+      "name": "Pérdida de cobertura satelital esencial",
+      "description": "Pérdida de cobertura satelital esencial.",
       "fields": {
         "device_id": {
           "name": "Lugar"

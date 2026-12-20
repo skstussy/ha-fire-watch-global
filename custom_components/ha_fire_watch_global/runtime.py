@@ -6,7 +6,7 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
-from .alerts import deliver, previews, record, trace
+from .alerts import decision, deliver, previews, record, trace
 from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
@@ -16,6 +16,7 @@ from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .international import discover, local_inpe, station_report
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
+from .readiness import assess
 from .regional import REGIONS, associate, hms_url, regional, routes
 from .watchdesk import comparisons, events
 
@@ -68,6 +69,11 @@ class Watch:
             failures={},
             measurements={},
             predictions=[],
+            room_samples={},
+            milestones=[],
+            route_log=[],
+            health_log={},
+            device_health={},
             simulation=previews(opt),
             targets=list(opt.get("phones", [])),
             paused=0,
@@ -146,6 +152,13 @@ class Watch:
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
             self.number_devices(old.get("device_numbers", {}))
+            self.data["room_samples"] = {
+                key: old.get("room_samples", {}).get(key, [])
+                for key in self.opt.get("rooms", [])[:8]
+            }
+            self.data["milestones"] = old.get("milestones", [])[:80]
+            self.data["health_log"] = old.get("health_log", {})
+            self.data["device_health"] = old.get("device_health", {})
             self.data.update(labels=old.get("labels", {}), failures=old.get("failures", {}))
             cfg = [
                 self.data["zones"],
@@ -159,6 +172,14 @@ class Watch:
                 self.data["screens"] = old.get("screens", [])
             else:
                 self.state.pop("intelligence", None)
+                self.state.pop("readiness", None)
+            if (
+                old.get("routing_limits") == [z["limit"] for z in self.data["zones"]]
+                and old.get("country") == self.data["country"]
+            ):
+                self.data["route_log"] = old.get("route_log", [])[-200:]
+            if old.get("brief_settings") != self.brief_settings():
+                self.state.pop("readiness", None)
             self.data["predictions"] = old.get("predictions", [])
             for key in ("outdoor", "indoor"):
                 if self.opt.get(key) and old.get(key) == self.opt[key]:
@@ -445,13 +466,17 @@ class Watch:
                 ],
             }
             evidence["outlook"] = outlook(evidence, now)
+        captured = []
         state, message = notice(
             evidence,
             self.state,
             now,
             datetime.fromtimestamp(now, self.zone).hour,
             self.opt,
+            capture=captured,
         )
+        for edge in captured:
+            self.data["route_log"].append({**edge, "paused": now < self.data["paused"]})
         signals = changes(evidence, now, self.opt, self.state, state)
         new_ids = tuple(sorted(set(state["ids"]) - self.state.get("ids", {}).keys()))
         signals += events(
@@ -468,8 +493,32 @@ class Watch:
         for r in self.data["reports"]:
             r["ref"] = reference(r, getattr(self, "place_id", ""))
         events7 = transitions(self.data, self.opt, now, self.state, state, evidence)
+        signals += assess(
+            self.data, self.opt, getattr(self.hass, "states", {}), now, self.zone, self.state, state
+        )
+        if signals or events7:
+            self.revision += 1
+        for key in self.data["unselected"] + [
+            f"zone:{r['zone']}:{r['uid']}" for r in self.data["entries"]
+        ]:
+            self.data["route_log"].append(
+                {
+                    "key": key,
+                    "t": now,
+                    "paused": now < self.data["paused"],
+                    "inward": key in self.data["inward"],
+                }
+            )
+        self.data["route_log"] = [
+            row
+            for row in self.data["route_log"][-200:]
+            if 0 <= now - row["t"] <= DAY * self.retention
+        ]
         if persist:
             for k, meta in self.data["health"].items():
+                stats = self.data["health_log"].setdefault(k, {"checks": 0, "usable": 0})
+                stats["checks"] += 1
+                stats["usable"] += int(available(meta, now))
                 if not available(meta, now):
                     rec = self.data["failures"].setdefault(k, {"count": 0})
                     rec.update(t=now, count=rec["count"] + 1, reason=meta.get("error") or "Stale")
@@ -561,6 +610,7 @@ class Watch:
             and not self.data.get("storage_error")
         ):
             return
+        self.cooldowns(state, now)
         self.state = state
         if self.dispatch:
             for kind in signals:
@@ -663,7 +713,27 @@ class Watch:
             )
             await deliver(self, message, signature, now, parts=parts, report=report)
             if parts.get("intelligence"):
+                self.cooldowns(state, now)
                 await self.save()
+
+    def cooldowns(self, state, now):
+        self.data["cooling"] = [
+            {
+                "device": self.device_numbers.get(phone),
+                "count": sum(
+                    decision(self.opt, k, state["advisories"], phone, now, self.data["watch"], True)
+                    == "Cooldown"
+                    for k in entries
+                ),
+            }
+            for phone, entries in state["advisories"].items()
+        ]
+
+    def brief_settings(self):
+        """Rebaseline derived events when input selection or thresholds change."""
+        return [
+            self.opt.get(k) for k in ("rooms", "room_limit", "meteoalarm", "change_count", "muted")
+        ]
 
     async def save(self):
         """Commit alert state and the matching watchlist atomically."""
@@ -674,6 +744,8 @@ class Watch:
                     "labels": self.data["labels"],
                     "screens": self.data["screens"],
                     "failures": self.data["failures"],
+                    "routing_limits": [z["limit"] for z in self.data["zones"]],
+                    "brief_settings": self.brief_settings(),
                     "command_settings": [
                         self.data["zones"],
                         self.opt.get("edge_threshold"),
@@ -691,6 +763,16 @@ class Watch:
                     "country": self.data["country"],
                     "days": self.days,
                     "device_numbers": self.device_numbers,
+                    **{
+                        key: self.data[key]
+                        for key in (
+                            "room_samples",
+                            "milestones",
+                            "route_log",
+                            "health_log",
+                            "device_health",
+                        )
+                    },
                     "decisions": self.data["decisions"],
                     "control_screens": self.data["control_screens"],
                     "journal": self.data["journal"],

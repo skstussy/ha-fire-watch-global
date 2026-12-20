@@ -65,5 +65,12 @@ async def async_get_triggers(hass):
             "delivery_failed",
             "storage_recovered",
             "particle_overlap",
+            "multi_satellite",
+            "heat_increase",
+            "air_return",
+            "smoke_stronger",
+            "smoke_weaker",
+            "warning_cancelled",
+            "essential_loss",
         )
     }

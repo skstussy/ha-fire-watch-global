@@ -69,6 +69,16 @@ def schema(hass, old):
     fields.update(
         {
             field("year", False): bool,
+            field("closer", False): bool,
+            field("change_count", 5): num(2, 500, "signals"),
+            optional("rooms"): selector(
+                {
+                    "entity": {
+                        "filter": {"domain": "sensor", "device_class": "pm25"},
+                        "multiple": True,
+                    }
+                }
+            ),
             optional("meteoalarm"): selector({"entity": {"filter": {"domain": "binary_sensor"}}}),
             optional("fwi"): selector({"entity": {"filter": {"domain": "sensor"}}}),
             field("discover", False): bool,
@@ -172,6 +182,7 @@ def schema(hass, old):
             "exclude_middle",
             "exclude_outer",
             "watched_only",
+            "closer_only",
             "exclude_alarm",
             "exclude_official",
             "exclude_escalated",
@@ -245,6 +256,9 @@ async def validate(hass, values):
         )
         if values.get(k)
     ]
+    if len(values.get("rooms", [])) > 8:
+        return {"base": "room_count"}
+    sensors += values.get("rooms", [])
     if len(set(sensors)) != len(sensors):
         return {"base": "duplicate"}
     if not values["name"].strip():

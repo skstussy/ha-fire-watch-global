@@ -189,6 +189,7 @@ def transitions(d, opt, now, last, state, muted):
     rows = d.get("zone_rows", d["reports"])
     d["entries"] = []
     d["unselected"] = []
+    d["inward"] = []
     d["boundary_gap"] = False
     previous_edges = old.get("mapped", {})
     mapped = new["mapped"] = {}
@@ -230,6 +231,8 @@ def transitions(d, opt, now, last, state, muted):
         d["zone_counts"][band] += 1
         new["zones"][uid] = band
         if r["agency"] in old.get("zone_feeds", []) and (prev is None or band < prev):
+            if prev is not None:
+                d["inward"].append(f"zone:{band}:{uid}")
             signals.append("zone_entry")
             if d["zones"][band]["notify"]:
                 signals.append("zone_notify")
@@ -237,6 +240,7 @@ def transitions(d, opt, now, last, state, muted):
                     {
                         "uid": uid,
                         "zone": band,
+                        "prior": prev,
                         "name": r["name"],
                         "distance": dist,
                         "agency": r["agency"],
@@ -274,6 +278,11 @@ def candidates(d, signals, opt):
                 zone = item["zone"]
                 key = f"zone:{zone}:{item['uid']}"
                 text = f"{item['uid']} · {item['name']} · {d['zones'][zone]['name']} zone · {item['distance']:.1f} km. Check agency update."
+                if opt.get("closer") and item.get("prior") is not None and zone < item["prior"]:
+                    text = (
+                        f"Closer report · {d['zones'][item['prior']]['name']} → {d['zones'][zone]['name']}. "
+                        + text
+                    )
                 result[key] = text
         elif kind == "edge_crossing":
             for r in d["edges"]:

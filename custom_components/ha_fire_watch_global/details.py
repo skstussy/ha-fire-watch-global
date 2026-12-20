@@ -31,6 +31,9 @@ def compact(data):
             "decisions",
             "control_screens",
             "zone_rows",
+            "room_samples",
+            "inward",
+            "route_log",
             "outside_ids",
             "entries",
             "unselected",
@@ -64,6 +67,7 @@ def compact(data):
 
 def register(hass):
     websocket_api.async_register_command(hass, layers)
+    websocket_api.async_register_command(hass, simulate)
     websocket_api.async_register_command(hass, watch_command)
 
 
@@ -190,3 +194,32 @@ async def edit_watch(hass, connection, msg):
             connection.send_result(msg["id"], True)
         else:
             connection.send_error(msg["id"], "storage", "Change was not saved")
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): DOMAIN + "/simulate", vol.Required("entity_id"): str}
+)
+@callback
+def simulate(hass, connection, msg):
+    """Read-only replay. No dispatcher, event bus or service calls."""
+    from .readiness import replay
+
+    entity = msg["entity_id"]
+    row = er.async_get(hass).async_get(entity)
+    if (
+        not row
+        or row.platform != DOMAIN
+        or not connection.user.is_admin
+        or not connection.user.permissions.check_entity(entity, "read")
+    ):
+        connection.send_error(msg["id"], "unauthorized", "Admin access required")
+        return
+    entry = hass.config_entries.async_get_entry(row.config_entry_id)
+    rt = getattr(entry, "runtime_data", None)
+    if not rt or row.unique_id != f"{entry.entry_id}_detections":
+        connection.send_error(msg["id"], "not_found", "Place unavailable")
+        return
+    connection.send_result(
+        msg["id"],
+        replay(rt.data["route_log"], rt.opt, rt.data["watch"], rt.zone, rt.device_numbers),
+    )
