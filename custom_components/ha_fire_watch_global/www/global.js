@@ -564,6 +564,17 @@ function labAction(c,id){
  if(op==='test'){const root=c.shadowRoot;if([...root.querySelectorAll("[data-rule]")].some(el=>!el.value||!el.reportValidity()))return;c.sim8=Object.fromEntries([...root.querySelectorAll('[data-rule]')].map(el=>[el.dataset.rule,+el.value]));}
  c.draw()
 }
+// Fixed GeoMet BBOX, with local Natural Earth outlines. The station stays in the browser.
+function overview8(c){
+ const paths=['CA','US','MX','CU','GL'].flatMap(code=>borders[code]||[]).map(r=>{
+  const xy=[];
+  for(let i=0;i<r.length;i+=2)xy.push((r[i]+160)*800/110+','+(75-r[i+1])*400/55);
+  return '<polygon points="'+xy.join(' ')+'"/>';
+ }).join('');
+ const {latitude:y,longitude:x}=c.d.location;
+ const point=x>=-160&&x<=-50&&y>=20&&y<=75?`<circle cx="${(x+160)*800/110}" cy="${(75-y)*400/55}" r="6" fill="#1e2736" stroke="white" stroke-width="2"/>`:'';
+ return `<svg viewBox="0 0 800 400" fill="none" stroke="#26394e" stroke-width="0.9" aria-label="Natural Earth outlines with monitoring centre where in range">${paths}${point}</svg>`
+}
 function air8(c){
  const d=c.d,stats=d.comparison||{},latest=stats.pairs?.at(-1);
  const counts=a=>a?.paired?a.rises+' / '+a.paired:'—';
@@ -581,8 +592,8 @@ function air8(c){
  ${!c.h.demo?`<div class="marks">${[0,6,12,24,48].map(n=>button('lab-smoke-'+n,n?'+'+n+' h':'Now','Request Canadian regional forecast, '+n+' hours ahead',c.smoke8===n)).join('')}</div>
  <small>On demand · regional request to GeoMet · no property coordinates</small>
  ${c.smoke8!=null?`<div class="canada8"><b>${when} · modelled surface plume particles</b>
- <div><img referrerpolicy="no-referrer" alt="Forecast unavailable" src="${url}VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=${style}&FORMAT=image/png&TRANSPARENT=TRUE&SRS=EPSG:4326&BBOX=-160,20,-50,75&WIDTH=800&HEIGHT=400&TIME=${when}"><img referrerpolicy="no-referrer" alt="Legend unavailable" src="${url}VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=${layer}&STYLE=${style}&FORMAT=image/png"></div>
- <small>RAQDPS · Environment and Climate Change Canada · forecast only. Blank areas cannot establish clean air.</small></div>`:''}`:''}`:''}
+ <div><div class="plume8">${overview8(c)}<img referrerpolicy="no-referrer" alt="Forecast unavailable" src="${url}VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=${style}&FORMAT=image/png&TRANSPARENT=TRUE&SRS=EPSG:4326&BBOX=-160,20,-50,75&WIDTH=800&HEIGHT=400&TIME=${when}"></div><img referrerpolicy="no-referrer" alt="Legend unavailable" src="${url}VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=${layer}&STYLE=${style}&FORMAT=image/png"></div>
+ <small>RAQDPS · Environment and Climate Change Canada · Natural Earth outlines added · forecast only. Blank areas cannot establish clean air.</small></div>`:''}`:''}`:''}
  ${d.health.Discovery?`<h3>OpenAQ · nearby stations</h3><small>Location activity may differ from PM2.5 availability. Enter an ID in integration options to select.</small>${c.usable('Discovery')?d.stations.map(r=>row(esc(r.name)+' · #'+Number(r.id),c.distance(r.km)+' · '+c.date(r.t)+' · '+esc(r.provider)+' · '+esc(r.license))).join('')||'No eligible stations returned':'Search unavailable'}`:''}
  </section>`
 }
@@ -980,6 +991,7 @@ class GlobalCard extends HTMLElement {
    <small>${esc(d.zone)} · Last cycle ${this.date(d.updated)}. Cached reports can remain visible during backoff.</small></details>
    ${credits7(this)}<footer><a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS ↗</a>${d.models?' · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · CAMS':''}<span class="spacer"></span>Observation gaps never establish extinction. Follow local authorities.</footer>
   </ha-card>`;
+    root.querySelectorAll('.canada8 img').forEach(img=>img.onerror=()=>{const panel=img.closest('.canada8');if(panel)panel.textContent='Regional forecast or legend unavailable. Check Environment Canada.'});
     root.querySelector('ha-card').classList.toggle('comparing',!!this.pair);
    if(visible||wide)this.paint=palette(this);
   translate8(root,h.language);this.stamp=this.themeStamp();

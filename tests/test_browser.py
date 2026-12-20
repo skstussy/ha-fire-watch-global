@@ -622,3 +622,26 @@ def test_incident_routing_and_dst(browser):
     p.locator('[data-do="unroute8-0"]').click()
     assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     p.close()
+
+
+def test_fixed_extent_and_failed_map(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    requests = []
+
+    def deny(route):
+        requests.append(route.request.url)
+        route.abort()
+
+    p.route("https://geo.weather.gc.ca/**", deny)
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.h.demo=false;c.d.country='CA';c.d.location={latitude:50.1234,longitude:-120.4321};c.view='air';c.draw()}"""
+    )
+    assert not requests
+    p.locator('[data-do="lab-smoke-6"]').click(timeout=5000)
+    p.get_by_text("Regional forecast or legend unavailable.", exact=False).first.wait_for(
+        timeout=5000
+    )
+    assert requests and all("50.1234" not in u and "120.4321" not in u for u in requests)
+    p.close()
