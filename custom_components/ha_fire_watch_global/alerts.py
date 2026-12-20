@@ -281,6 +281,8 @@ async def detector(rt, event):
         now,
         True,
     )
+    if hasattr(rt, "save"):
+        await rt.save()
     for cb in list(rt.listeners):
         cb()
 

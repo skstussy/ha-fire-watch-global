@@ -1,4 +1,8 @@
-# Fire Watch Global 0.9.0 manual
+# Fire Watch Global 0.9.1 manual
+
+## Updates in 0.9.1
+
+Preserve inward routing through temporary storage failures, apply muted cells to derived heat and wind triggers, anchor room comparisons to reported samples and remember individual recovery episodes. Persist additional room readings and phone service outcomes across restart. No new services or phone permissions.
 
 ## Updates in 0.9.0
 

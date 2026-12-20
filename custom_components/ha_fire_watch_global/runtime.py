@@ -494,7 +494,14 @@ class Watch:
             r["ref"] = reference(r, getattr(self, "place_id", ""))
         events7 = transitions(self.data, self.opt, now, self.state, state, evidence)
         signals += assess(
-            self.data, self.opt, getattr(self.hass, "states", {}), now, self.zone, self.state, state
+            self.data,
+            self.opt,
+            getattr(self.hass, "states", {}),
+            now,
+            self.zone,
+            self.state,
+            state,
+            evidence if self.opt.get("muted") else None,
         )
         if signals or events7:
             self.revision += 1
@@ -625,11 +632,19 @@ class Watch:
                     for kind in ("changes", "reminders")
                     for r in targets.get(kind, [])
                 }
-                self.deferred.append((now, parts, refs, self.state["ids"].keys() & set(new_ids)))
+                self.deferred.append(
+                    (
+                        now,
+                        parts,
+                        refs,
+                        self.state["ids"].keys() & set(new_ids),
+                        set(self.data["inward"]),
+                    )
+                )
                 self.deferred = self.deferred[-20:]
             return
         delayed, self.deferred = self.deferred, []
-        for ts, pieces, refs, queued_ids in delayed:
+        for ts, pieces, refs, queued_ids, inward in delayed:
             if (
                 not 0 <= now - ts <= 900
                 or (local - start) % 24 < (end - start) % 24
@@ -641,6 +656,8 @@ class Watch:
                 if key == "intelligence":
                     for ident, line in value.items():
                         if still_current(ident, self.data, state, now):
+                            if ident in inward and ident not in self.data["inward"]:
+                                self.data["inward"].append(ident)
                             parts.setdefault(key, {}).setdefault(ident, "Delayed · " + line)
                         else:
                             trace(self, now, ident, "Evidence changed")
@@ -714,7 +731,7 @@ class Watch:
             await deliver(self, message, signature, now, parts=parts, report=report)
             if parts.get("intelligence"):
                 self.cooldowns(state, now)
-                await self.save()
+            await self.save()
 
     def cooldowns(self, state, now):
         self.data["cooling"] = [

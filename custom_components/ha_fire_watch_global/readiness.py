@@ -11,7 +11,8 @@ from .monitoring import snapshot
 
 def room_stats(rows, current, now, zone, limit):
     """Compare only similar local hours on distinct earlier dates."""
-    clock = datetime.fromtimestamp(now, zone)
+    # Time alone must never change the classification of the last reading.
+    clock = datetime.fromtimestamp(rows[-1][0] if rows else now, zone)
     history = defaultdict(list)
     for stamp, value in rows:
         if not 0 <= now - stamp <= 7 * DAY:
@@ -145,7 +146,7 @@ def evolution(d, now):
     return sorted(result, key=lambda r: (-len(r["feeds"]), -r["last"]))
 
 
-def assess(d, opt, states, now, zone, last, state):
+def assess(d, opt, states, now, zone, last, state, evidence=None):
     rooms(d, opt, states, now, zone)
     tracks = evolution(d, now)
     complete = not d["limited"] and all(available(d["health"].get(k), now) for k in SAT)
@@ -183,8 +184,33 @@ def assess(d, opt, states, now, zone, last, state):
         "previous": prior,
         "comparable": d["analysis"]["covered"],
     }
+    # Preserve unfiltered display data. Automation evidence observes mute settings.
+    if evidence is not None:
+        from .command import comparisons
+
+        filtered = {**d, "points": evidence["points"]}
+        many = [r["id"] for r in evolution(filtered, now) if len(r["feeds"]) >= 2]
+        high = d["analysis"]["covered"] and sum(
+            r["recent"]["count"] - r["previous"]["count"]
+            for r in comparisons(filtered, now)["rows"]
+        ) >= opt.get("change_count", 5)
+        aligned = evidence["outlook"][0]["aligned"]
+        facts = {**facts, "wind": aligned}
+        count = sum(v is True for v in facts.values())
+        mask = sorted(k for k, v in facts.items() if v is not None)
     old = last.get("readiness", {})
-    returns = [r["returned"]["t"] for r in d["room_quality"] if r["returned"]]
+    # Track the start of each episode per configured room across outages and restarts.
+    returns = dict(old.get("episodes", {}))
+    recovered = False
+    for i, room in enumerate(d["room_quality"]):
+        event = room["returned"]
+        if not event:
+            continue
+        episode = event["t"] - event["duration"]
+        if episode > returns.get(str(i), 0):
+            returns[str(i)] = episode
+            recovered |= 0 <= now - event["t"] <= 1800
+
     warning = d.get("regional_warning") or {}
     warning_id = warning.get("identifier")
     new = state["readiness"] = {
@@ -194,7 +220,8 @@ def assess(d, opt, states, now, zone, last, state):
         "rise": high if d["analysis"]["covered"] else None,
         "coverage": mask,
         "support": count,
-        "returned": max(returns, default=0),
+        "episodes": returns,
+        "samples": [rows[-1] if rows else None for rows in d["room_samples"].values()],
         "warning": warning.get("status"),
         "warning_id": warning_id,
     }
@@ -211,7 +238,7 @@ def assess(d, opt, states, now, zone, last, state):
                 signals.append("heat_increase")
             if mask == old["coverage"] and count != old["support"] and aligned is not None:
                 signals.append("smoke_stronger" if count > old["support"] else "smoke_weaker")
-        if new["returned"] > old["returned"] and 0 <= now - new["returned"] <= 1800:
+        if recovered and "episodes" in old:
             signals.append("air_return")
         if old["complete"] and not complete:
             signals.append("essential_loss")

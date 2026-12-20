@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Property briefing with synthetic observations](docs/briefing.png)
 
+## New in v0.9.1
+
+Preserve inward routing through temporary storage failures, apply muted cells to derived heat and wind triggers, anchor room comparisons to reported samples and remember individual recovery episodes. Persist additional room readings and phone service outcomes across restart. No new services or phone permissions.
+
 ## New in v0.9.0
 
 Read a local briefing, switch to wall display, compare four heat windows, inspect individual smoke indicators and review agency changes alongside retained measurements. Explore a country coverage atlas, configure up to eight additional PM2.5 sensors, review per-device service outcomes and replay captured advisory rules without sending anything. Includes seven new visual triggers, Home Assistant theme support and expanded Spanish and Brazilian Portuguese text. Regional references are informational. Testing used synthetic observations and simulated phone services.

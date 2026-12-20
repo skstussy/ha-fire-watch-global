@@ -52,7 +52,7 @@ async def test_cached_hour_transition():
         await rt.update()
     rt.client.fetch.assert_not_called()
     rt.hass.services.async_call.assert_awaited_once()
-    assert rt.store.async_save.await_count == 2
+    assert rt.store.async_save.await_count == 3  # baseline, pre-send and outcome
     assert "Wind" in rt.hass.services.async_call.call_args.args[2]["message"]
 
 
@@ -110,7 +110,7 @@ async def test_automation_during_store_failure():
     rt = watch()
     await rt.check_alerts(T, True)
     rt.dispatch = Mock()
-    rt.store.async_save.side_effect = [OSError(), None]
+    rt.store.async_save.side_effect = [OSError(), None, None]
     rt.data["points"][0]["id"] = "new"
     await rt.check_alerts(T + 60, True)
     rt.dispatch.assert_called_once_with("nearby")
