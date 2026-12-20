@@ -13,14 +13,24 @@ def room_stats(rows, current, now, zone, limit):
     """Compare only similar local hours on distinct earlier dates."""
     # Time alone must never change the classification of the last reading.
     clock = datetime.fromtimestamp(rows[-1][0] if rows else now, zone)
-    history = defaultdict(list)
+    by_hour = defaultdict(lambda: defaultdict(list))
+    samples = []
     for stamp, value in rows:
         if not 0 <= now - stamp <= 7 * DAY:
             continue
         local = datetime.fromtimestamp(stamp, zone)
-        if local.date() < clock.date() and local.hour == clock.hour:
-            history[local.date()].append(value)
-    base = round(median(median(v) for v in history.values()), 1) if len(history) >= 3 else None
+        by_hour[local.hour][local.date()].append(value)
+        samples.append((stamp, value, local))
+    cache = {}
+
+    def typical(local):
+        key = (local.hour, local.date())
+        if key not in cache:
+            values = [median(v) for day, v in by_hour[local.hour].items() if day < local.date()]
+            cache[key] = (round(median(values), 1) if len(values) >= 3 else None, len(values))
+        return cache[key]
+
+    base, days = typical(clock)
     status = "missing" if current is None else "current"
     if current is not None:
         recent = [(t, v) for t, v in rows if 0 <= now - t <= 7 * 3600]
@@ -36,20 +46,23 @@ def room_stats(rows, current, now, zone, limit):
     start = previous = None
     returned = None
     lows = []
-    if base is not None and status == "current":
-        for stamp, value in rows:
-            if not 0 <= now - stamp <= 7 * DAY:
+    if status == "current":
+        for stamp, value, local in samples:
+            sample_base, _ = typical(local)
+            if sample_base is None:
+                start = None
+                lows = []
                 continue
             if previous is not None and stamp - previous > 1800:
                 start = None
                 lows = []
             previous = stamp
-            if value >= limit and value > base + 5:
+            if value >= limit and value > sample_base + 5:
                 if start is None:
                     start = stamp
                 lows = []
                 returned = None
-            elif start is not None and value <= base + 5 and value < limit:
+            elif start is not None and value <= sample_base + 5 and value < limit:
                 lows.append(stamp)
                 if len(lows) >= 3:
                     returned = {"t": stamp, "duration": stamp - start}
@@ -61,7 +74,7 @@ def room_stats(rows, current, now, zone, limit):
         start = None
     return {
         "baseline": base,
-        "days": len(history),
+        "days": days,
         "status": status,
         "returned": returned,
         "since": start,
@@ -213,7 +226,19 @@ def assess(d, opt, states, now, zone, last, state, evidence=None):
 
     warning = d.get("regional_warning") or {}
     warning_id = warning.get("identifier")
+    waiting = (
+        old.get("warning") == "Active"
+        and old.get("warning_until", 0) > now
+        and (
+            warning.get("status") == "Unavailable or expired"
+            or (
+                warning.get("status") == "Cancelled"
+                and old.get("warning_id") not in warning.get("references", [])
+            )
+        )
+    )
     new = state["readiness"] = {
+        "warning_until": old["warning_until"] if waiting else warning.get("expires") or 0,
         "complete": complete,
         "many": many[:250],
         "overflow": len(many) > 250,
@@ -222,8 +247,8 @@ def assess(d, opt, states, now, zone, last, state, evidence=None):
         "support": count,
         "episodes": returns,
         "samples": [rows[-1] if rows else None for rows in d["room_samples"].values()],
-        "warning": warning.get("status"),
-        "warning_id": warning_id,
+        "warning": "Active" if waiting else warning.get("status"),
+        "warning_id": old.get("warning_id") if waiting else warning_id,
     }
     signals = []
     if old:

@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.0.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.0.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -322,7 +322,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.0.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.0.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -659,7 +659,7 @@ function changes10(c){
 
 const terms10={
  provider_degraded:["Provider degraded","Fuente degradada","Fonte degradada"],
- alarm:['Physical alarm','Alarma física','Alarme físico'],priority:['Priority','Prioridad','Prioridade'],watch:['Watch','Vigilancia','Atenção'],incomplete:['Incomplete','Incompleto','Incompleto'],monitoring:['Monitoring','Observando','Monitorando'],
+ last_alarm:['Unverified last-known alarm','Última alarma sin verificar','Último alarme não confirmado'],alarm:['Physical alarm','Alarma física','Alarme físico'],priority:['Priority','Prioridad','Prioridade'],watch:['Watch','Vigilancia','Atenção'],incomplete:['Incomplete','Incompleto','Incompleto'],monitoring:['Monitoring','Observando','Monitorando'],
  inner:['Inner zone report','Informe en zona interior','Relatório na zona interna'],warning:['Regional warning','Aviso regional','Alerta regional'],paired:['Outdoor then indoor rise','Subida exterior e interior','Elevação externa e interna'],sustained:['Sustained PM2.5','PM2,5 persistente','PM2,5 persistente'],agency:['Agency report','Informe oficial','Relatório oficial'],heat:['Satellite heat','Calor satelital','Calor de satélite'],particles:['Elevated PM2.5','PM2,5 elevado','PM2,5 elevado'],signals:['Smoke indicators','Indicios de humo','Indícios de fumaça'],
  attention_change:['Attention changed','Cambio de atención','Atenção alterada'],possible_infiltration:['Possible infiltration','Posible infiltración','Possível infiltração'],room_elevated:['Room above threshold','Habitación sobre el umbral','Cômodo acima do limite'],sustained_room:['Sustained particles','Partículas persistentes','Partículas persistentes'],persistent_gap:['Satellite gap · 1 h','Cobertura incompleta · 1 h','Cobertura incompleta · 1 h'],maintenance_due:['Equipment review due','Revisión pendiente','Revisão pendente'],indicator_agreement:['Indicators coincide','Indicios coinciden','Indícios coincidem'],warning_expired:['Warning time elapsed','Aviso vencido','Alerta vencido']
 };
@@ -667,7 +667,7 @@ function term10(c,k){return terms10[k]?words9(c,...terms10[k]):esc(k)}
 const current10=c=>c.online&&c.d.focus&&c.now>=c.d.focus.at&&c.now-c.d.focus.at<180;
 function focus10(c){
  const d=c.d,f=d.focus,valid=current10(c),alert=c.online&&d.alarms?.some(id=>c.h.states[id]?.state==='on'&&!c.h.states[id].attributes?.restored);
- const level=alert?'alarm':valid?f.attention:'incomplete';
+ const level=alert&&d.alarms.some(id=>{const s=c.h.states[id],age=c.now-Date.parse(s?.last_reported||s?.last_updated)/1000;return s?.state==='on'&&!s.attributes?.restored&&age>=0&&age<=86400})?'alarm':valid?f.attention:'incomplete';
  const reasons=valid?f.reasons.map(k=>term10(c,k)).join(' · '):'';
  const hours=d.windows?.find(x=>x.end>c.now);
  const gap=valid&&f.gaps.length?' · '+esc(f.gaps.join(', ')):'';
@@ -700,7 +700,7 @@ function household10(c){
  const d=c.d,f=d.focus;if(!f)return '';
  const active=current10(c),names=(f.possible||[]).map(v=>esc(d.room_quality[v.index]?.name)+' · +'+Math.round(v.lag/60)+' min');
  return `<section class="why10"><div class="mast8"><b class="eyebrow">Equipment readiness</b><span>${f.maintenance?esc(f.maintenance)+' · '+(f.due?'Review due':'Scheduled'):'No review scheduled'}</span></div>
- <div class="rooms9">${f.equipment.map(r=>`<article><div class="mast8"><b>${esc(r.name)}</b><strong>${active?esc(r.status):'—'}</strong></div><small>${esc(r.kind)} · ${r.value!=null?r.value+'% · ':''}${c.date(r.at)}</small></article>`).join('')||'<small>Add compatible Home Assistant entities under integration options.</small>'}</div>
+ <div class="rooms9">${f.equipment.map(r=>`<article><div class="mast8"><b>${esc(r.name)}</b><strong>${r.status==='last_alarm'?term10(c,'last_alarm'):active?esc(r.status):'—'}</strong></div><small>${esc(r.kind)} · ${r.value!=null?r.value+'% · ':''}${c.date(r.at)}</small></article>`).join('')||'<small>Add compatible Home Assistant entities under integration options.</small>'}</div>
  <b>${term10(c,'possible_infiltration')}</b><p>${active&&names.length?names.join(' / '):'—'}</p>
  <small>${words9(c,'Sustained outdoor PM2.5 followed by indoor PM2.5 within two hours. Wind, overhead smoke and forecasts are separate clues. Cooking, dust and other sources remain possible.','PM2,5 exterior persistente seguido del interior en dos horas. Viento, humo y previsiones son indicios separados. Puede haber otras fuentes.','PM2,5 externo persistente seguido do interno em duas horas. Vento, fumaça e previsões são indícios separados. Outras fontes são possíveis.')}</small></section>`
 }

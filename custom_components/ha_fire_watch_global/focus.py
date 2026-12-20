@@ -32,8 +32,8 @@ def hardware(states, opt, now):
                             status = "low" if v <= 20 else "reporting"
                     except ValueError, TypeError:
                         pass
-                if status != "alarm" and now - stamp > DAY:
-                    status = "stale"
+                if now - stamp > DAY:
+                    status = "last_alarm" if status == "alarm" else "stale"
             rows.append(
                 {
                     "name": str(attrs.get("friendly_name") or eid)[:80],
@@ -144,8 +144,13 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
     lifecycle(d, now)
     missing = [k for k in SAT if not available(d["health"].get(k), now)]
     gaps = missing + (["limited"] if d["limited"] else [])
-    down = (previous.get("down") or now) if gaps else None
+    # Never bridge a restart or more than two skipped minute checks.
+    last_tick = d.get("monitor_tick")
+    d["monitor_tick"] = now
+    continuous = last_tick is not None and 0 <= now - last_tick <= 180
+    down = ((previous.get("down") if continuous else None) or now) if gaps else None
     alarm = any(r["status"] == "alarm" for r in gear)
+    old_alarm = any(r["status"] == "last_alarm" for r in gear)
     valid = [
         r for r in d.get("zone_rows", d["reports"]) if r["id"] in d["live_zones"] and not r["out"]
     ]
@@ -168,6 +173,7 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
             k
             for k, flag in (
                 ("alarm", alarm),
+                ("last_alarm", old_alarm),
                 ("inner", inner),
                 ("warning", warning_active),
                 ("sustained", sustained),
@@ -183,7 +189,7 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
             "alarm"
             if alarm
             else "priority"
-            if inner or warning_active or possible or sustained
+            if old_alarm or inner or warning_active or possible or sustained
             else "watch"
             if reasons
             else "incomplete"
@@ -203,7 +209,39 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
     old_high = set(previous.get("rooms", []))
     old_high.difference_update(known)
     old_high.update(room_keys)
+    fresh_pairs = []
+    fresh_sustained = []
+    pair_ids = dict(previous.get("pair_ids", {}))
+    duration_ids = dict(previous.get("duration_ids", {}))
+    for match in possible:
+        i = match["index"]
+        token = match["at"] // 900
+        if token > pair_ids.get(str(i), -1):
+            fresh_pairs.append(i)
+            pair_ids[str(i)] = token
+    for i in sustained:
+        token = d["room_quality"][i]["history"][-1]["start"] // 900
+        if token > duration_ids.get(str(i), -1):
+            fresh_sustained.append(i)
+            duration_ids[str(i)] = token
+    pending = previous.get("expiry")
+    cancelled = warning.get("status") == "Cancelled" and previous.get("warning_id") in warning.get(
+        "references", []
+    )
+    keep = (
+        pending
+        and not cancelled
+        and pending > now
+        and warning.get("status") in ("Unavailable or expired", "Cancelled")
+    )
     new = state["focus"] = {
+        "pair_ids": pair_ids,
+        "duration_ids": duration_ids,
+        "warning_id": warning.get("identifier")
+        if warning_active
+        else previous.get("warning_id")
+        if keep
+        else None,
         "attention": filtered,
         "rooms": sorted(old_high),
         "known": sorted(set(previous.get("known", [])) | set(known)),
@@ -213,7 +251,7 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
         "down": down,
         "persistent": bool(down and now - down >= 3600),
         "due": due,
-        "expiry": warning.get("expires") if warning_active else None,
+        "expiry": warning.get("expires") if warning_active else pending if keep else None,
         "mask": state["readiness"]["coverage"],
     }
     events = []
@@ -226,9 +264,11 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
             changed = sorted(
                 map(int, (set(room_keys) & set(previous["known"])) - set(previous["rooms"]))
             )
+        if fresh_pairs and ("pair_ids" in previous or not previous.get("possible")):
+            events.append("possible_infiltration")
+        if fresh_sustained and ("duration_ids" in previous or not previous.get("sustained")):
+            events.append("sustained_room")
         for key, kind in (
-            ("possible", "possible_infiltration"),
-            ("sustained", "sustained_room"),
             ("persistent", "persistent_gap"),
             ("due", "maintenance_due"),
             ("combined", "indicator_agreement"),
@@ -243,7 +283,7 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
             previous.get("expiry")
             and previous["expiry"] <= now
             and not warning_active
-            and warning.get("status") != "Cancelled"
+            and not cancelled
         ):
             events.append("warning_expired")
     d["focus"] = {
@@ -262,6 +302,8 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
         "layout": opt.get("layout", "standard"),
         "changes": events,
         "room_indices": changed,
+        "pair_indices": fresh_pairs,
+        "duration_indices": fresh_sustained,
     }
     if events:
         d["milestones"] = ([{"kind": k, "t": now} for k in events] + d["milestones"])[:80]

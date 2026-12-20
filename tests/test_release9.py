@@ -14,14 +14,14 @@ from custom_components.ha_fire_watch_global.core import DAY
 
 
 def test_local_baseline_recovery_and_gap():
-    days = [[T - DAY * i, 5] for i in [3, 2, 1]]
+    days = [[T - DAY * i + offset, 5] for i in [3, 2, 1] for offset in (-3600, 0)]
     spike = [[T - 2700, 50], [T - 1800, 4], [T - 900, 5], [T, 6]]
 
     def sample(rows):
         return r.room_stats(rows, 6, T, UTC, 35)
 
     assert sample(days + spike)["returned"] == {"t": T, "duration": 2700}
-    assert not sample(days[1:] + spike)["baseline"]
+    assert not sample(days[2:] + spike)["baseline"]
     assert not sample(days + spike[:-1])["returned"]
     assert not sample(days + [[T - 5000, 44]] + spike[1:])["returned"]
     assert sample([[T - 900 * i, 4] for i in range(24, -1, -1)])["status"] == "constant"

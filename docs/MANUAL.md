@@ -1,4 +1,8 @@
-# Fire Watch Global 1.0.0 manual
+# Fire Watch Global 1.0.1 manual
+
+## Updates in 1.0.1
+
+Track concurrent room events independently and suppress duplicate episodes on reconnect. Preserve linked warning cancellations and expiry through short gaps. Mark old active detector reports as unverified, restart satellite outage timing after missed checks and compare each particle sample with its own local-hour baseline.
 
 ## Updates in 1.0.0
 

@@ -33,7 +33,8 @@ async def test_ordered_exposure_and_room():
     assert rt.data["focus"]["attention"] == "priority"
     assert rt.data["room_quality"][1]["coverage"] == 3600
     assert rt.data["room_quality"][1]["elevated"] == 1800
-    for k in ("possible_infiltration", "sustained_room", "room_elevated"):
+    assert rt.dispatch.call_args_list.count(call("sustained_room")) == 2  # outside then inside
+    for k in ("possible_infiltration", "room_elevated"):
         assert rt.dispatch.call_args_list.count(call(k)) == 1
     await rt.check_alerts(t + 1801, True)
     assert not rt.data["focus"]["possible"]
@@ -64,7 +65,7 @@ async def test_equipment_priority_and_gaps():
     assert rt.data["focus"]["attention"] != "alarm"
     rt.hass.states["binary_sensor.test"] = reading(T + 30, "on", "gas", None)
     rt.data["health"]["MODIS"]["error"] = "offline"
-    for delta in (30, 1800, 3630, 4000):
+    for delta in range(30, 4001, 60):
         await rt.check_alerts(T + delta, True)
     f = rt.data["focus"]
     assert f["equipment"][1]["status"] == "low"

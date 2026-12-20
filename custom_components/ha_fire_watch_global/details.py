@@ -33,6 +33,7 @@ def compact(data):
             "zone_rows",
             "lifecycles",
             "room_samples",
+            "monitor_tick",
             "feed_streak",
             "inward",
             "route_log",

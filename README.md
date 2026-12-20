@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Global 1.0 property dashboard with simulated observations](docs/global-1.png)
 
+## New in v1.0.1
+
+Track concurrent room events independently and suppress duplicate episodes on reconnect. Preserve linked warning cancellations and expiry through short gaps. Mark old active detector reports as unverified, restart satellite outage timing after missed checks and compare each particle sample with its own local-hour baseline.
+
 ## New in v1.0.0
 
 Fire Watch Global 1.0 adds a guided setup, property attention levels with reasons, room and outdoor PM2.5 comparisons, an equipment review panel and six notification profiles. Inspect agency history, jump between observed events, adjust map layers and explore the 48-hour wind and particle outlook. The dashboard follows Home Assistant themes and supports compact and wall layouts. Includes 50 visual triggers, five new entities and redacted diagnostics. New regional references are informational. Validation used accelerated time, browser fixtures, a test Home Assistant Core and simulated notification services. No real phone or physical detector tests were performed.

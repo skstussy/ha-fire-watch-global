@@ -55,13 +55,13 @@ async def async_setup_entry(hass, entry):
         )
         if device:
             extra = {}
-            if kind in {"room_elevated", "possible_infiltration"}:
-                focus = rt.data["focus"]
-                indices = (
-                    focus["room_indices"]
-                    if kind == "room_elevated"
-                    else [x["index"] for x in focus["possible"]]
-                )
+            index_key = {
+                "room_elevated": "room_indices",
+                "possible_infiltration": "pair_indices",
+                "sustained_room": "duration_indices",
+            }.get(kind)
+            if index_key:
+                indices = rt.data["focus"][index_key]
                 extra["rooms"] = [rt.data["room_quality"][i]["name"] for i in indices]
             if kind == "attention_change":
                 extra["attention"] = rt.state["focus"]["attention"]
