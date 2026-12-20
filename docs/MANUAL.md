@@ -1,6 +1,47 @@
-# Fire Watch Global 0.4.1 manual
+# Fire Watch Global 0.5.0 manual
 
-## What's new in 0.4.1
+## What's new in 0.5.0
+
+### Reading the incident briefing
+
+The Overview highlights physical detector reports, active warning links and published agency incidents in that order. **Review** opens the relevant view. During playback, the household strip continues to show current reports. Check the source age and the connection indicator. A disconnected card cannot establish live conditions.
+
+In **Incidents**, open **Nearby observations** to see satellite groups with a signal within 5 km in the last 24 hours. A group may extend beyond that radius. Nearby observations and agency identity remain separate. Open an observation group below the map to inspect the individual times, confidence and instrument names. Tables compare rolling 1, 6, 12 and 24 hour windows by count, distinct acquisition times and peak fire radiative power in MW. They do not measure spread. Gaps, filtering and history limits affect comparisons.
+
+### Watchlist and notifications
+
+A Home Assistant administrator with read access to the place can select **Watch** on a current agency report. The watchlist is shared by all users with access to the monitoring sensor. Up to 25 reports can be followed per place. Tracking needs the report to be present in the retained incident list. If it disappears, check the original source. Missing data never closes an incident.
+
+Changes in reported status, level, explicit resolution or an approximate edge-distance change of at least 1 km create a watchlist update. **Acknowledge** stops reminders for the current version. New changes clear that acknowledgement. **Remove** stops watching. The integration options set a reminder interval of 1–24 hours, with 0 disabling reminders. Phone delivery additionally requires selected Companion recipients and agency alerts. Quiet hours and recipient exclusions apply. Scheduled messages that are suppressed are skipped. Changes are batched with up to three names per message. Watchlist reminders do not use physical alarm audio.
+
+**Snooze 1 h** applies to built-in advisory messages for the selected place and all its recipients. **Resume** ends it early. This does not mute smoke, gas or CO detector notifications or change independently configured automations. Actions in the offline preview affect only that preview.
+
+### Map tools and replay
+
+Choose **Live map → Local → Measure** and select two points on the background. The result is straight-line distance on a sphere. Turn measurement off to pan. Select a preset number, then **Save view**. The three browser-local presets retain the pan, zoom and local layer switches. External tiles and fire weather images still require explicit selection. **Locate on map** highlights the selected incident and its available edge. Amber outlines are unmatched published boundaries of unknown status.
+
+**Timeline** draws dashed outlines from the latest retained agency check at or before the selected time, for up to one configured polling interval. Each snapshot is dated by local receipt. A missing, empty or partial check cannot establish an absence of fires. These are individual snapshots with no interpolation between shapes. On first installation or after an upgrade the archive builds over time. The history respects retention and is bounded to 169 checks, 2,400 vertices per check and 24,000 vertices per place. Older frames can be evicted early. Reducing retention, changing the monitoring area or disabling agency feeds can discard history.
+
+![Replay with simulated agency data](timeline.png)
+
+### Smoke and particle evidence
+
+The live evidence panel compares nearby heat groups, surface wind, simplified NOAA smoke outlines over the monitoring point, measured indoor and outdoor PM2.5 and the separate CAMS estimate. A match does not establish exposure or the source of particles. Check **Atmosphere** for the 48-hour outlook and the first eligible reversal. A change of at least 120° between consecutive model hours qualifies if both meet the configured minimum speed. The future screen assumes existing heat persists.
+
+Map a separate outdoor PM2.5 entity with a supported microgram-per-cubic-metre unit. Missing, invalid or older-than-30-minute samples are unavailable. One latest indoor sample is retained per 15-minute bucket. Rapid increase means a rise of 10 µg/m³ or more from the prior retained bucket within 30 minutes. Sustained elevation requires three retained samples at or above your chosen threshold with adjacent times at most 30 minutes apart. The longer comparison uses the median of at least four samples aged one hour or more relative to the latest reading. These are configurable monitoring preferences or descriptive rules, not medical classifications.
+
+Five extra visual triggers bring the total to 21. They cover watchlist changes, a rapid indoor increase, sustained indoor elevation, a wind reversal entering the configured lookahead and a change of at least 1 km in nearest reported edge distance for a matched identity. Changes in geometry quality can change distance. No trigger certifies fire movement.
+
+### Optional coverage
+
+- [NASA EONET v3](https://eonet.gsfc.nasa.gov/docs/v3) provides supplementary global catalogue context. The 30-day query requests up to 2,000 open wildfire-category events and filters the latest point locally. Known prescribed burns are filtered by title. Up to 40 nearest matching records are displayed. Records may be incomplete, misclassified, delayed or duplicated across sources. No catalogue entry confirms an agency incident and closure never generates a resolution.
+- [Emergency WA](https://www.emergency.wa.gov.au/about#rss) supplies [public CAP AU bulletins](https://api.emergency.wa.gov.au/v1/capau). For Australian places intersecting Western Australia, the optional feed checks actual public bushfire alerts with polygons. The integration links to the original bulletin using its unmodified headline. A warning area is separate from a fire perimeter. Read the full official bulletin. Some bulletins do not specify expiry. Links require a current feed and drop when the source omits them. © State of Western Australia acting through the Department of Fire and Emergency Services. For current information go to www.emergency.wa.gov.au. [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
+- Both options start disabled. Both requests are shared and use no home coordinates. The integration polls at the configured interval, so short-lived bulletins can be missed.
+- **System → Coverage explorer** shows live provider health and manual links. [Canadian federal reporting](https://cwfis.cfs.nrcan.gc.ca/en/catalogue/results/bd641635-d30d-4b77-abc0-d6b59b1e8a00) could not be validated during service maintenance. BC remains automatic when enabled. [Alberta](https://www.alberta.ca/wildfire-status), [Manitoba](https://www.gov.mb.ca/conservation_fire/Fire-Maps/fireview/fireview.html) and [Ontario](https://www.ontario.ca/page/forest-fires) are links for manual review. [MeteoAlarm](https://api.meteoalarm.org/) and [EFFIS](https://forest-fire.emergency.copernicus.eu/) are manual references only. No European warning ingestion is claimed.
+
+The System panel shows restored observation counts, last local save and session write failures. Writes retry after a failure. While history cannot be saved, phone delivery pauses. Review Home Assistant logs if stored data cannot be read. Detailed map layers are loaded per place and revision. The observation list renders in batches of 80. Connection loss can leave historical data visible.
+
+![Coverage explorer](system.png)
 
 ### Display and navigation
 
@@ -34,7 +75,7 @@ On Timeline review locations seen on at least three UTC days. In integration opt
 
 Choose detector batteries in integration options. Missing or old reports require checking. The 24-hour comparison pairs the latest retained indoor sample in each hour with the forecast archived at that hour. The indoor trigger responds to crossing the user-selected concentration, independent of the descriptive median.
 
-Five new triggers bring the total to 16. They cover wind direction changes of at least 120 degrees between recent eligible readings, an agency edge entering the inner radius, indoor PM2.5 crossing its threshold, a detector requiring attention and a change in satellite feed count. A baseline is required. Unknown data cannot establish resolution. Coverage and reversal are automation events. Edge proximity, detector availability and indoor threshold events also participate in opt-in standard escalation.
+Five v0.4 triggers cover changing local conditions. They cover wind direction changes of at least 120 degrees between recent eligible readings, an agency edge entering the inner radius, indoor PM2.5 crossing its threshold, a detector requiring attention and a change in satellite feed count. A baseline is required. Unknown data cannot establish resolution. Coverage and reversal are automation events. Edge proximity, detector availability and indoor threshold events also participate in opt-in standard escalation.
 
 Choose recipients first. Use the four exclusion lists to omit specific phones from heat and wind advisories, agency updates, escalation or detector messages. The standard sound exclusion suppresses the explicit sound request. The OS still controls playback. The physical alarm settings remain separate. Delivery attempts run concurrently, with separate timeouts.
 
@@ -54,7 +95,7 @@ Enable **Agency reports and perimeters** in the integration options for a place.
 | CA | [BC Wildfire Service locations](https://open.canada.ca/data/en/dataset/2790e3f7-6395-4230-8545-04efb5a18800) and [perimeters](https://catalogue.data.gov.bc.ca/dataset/bc-wildfire-fire-perimeters-current) | British Columbia only. Contains information licensed under the [Open Government Licence – British Columbia](https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61). Incident dates are calendar dates. |
 | US | [NIFC WFIGS current locations](https://www.arcgis.com/home/item.html?id=4181a117dc9e43db8598533e29972015) and [interagency perimeters](https://www.arcgis.com/home/item.html?id=d1c32af3212341869b3c810f1a215824) | US wildfire records in the published service. Data is dynamic, provided without warranty and unsuitable for legal boundaries or emergency navigation. |
 
-The service filters and simplifies published geometry. Agency lists can be incomplete or delayed. Queries for BC and the US send bounding boxes rounded outwards to whole degrees, potentially revealing the general monitoring area. NSW downloads use the state feed. Up to 100 reports are retained per place. Matching reports qualify by incident point or nearest published edge. A perimeter can be missed when its point was outside the provider query or no matching point was returned. Rings omit holes and can be simplified considerably. Only use official sources for decisions.
+The service filters and simplifies published geometry. Agency lists can be incomplete or delayed. Queries for BC and the US send bounding boxes rounded outwards to whole degrees, potentially revealing the general monitoring area. NSW downloads use the state feed. The map and report list show up to 100 reports per place. Proximity checks cover all returned edges. Matching reports qualify by incident point or nearest published edge. A perimeter can be missed when its point was outside the provider query or no matching point was returned. Rings omit holes and can be simplified considerably. Only use official sources for decisions.
 
 **Incidents** displays the source label, current or last-known status, preceding status when changed, dates and distance. The BC date represents ignition or the agency's out date. Last listed means when Global last obtained the report. A report that disappears stays marked last known for up to seven days. Cleanup, containment and inactivity never produce a resolution. An explicit published out status or out date following a previously open report can produce the resolution trigger. A nearby satellite observation within 5 km and the last 24 hours adds evidence of proximity only. It does not identify the source of the heat. Never assume an incident is extinguished from an empty map.
 
@@ -75,9 +116,9 @@ The notification centre includes three **silent previews**. All examples run ins
 
 To enable alarm-style notifications, first select Companion phones and smoke, gas or carbon monoxide binary sensors. Then explicitly enable physical alarm alerts. Only a fresh off-to-on change of a mapped binary alarm qualifies. Unknown states, restoration, numerical air readings, satellite heat and smoke forecasts cannot request emergency audio. The normal quiet period applies unless the separate physical alarm override is selected. Pick at most one platform for each selected destination.
 
-- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.4.1/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
+- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.5.0/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
 - Android users can opt in to the alarm stream. Configure the sound on the device. A particular sound, critical delivery and interruption of silent mode depend on the OS and settings.
-- Duplicate dispatches for the same physical alarm and destination are suppressed for 30 seconds across places. Identical advisory batches are suppressed for five minutes while running. The stored satellite IDs also prevent repeats across reloads. Keep phones unselected for a silent deployment.
+- Duplicate dispatches for the same physical alarm and destination are suppressed for 30 seconds across places. Identical advisory batches for the same place are suppressed for five minutes while running. The stored satellite IDs also prevent repeats across reloads. Keep phones unselected for a silent deployment.
 
 Four agency and recovery triggers cover new agency reports, changed agency status, explicit reported resolution and recovery of a provider. Agency phone updates require a separate opt-in. A trigger can dispatch once per change type in an evaluation, even when multiple incidents change. Independently configured automations may perform their own actions.
 

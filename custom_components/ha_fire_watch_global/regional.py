@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
 from .core import DAY, available, geo, number
+from .evidence import CAP, EONET
 from .watchdesk import perimeter, timeline
 
 REGIONS = {
@@ -97,6 +98,10 @@ def routes(opt, now):
                             }
                         )
                     )
+    if opt.get("eonet"):
+        result["EONET"] = EONET
+    if opt.get("wa") and country == "AU" and -36 - r <= y <= -13 + r and 112 - dx <= x <= 130 + dx:
+        result["WA"] = CAP
     if opt.get("nws") and country == "US":
         result["NWS"] = f"https://api.weather.gov/alerts/active?point={y:.2f},{x:.2f}"
     if opt.get("hms") and -180 <= x <= -50 and 10 <= y <= 80:

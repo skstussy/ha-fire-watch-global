@@ -151,3 +151,32 @@ async def test_hour_revision():
     rev = rt.revision
     await rt.check_alerts(T + 3600, False)
     assert rt.revision > rev
+
+
+async def test_quiet_advisories_do_not_disable_local_triggers():
+    rt = watch()
+    rt.data["paused"] = T + 600
+    await rt.check_alerts(T, True)
+    rt.dispatch = Mock()
+    rt.data["points"][0]["id"] = "new"
+    await rt.check_alerts(T + 60, True)
+    rt.dispatch.assert_any_call("nearby")
+    rt.hass.services.async_call.assert_not_called()
+    assert rt.store.async_save.call_args.args[0]["paused"] == T + 600
+
+
+async def test_invalid_history_not_overwritten():
+    import pytest
+
+    rt = watch()
+    rt.hass.async_add_executor_job = AsyncMock(return_value=UTC)
+    rt.store.async_load.return_value = {
+        "identity": rt.identity,
+        "state": {},
+        "points": [],
+        "limited": False,
+        "frames": "corrupt",
+    }
+    with pytest.raises(TypeError):
+        await rt.restore()
+    rt.store.async_save.assert_not_called()

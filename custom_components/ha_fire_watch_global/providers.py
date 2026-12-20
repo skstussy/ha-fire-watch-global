@@ -8,6 +8,7 @@ from time import monotonic, time
 from urllib.parse import urlencode
 
 from .core import FIELDS, SAT, forecast, nearby, parse_csv
+from .evidence import catalogue, wa
 from .intelligence import world_cells
 from .monitoring import path_hours
 from .regional import parse_hms, parse_incidents
@@ -115,6 +116,11 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
+            if key in ("EONET", "WA"):
+                parsed = await self.hass.async_add_executor_job(
+                    wa if key == "WA" else catalogue, raw, now
+                )
+                return parsed, now, "", 0
             if key == "NWS":
                 return warnings(json.loads(raw), now), now, "", 0
             if key.startswith("Route"):

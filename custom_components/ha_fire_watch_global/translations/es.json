@@ -55,7 +55,11 @@
           "exclude_advisory": "Omitir avisos de calor y viento en",
           "exclude_official": "Omitir avisos oficiales en",
           "exclude_escalated": "Omitir escaladas en",
-          "standard_only": "Omitir solicitud de sonido normal en"
+          "standard_only": "Omitir solicitud de sonido normal en",
+          "outdoor": "PM2.5 exterior medido",
+          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
+          "wa": "Enlaces de avisos de incendios de Emergency WA",
+          "eonet": "Catálogo de eventos de NASA EONET (complementario)"
         }
       }
     },
@@ -124,7 +128,11 @@
           "exclude_advisory": "Omitir avisos de calor y viento en",
           "exclude_official": "Omitir avisos oficiales en",
           "exclude_escalated": "Omitir escaladas en",
-          "standard_only": "Omitir solicitud de sonido normal en"
+          "standard_only": "Omitir solicitud de sonido normal en",
+          "outdoor": "PM2.5 exterior medido",
+          "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
+          "wa": "Enlaces de avisos de incendios de Emergency WA",
+          "eonet": "Catálogo de eventos de NASA EONET (complementario)"
         }
       }
     },
@@ -277,6 +285,51 @@
     "coverage": {
       "name": "Cambió la cobertura satelital",
       "description": "Cambió la cobertura satelital.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "watch_update": {
+      "name": "Informe vigilado actualizado",
+      "description": "Informe vigilado actualizado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "rapid": {
+      "name": "Aumento rápido de PM2.5 interior",
+      "description": "Aumento rápido de PM2.5 interior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "sustained": {
+      "name": "Umbral interior de PM2.5 sostenido",
+      "description": "Umbral interior de PM2.5 sostenido.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "forecast_turn": {
+      "name": "Cambio de viento previsto",
+      "description": "Cambio de viento previsto.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "perimeter_change": {
+      "name": "Cambio en distancia del perímetro publicado",
+      "description": "Cambio en distancia del perímetro publicado.",
       "fields": {
         "device_id": {
           "name": "Lugar"

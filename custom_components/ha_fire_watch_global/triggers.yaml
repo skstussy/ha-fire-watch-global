@@ -126,3 +126,43 @@ coverage:
         device:
           filter:
             - integration: ha_fire_watch_global
+watch_update:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+rapid:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+sustained:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+forecast_turn:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+perimeter_change:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global

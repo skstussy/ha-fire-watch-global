@@ -15,8 +15,21 @@ with sync_playwright() as p:
         page.locator(".pin").first.wait_for(timeout=5000)
         page.screenshot(path="docs/" + name + ".png", full_page=True)
         if width > 1000:
-            for view in ("air", "map", "incidents", "house", "sites", "alerts"):
+            for view in (
+                "air",
+                "map",
+                "incidents",
+                "house",
+                "sites",
+                "alerts",
+                "system",
+                "timeline",
+            ):
                 page.locator(f'[data-do="view-{view}"]').click()
+                if view == "timeline":
+                    page.locator(".track input").evaluate(
+                        "el=>{el.value=163;el.dispatchEvent(new Event('change'))}"
+                    )
                 if view == "map":
                     page.locator('[data-do="scope-world"]').click()
                 page.screenshot(path="docs/" + view + ".png", full_page=True)

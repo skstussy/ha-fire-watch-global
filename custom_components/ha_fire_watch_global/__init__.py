@@ -57,7 +57,14 @@ async def async_setup_entry(hass, entry):
             async_dispatcher_send(hass, DOMAIN + "_" + kind, device.id, entry.title, kind)
 
     rt.dispatch = dispatch
-    await rt.restore()
+    try:
+        await rt.restore()
+    except (OSError, ValueError, TypeError, KeyError) as err:
+        from homeassistant.exceptions import ConfigEntryNotReady
+
+        raise ConfigEntryNotReady(
+            "Cannot read place history. Retrying without overwriting saved data."
+        ) from err
     if entry.options.get("alarm_notify") and entry.options.get("alarms"):
         from homeassistant.helpers.event import async_track_state_change_event
 

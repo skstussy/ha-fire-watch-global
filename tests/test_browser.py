@@ -270,7 +270,9 @@ def test_location_command(browser, width):
     for mode in ["sites", "alerts", "air", "house", "incidents"]:
         p.locator(f'[data-do="view-{mode}"]').click()
         assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
-    p.locator(".incident summary").click()
+    p.locator(".incident [id^=change] summary").click()
+    p.locator(".incident .group summary").click()
+    assert p.locator(".incident .periods div").count() == 4
     assert "17.4" in p.locator(".incident").inner_text()
     p.locator('[data-do="view-sites"]').click()
     assert p.locator(".place").count() == 2
@@ -307,4 +309,57 @@ def test_warning_bulletin(browser):
         """()=>{const c=document.querySelector('fire-watch-global');c.d.warnings[0].expires=c.now-1;c.draw()}"""
     )
     assert not p.get_by_text("Example bulletin", exact=False).count()
+    p.close()
+
+
+def test_incident_workspace(browser):
+    p = browser.new_page(viewport={"width": 1160, "height": 860})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+
+    def click(key):
+        p.locator(f'[data-do="{key}"]').click(timeout=5000)
+
+    assert p.locator(".signals strong").count() == 6
+    click("jump-incidents")
+    click("watch-0")
+    click("ack-0")
+    assert "Acknowledged" in p.locator(".watchline").inner_text()
+    click("pause")
+    assert p.get_by_text("Advisories paused", exact=False).first.is_visible()
+    click("resume")
+    click("remove-0")
+    assert not p.locator(".watchline").count()
+    click("report-0")
+    click("measure")
+    for x in [115, 190]:
+        p.locator(".map canvas").click(position={"x": x, "y": 170}, timeout=6000)
+    assert "Straight-line distance" in p.locator(".view-map").inner_text()
+    click("preset")
+    click("save")
+    click("in")
+    click("recall")
+    click("view-timeline")
+    p.locator(".track input").evaluate("e=>{e.value=163;e.dispatchEvent(new Event('change'))}")
+    assert "1 archived" in p.locator(".frameTime").inner_text()
+    p.locator(".track input").evaluate("e=>{e.value=60;e.dispatchEvent(new Event('change'))}")
+    assert "No boundary snapshot" in p.locator(".frameTime").inner_text()
+    click("view-system")
+    assert p.locator(".coverage div").count() >= 12
+    assert not errors
+    p.close()
+
+
+def test_stale_evidence(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.hass={...c.h,connected:false}}"""
+    )
+    assert "Disconnected" in p.locator(".matrix").first.inner_text()
+    assert "9.6" not in p.locator(".signals").inner_text()
+    assert p.locator(".modebar").count() == 0
     p.close()

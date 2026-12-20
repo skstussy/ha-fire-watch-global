@@ -55,7 +55,11 @@
           "exclude_advisory": "Skip heat and wind advisories on",
           "exclude_official": "Skip agency updates on",
           "exclude_escalated": "Skip escalation messages on",
-          "standard_only": "Skip the standard sound request on"
+          "standard_only": "Skip the standard sound request on",
+          "outdoor": "Measured outdoor PM2.5",
+          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
+          "wa": "Emergency WA bushfire warning links",
+          "eonet": "NASA EONET event catalogue (supplementary)"
         }
       }
     },
@@ -124,7 +128,11 @@
           "exclude_advisory": "Skip heat and wind advisories on",
           "exclude_official": "Skip agency updates on",
           "exclude_escalated": "Skip escalation messages on",
-          "standard_only": "Skip the standard sound request on"
+          "standard_only": "Skip the standard sound request on",
+          "outdoor": "Measured outdoor PM2.5",
+          "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
+          "wa": "Emergency WA bushfire warning links",
+          "eonet": "NASA EONET event catalogue (supplementary)"
         }
       }
     },
@@ -277,6 +285,51 @@
     "coverage": {
       "name": "Satellite feed count changed",
       "description": "Satellite feed count changed.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "watch_update": {
+      "name": "Watchlist report changed",
+      "description": "Watchlist report changed.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "rapid": {
+      "name": "Rapid indoor PM2.5 increase",
+      "description": "Rapid indoor PM2.5 increase.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "sustained": {
+      "name": "Sustained indoor PM2.5 threshold",
+      "description": "Sustained indoor PM2.5 threshold.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "forecast_turn": {
+      "name": "Wind reversal forecast",
+      "description": "Wind reversal forecast.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "perimeter_change": {
+      "name": "Published edge distance changed",
+      "description": "Published edge distance changed.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

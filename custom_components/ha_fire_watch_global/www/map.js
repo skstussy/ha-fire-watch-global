@@ -84,12 +84,17 @@ export function plot(card, points, weather, tone) {
    c.fillStyle=fade;c.fill();
   }
  }
+ if(card.cursor&&card.frame&&card.showReports){
+  for(const shape of card.frame.shapes)for(const ring of shape.rings){
+   c.beginPath();for(const [x,y] of ring)c.lineTo(...pos(y,x));c.closePath();c.strokeStyle='#ed8146';c.setLineDash([5,3]);c.lineWidth=2;c.stroke();c.setLineDash([]);c.fillStyle='#ed814620';c.fill()
+  }
+ }
  if(card.view==='map'&&!card.cursor){
   const outline=(ring,ink,fill)=>{
    if(ring.length<3)return;
    c.beginPath();
    for(const [b,a] of ring)c.lineTo(...pos(a,b));
-   c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=1.8;c.stroke()
+   c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=ink==='#d04a24'?3.6:1.8;c.stroke()
   };
   if(card.showSmoke&&card.usable('NOAA')){
    for(const p of card.plumes)outline(p.ring,'#d0a4ff88','#ad84ff35')
@@ -98,11 +103,12 @@ export function plot(card, points, weather, tone) {
   if(card.showReports)for(const r of card.d.reports||[]){
    if(r.missing||r.out||!card.usable(r.agency))continue;
    if(r.expires&&card.now>=r.expires)continue;
-   for(const ring of (!r.boundary||card.usable(r.boundary))?r.rings||[]:[])outline(ring,'#ff7478','#ff374631');
+   for(const ring of (!r.boundary||card.usable(r.boundary))?r.rings||[]:[])outline(ring,card.highlight===r.id?'#d04a24':'#ff7478',card.highlight===r.id?'#ff784655':'#ff374631');
    const [a,b]=pos(r.point[1],r.point[0]);
    if(a<0||b<0||a>W||b>H)continue;
    const el=document.createElement('button');el.className='agencyPin';
    el.style.left=a+'px';el.style.top=b+'px';el.title=r.name+' · '+r.status;
+   if(card.highlight===r.id)el.classList.add('selectedReport');
    el.textContent='◆';el.setAttribute('aria-label',el.title);
    el.onclick=()=>{card.view='incidents';card.draw();card.shadowRoot.querySelectorAll('.incident')[card.d.reports.indexOf(r)]?.scrollIntoView({block:'nearest'})};
    box.querySelector('.surface').append(el)
@@ -157,6 +163,13 @@ export function plot(card, points, weather, tone) {
   m.onclick=()=>{card.chosen=p.id;card.zoom=Math.min(10,card.zoom+(b.n>1?2:1));card.center=p;card.draw()};
   box.querySelector('.surface').append(m);
  }
+ if(card.measure&&card.view==='map'){
+  const xy=card.line.map(pt=>pos(...pt));
+  c.strokeStyle=card.paint[5];c.lineWidth=2;c.setLineDash([6,3]);c.beginPath();
+  xy.forEach(([x,y])=>c.lineTo(x,y));c.stroke();c.setLineDash([]);
+  for(const [x,y] of xy){c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle=card.paint[5];c.fill()}
+  layer.style.cursor='crosshair'
+ }
  card.project=pos;
  card.scale=ppm;
  if(card.center){
@@ -168,6 +181,22 @@ export function plot(card, points, weather, tone) {
  let start;
  box.onpointerdown=e=>{
   if(e.target!==layer||e.button!==0)return;
+  if(card.measure&&card.view==='map'){
+   const rect=layer.getBoundingClientRect(),x=e.clientX-rect.left-ox,y=e.clientY-rect.top-oy;
+   let a,b;
+   if(polar){
+    const d=Math.hypot(x,y)/ppm/R,h=Math.atan2(x,-y),l=lat*rad;
+    a=Math.asin(Math.sin(l)*Math.cos(d)+Math.cos(l)*Math.sin(d)*Math.cos(h))/rad;
+    b=wrap(lon+Math.atan2(Math.sin(h)*Math.sin(d)*Math.cos(l),Math.cos(d)-Math.sin(l)*Math.sin(a*rad))/rad)
+   }else{a=Math.atan(Math.sinh(Math.PI*(1-2*(merc(lat)+y)/world)))/rad;b=wrap(lon+360*x/world)}
+   if(card.line.length===2)card.line=[];
+   card.line.push([a,b]);card.message='Select the end point.';
+   if(card.line.length===2){
+    const [u,v]=card.line[0],h=Math.sin((a-u)*rad/2)**2+Math.cos(u*rad)*Math.cos(a*rad)*Math.sin((b-v)*rad/2)**2;
+    card.message='Straight-line distance · '+card.distance(2*R*Math.asin(Math.sqrt(Math.min(1,h))))
+   }
+   card.draw();return
+  }
   box.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];
  };
  box.onpointermove=e=>{

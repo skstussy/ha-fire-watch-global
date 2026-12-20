@@ -74,6 +74,12 @@ def schema(hass, old):
             field("multipoint", False): bool,
             field("multi_route", False): bool,
             field("nws", False): bool,
+            field("wa", False): bool,
+            field("eonet", False): bool,
+            field("remind", 0): num(0, 24, "h"),
+            optional("outdoor"): selector(
+                {"entity": {"filter": {"domain": "sensor", "device_class": "pm25"}}}
+            ),
             field("room_limit", 35): num(1, 500, "µg/m³"),
             optional("batteries"): selector(
                 {
@@ -162,7 +168,7 @@ async def validate(hass, values):
         return {"multipoint": "requires_models"}
     sensors = [
         values[k]
-        for k in ("indoor", "dust", "co", "co2", "voc", "formaldehyde", "temp", "rh")
+        for k in ("indoor", "outdoor", "dust", "co", "co2", "voc", "formaldehyde", "temp", "rh")
         if values.get(k)
     ]
     if len(set(sensors)) != len(sensors):

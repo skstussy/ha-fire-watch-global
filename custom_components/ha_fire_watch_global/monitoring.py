@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from .core import DAY, available, number
 
 METRICS = {
+    "outdoor": ("pm25", {"µg/m³", "μg/m³", "ug/m³"}),
     "indoor": ("pm25", {"µg/m³", "μg/m³", "ug/m³"}),
     "dust": ("pm10", {"µg/m³", "μg/m³", "ug/m³"}),
     "co": ("carbon_monoxide", {"ppm"}),

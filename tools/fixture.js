@@ -29,8 +29,11 @@ function demo(name,lat,lon,zone){
  route:{agree:2,readings:[[base,23,320],[base,12,272],[base,22,318]]},
  windows:[{start:base,end:base+3*3600},{start:base+17*3600,end:base+20*3600}],
  journal:[{t:now-1500,kind:'Example agency update',status:'Simulation'}]});
+ fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,shapes:[{id:'Demo 17',rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
+ fwg.turn={angle:124,t:base+3600*15,aligned:true};
+ fwg.trend={delta:1.5,rapid:false,sustained:false};fwg.room.push({key:'outdoor',value:9.6,t:now-120,entity:'sensor.garden',unit:'µg/m³'});
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');
 card.setConfig({type:'custom:fire-watch-global'});
-card.hass={language:'en-GB',demo:true,connected:true,states:{'sensor.room':{state:'7.2',attributes:{device_class:'pm25',unit_of_measurement:'µg/m³',friendly_name:'Indoor PM2.5'},last_updated:new Date().toISOString()},'sensor.harbour':demo('Harbour Ridge',-33.72,150.90,'Australia/Sydney'),'sensor.pine':demo('Pine Valley',37.7,-122.25,'America/Los_Angeles')}};
+card.hass={language:'en-GB',demo:true,connected:true,states:{'sensor.garden':{state:'9.6',attributes:{device_class:'pm25',unit_of_measurement:'µg/m³'},last_updated:new Date().toISOString()},'sensor.room':{state:'7.2',attributes:{device_class:'pm25',unit_of_measurement:'µg/m³',friendly_name:'Indoor PM2.5'},last_updated:new Date().toISOString()},'sensor.harbour':demo('Harbour Ridge',-33.72,150.90,'Australia/Sydney'),'sensor.pine':demo('Pine Valley',37.7,-122.25,'America/Los_Angeles')}};

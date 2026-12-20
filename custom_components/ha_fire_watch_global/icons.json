@@ -47,6 +47,21 @@
     },
     "coverage": {
       "trigger": "mdi:alert-circle-outline"
+    },
+    "watch_update": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "rapid": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "sustained": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "forecast_turn": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "perimeter_change": {
+      "trigger": "mdi:alert-circle-outline"
     }
   }
 }

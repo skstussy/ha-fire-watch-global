@@ -47,5 +47,10 @@ async def async_get_triggers(hass):
             "room_rise",
             "detector_lost",
             "coverage",
+            "watch_update",
+            "rapid",
+            "sustained",
+            "forecast_turn",
+            "perimeter_change",
         )
     }

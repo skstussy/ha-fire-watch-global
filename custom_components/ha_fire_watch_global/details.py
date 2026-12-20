@@ -14,6 +14,7 @@ def compact(data):
         for k, v in data.items()
         if k
         not in (
+            "frames",
             "edges",
             "edge_feeds",
             "unlinked",
@@ -32,6 +33,7 @@ def compact(data):
         {k: v for k, v in report.items() if k != "rings"} for report in data["reports"]
     ]
     state["unlinked_count"] = len(data.get("unlinked", []))
+    state["frame_count"] = len(data.get("frames", []))
     state["health"] = dict(data["health"])
     state["archive_count"] = len(data.get("archive", []))
     state["retained_count"] = len(data["points"])
@@ -44,6 +46,7 @@ def compact(data):
 
 def register(hass):
     websocket_api.async_register_command(hass, layers)
+    websocket_api.async_register_command(hass, watch_command)
 
 
 @websocket_api.websocket_command(
@@ -79,5 +82,61 @@ def layers(hass, connection, msg):
     elif msg["layer"] == "atlas":
         out = {"world": d["world"]}
     else:
-        out = {"points": d["points"], "archive": d["archive"]}
+        out = {"points": d["points"], "archive": d["archive"], "frames": d.get("frames", [])}
     connection.send_result(msg["id"], {"revision": rt.revision, "data": out})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): DOMAIN + "/watch",
+        vol.Required("entity_id"): str,
+        vol.Required("action"): vol.In(["watch", "remove", "ack", "pause", "resume"]),
+        vol.Required("uid"): str,
+    }
+)
+@websocket_api.async_response
+async def watch_command(hass, connection, msg):
+    await edit_watch(hass, connection, msg)
+
+
+async def edit_watch(hass, connection, msg):
+    """Administrator-only edits. No notification or event is sent by this command."""
+    from copy import deepcopy
+    from time import time
+
+    from .evidence import change
+
+    entity = msg["entity_id"]
+    row = er.async_get(hass).async_get(entity)
+    if (
+        not connection.user.is_admin
+        or not connection.user.permissions.check_entity(entity, "read")
+        or not row
+        or row.platform != DOMAIN
+    ):
+        connection.send_error(msg["id"], "unauthorized", "Admin access required")
+        return
+    entry = hass.config_entries.async_get_entry(row.config_entry_id)
+    rt = getattr(entry, "runtime_data", None)
+    if not rt or row.unique_id != f"{entry.entry_id}_detections" or not hass.states.get(entity):
+        connection.send_error(msg["id"], "not_found", "Place unavailable")
+        return
+    async with rt.lock:
+        draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
+        try:
+            change(draft, msg["action"], msg["uid"], int(time()))
+        except ValueError:
+            connection.send_error(msg["id"], "invalid", "Report unavailable or watchlist full")
+            return
+        old = rt.data
+        rt.data = draft
+        ok = await rt.save()
+        if not ok:
+            rt.data = old
+            old["storage_error"] = True
+        for cb in list(rt.listeners):
+            cb()
+        if ok:
+            connection.send_result(msg["id"], True)
+        else:
+            connection.send_error(msg["id"], "storage", "Change was not saved")

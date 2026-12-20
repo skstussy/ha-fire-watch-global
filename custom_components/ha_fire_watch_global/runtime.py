@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from .alerts import deliver, record
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
+from .evidence import archive_edges, extra_events, inside, locate, review
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
@@ -45,6 +46,14 @@ class Watch:
         self.retention = int(opt.get("retention", 7))
         self.data.update(
             retention=self.retention,
+            interval=int(opt.get("interval", 60)) * 60,
+            watch={},
+            paused=0,
+            frames=[],
+            wa=[],
+            catalogue=[],
+            outdoor=opt.get("outdoor"),
+            remind=opt.get("remind", 0),
             batteries=opt.get("batteries", []),
             muted=opt.get("muted", []),
             profile={
@@ -87,15 +96,29 @@ class Watch:
     async def restore(self):
         self.zone = await self.hass.async_add_executor_job(ZoneInfo, self.opt["zone"])
         old = await self.store.async_load() or {}
+        if not isinstance(old, dict):
+            raise TypeError("Unexpected Fire Watch storage format")
         if old.get("identity") == self.identity:
+            if (
+                not isinstance(old.get("state"), dict)
+                or not isinstance(old.get("points"), list)
+                or not isinstance(old.get("watch", {}), dict)
+                or not isinstance(old.get("frames", []), list)
+                or not isinstance(old.get("paused", 0), (int, float))
+            ):
+                raise TypeError("Invalid place history")
             self.data.update(
                 points=old["points"], limited=old["limited"], archive=old.get("archive", [])
             )
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
             self.days = old.get("days", [])
+            self.data["paused"] = old.get("paused", 0)
+            if self.opt.get("indoor") != old.get("indoor"):
+                self.state.pop("extra", None)
             self.data.update(
                 journal=old.get("journal", []),
+                restored_count=len(old["points"]),
                 indoor_log=old.get("indoor_log", [])
                 if old.get("indoor") == self.opt.get("indoor")
                 else [],
@@ -105,6 +128,8 @@ class Watch:
                     reports=[{**r, "missing": True} for r in old.get("reports", [])],
                     baselines=old.get("baselines", []),
                     ledger=old.get("ledger", {}),
+                    watch=old.get("watch", {}),
+                    frames=old.get("frames", []),
                 )
 
     async def supplemental(self, now):
@@ -113,7 +138,7 @@ class Watch:
         if not self.opt.get("multi_route"):
             paths = {key: val for key, val in paths.items() if key == "Route"}
         self.data["paths"] = []
-        self.data["warnings"] = []
+        self.data.update(warnings=[], wa=[], catalogue=[], catalogue_partial=False)
         for key in ("Route", "Route2", "Route3"):
             if key in paths:
                 endpoints[key] = paths[key][1]
@@ -145,6 +170,13 @@ class Watch:
                 continue
             if k in paths:
                 self.data["paths"].append({**paths[k][0], "series": value, "key": k})
+            elif k == "EONET":
+                self.data["catalogue"] = locate(self.data, k, value)
+                self.data["catalogue_partial"] = (
+                    value["partial"] or len(self.data["catalogue"]) == 40
+                )
+            elif k == "WA":
+                self.data["wa"] = locate(self.data, k, value)
             elif k == "NWS":
                 self.data["warnings"] = value
             elif k == "NOAA":
@@ -161,7 +193,20 @@ class Watch:
             regional, report_data, previous, agencies, now
         )
         self.data.update(report_data)
-        associate(self.data, now)
+        await self.hass.async_add_executor_job(associate, self.data, now)
+        if self.opt.get("authorities"):
+            self.data["frames"] = archive_edges(self.data, now)
+        self.data["overhead_until"] = max(
+            (
+                p["t"] + DAY
+                for p in self.data["plumes"]
+                if p["t"] + DAY > now
+                and inside(
+                    self.data["location"]["longitude"], self.data["location"]["latitude"], p["ring"]
+                )
+            ),
+            default=0,
+        )
         failed = {k for k, a in self.data["health"].items() if not available(a, now)}
         if (set(self.state.get("failed", [])) - failed) & self.data["health"].keys():
             self.pending.add("recovery")
@@ -308,6 +353,10 @@ class Watch:
         signals += events(
             self.data, self.opt, now, self.state, state, getattr(self.hass, "states", {})
         )
+        signals += extra_events(self.data, now, self.state, state, self.opt)
+        changed, reminders = review(self.data, self.opt, now)
+        if changed:
+            signals.append("watch_update")
         signals += sorted(self.pending)
         self.pending.clear()
         state["failed"] = sorted(k for k, a in self.data["health"].items() if not available(a, now))
@@ -324,14 +373,45 @@ class Watch:
             and any(k in signals for k in ("official", "revised", "resolved"))
         ):
             parts["official"] = "Agency report updated. Review the official source."
+        if (
+            self.opt.get("agency_alerts")
+            and (local - start) % 24 >= (end - start) % 24
+            and (changed or reminders)
+        ):
+            parts["official"] = "Watchlist · " + (
+                "; ".join(changed[:3]) if changed else "Review " + ", ".join(reminders[:3])
+            )
+        if now < self.data["paused"]:
+            if any(parts.values()):
+                record(self, now, "Advisory", "Snoozed")
+            parts = {}
         state["hour"] = hour
         state["quality"] = quality
-        if not persist and self.state == state and not self.data.get("storage_error"):
+        if (
+            not persist
+            and not changed
+            and not reminders
+            and self.state == state
+            and not self.data.get("storage_error")
+        ):
             return
         self.state = state
         if self.dispatch:
             for kind in signals:
                 self.dispatch(kind)
+        if not await self.save():
+            return
+        message = " ".join(filter(None, parts.values()))
+        if message and self.opt.get("phones"):
+            signature = (
+                ("heat", new_ids, tuple(signals))
+                if new_ids
+                else (self.identity[0], self.identity[1], tuple(signals), message)
+            )
+            await deliver(self, message, signature, now, parts=parts)
+
+    async def save(self):
+        """Commit alert state and the matching watchlist atomically."""
         try:
             await self.store.async_save(
                 {
@@ -345,22 +425,20 @@ class Watch:
                     "journal": self.data["journal"],
                     "indoor": self.opt.get("indoor"),
                     "indoor_log": self.data["indoor_log"],
+                    "watch": self.data["watch"],
+                    "paused": self.data["paused"],
+                    "frames": self.data["frames"],
                     "points": self.data["points"],
                     "limited": self.data["limited"],
                     "identity": self.identity,
-                    "state": state,
+                    "state": self.state,
                 }
             )
         except Exception:  # noqa: BLE001 - isolate external HA services
             self.data["storage_error"] = True
+            self.data["save_failures"] = self.data.get("save_failures", 0) + 1
             _LOGGER.warning("Cannot save Fire Watch Global history. Phone delivery suspended")
             return
         self.data["storage_error"] = False
-        message = " ".join(filter(None, parts.values()))
-        if message and self.opt.get("phones"):
-            signature = (
-                ("heat", new_ids, tuple(signals))
-                if new_ids
-                else (self.identity[0], self.identity[1], tuple(signals), message)
-            )
-            await deliver(self, message, signature, now, parts=parts)
+        self.data["saved_at"] = time_ns() // 1_000_000_000
+        return True

@@ -13,19 +13,24 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
-## New in v0.4.1
+## New in v0.5.0
 
-Eight reliability fixes cover crowded incident lists, unmatched boundaries, rearming, stale agency updates, per-place notification identity, hourly replay refresh, indoor sampling and gaps in extended forecasts.
+Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. Canada beyond BC and European warning services are reference links only.
 
-## Previous features
+- Watch an individual agency report, acknowledge updates or snooze built-in advisory messages for one hour. Administrator access is required.
+- Compare observations across 1, 6, 12 and 24 hours. View retained agency boundary snapshots on Timeline. Dashed outlines represent archived shapes only.
+- Compare a local outdoor PM2.5 sensor, indoor measurements, forecast wind shifts and dated smoke evidence.
+- Check the provider coverage explorer, saved history and connection diagnostics in System.
 
-Nine dashboard views follow your Home Assistant theme. Compare locations, incident histories, perimeter distances, multi-source winds, 48-hour forecasts and indoor trends. Adds Queensland vegetation reports, opt-in US fire weather warnings, per-phone preferences and five automation triggers. Regional coverage varies. See the manual for source limits and privacy.
+![Historical boundary playback in simulation](docs/timeline.png)
+
+## Dashboard and automation
 
 ![Compare monitored places](docs/sites.png)
 
 - Follow Home Assistant colours, use a light or dark override or choose high contrast. Set the page order, visibility and default layers visually.
 - Review reported perimeters and agency history. Sources cover parts of Australia, Canada and the US. Opt in to US fire weather warnings separately.
-- Map household alarms, batteries and eight indoor metrics. Choose recipients and event preferences, preview messages silently and use 16 visual automation triggers.
+- Map household alarms, batteries and eight indoor metrics. Choose recipients and event preferences, preview messages silently and use 21 visual automation triggers.
 - Compare up to three wind routes, review recurring sites and explore the last 30 UTC days.
 
 ![Synthetic agency report](docs/incidents.png)

@@ -71,7 +71,7 @@ async def test_install(tmp_path):
             assert snap.state == "0"
             from unittest.mock import Mock
 
-            from custom_components.ha_fire_watch_global.details import layers
+            from custom_components.ha_fire_watch_global.details import edit_watch, layers
 
             conn = Mock()
             msg = {"id": 7, "entity_id": snap.entity_id, "layer": "history"}
@@ -85,6 +85,15 @@ async def test_install(tmp_path):
             assert (
                 conn.send_result.call_args.args[1]["revision"] == snap.attributes["fwg"]["revision"]
             )
+            change_msg = {"id": 9, "entity_id": snap.entity_id, "uid": "", "action": "pause"}
+            conn.user.is_admin = False
+            await edit_watch(hass, conn, change_msg)
+            assert not entry.runtime_data.data["paused"]
+            conn.user.is_admin = True
+            await edit_watch(hass, conn, change_msg)
+            assert entry.runtime_data.data["paused"] > time()
+            await edit_watch(hass, conn, {**change_msg, "action": "resume"})
+            assert not entry.runtime_data.data["paused"]
             assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
             assert len(entry.runtime_data.listeners) == 6
             from homeassistant.helpers import device_registry as dr
