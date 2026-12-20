@@ -35,8 +35,8 @@ article,.atlas{border-radius:16px;border:1px solid var(--hair);padding:17px;min-
 article .eyebrow{margin:0 0 14px}.dual .row,.atlas .row,.horizon .row{flex-wrap:wrap}
 .dual h2,.horizon h2{font-size:clamp(22px,3.8cqw,34px);letter-spacing:-.8px;margin:6px 0}
 .horizon,.atlas{margin:14px 16px;background:linear-gradient(145deg,#14ac9610,transparent 60%)}
-.hourly{display:grid;grid-template-columns:repeat(24,1fr);gap:4px;margin:20px 0}
-.hourly button{height:110px;padding:2px 2px 6px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;align-items:center;border:1px solid transparent;font:11px system-ui}
+.hourly{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;margin:20px 0}
+.hourly button{min-width:0;height:110px;padding:2px 2px 6px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;align-items:center;border:1px solid transparent;font:11px system-ui}
 .hourly button[aria-pressed=true]{border-color:var(--signal);background:color-mix(in srgb,var(--signal) 13%,transparent)}
 .hourly i{width:83%;background:linear-gradient(var(--signal),color-mix(in srgb,var(--signal) 40%,transparent));border-radius:4px 4px 2px 2px}
 .earth{position:static;display:block;width:100%;height:clamp(250px,49cqw,620px);margin:12px 0;border-radius:12px;cursor:crosshair}.atlas .tabs,.fwi{display:flex;flex-wrap:wrap;gap:7px}
@@ -50,12 +50,15 @@ article .eyebrow{margin:0 0 14px}.dual .row,.atlas .row,.horizon .row{flex-wrap:
 .view-timeline .track{height:74px}.view-timeline .playback{order:-1}
 .bars{gap:1px}.bars i{min-width:0}.view-timeline .hint{margin:8px 16px}.view-timeline aside .hint{margin:10px 0}
 .wall .map{min-height:56vh}.wall{font-size:16px}.wall .stat .num{font-size:36px}
+@container(max-width:1120px){
+.hourly{grid-template-columns:repeat(12,minmax(0,1fr))}.hourly button{height:86px}
+}
 @container(max-width:820px){
-.hourly{grid-template-columns:repeat(12,1fr)}.hourly button{height:86px}.dual{grid-template-columns:minmax(0,1fr)}
+.dual{grid-template-columns:minmax(0,1fr)}
 nav{padding:0 6px;gap:0}nav button{flex-direction:column;font-size:12px;gap:4px;padding:10px 2px}.provider small{display:block}
 }
 @container(max-width:560px){
-nav button{font-size:10px;letter-spacing:-.2px}nav svg{height:16px}.hourly{grid-template-columns:repeat(6,1fr)}
+nav button{font-size:10px;letter-spacing:-.2px}nav svg{height:16px}.hourly{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hourly button{height:62px}.dual,.atlas,.horizon{margin:10px 9px}.atlas,article{padding:12px}
 .view-map aside{display:flex}.stat .eyebrow{letter-spacing:.4px}.playback .actions{gap:4px}
 .atlas .tabs{gap:4px}.atlas .tabs button{font-size:12px;padding:5px 7px}

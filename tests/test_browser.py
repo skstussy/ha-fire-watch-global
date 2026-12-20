@@ -490,6 +490,15 @@ def test_command_modes(browser, width):
     click("places7")
     click("view-air")
     assert "0.124" in p.locator("ha-card").inner_text()
+    if width == 1024:
+        assert (
+            p.locator(".hourly").evaluate(
+                "el=>getComputedStyle(el).gridTemplateColumns.split(' ').length"
+            )
+            == 12
+        )
+        assert p.locator(".hourly button").count() == 48
+        click("hour-47")
     click("view-timeline")
     assert "Peak FRP" in p.locator("ha-card").inner_text()
     p.locator(".track input").evaluate("e=>{e.value=163;e.dispatchEvent(new Event('change'))}")
