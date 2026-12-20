@@ -12,16 +12,16 @@ def main():
     demo = build()
     folder = ROOT / "custom_components/ha_fire_watch_global"
     manifest = json.loads((folder / "manifest.json").read_text())
-    assert manifest["version"] == "0.1.1"
+    assert manifest["version"] == "0.2.0"
     assert (folder / "strings.json").read_bytes() == (folder / "translations/en.json").read_bytes()
     assert (folder / "brand/icon.png").read_bytes().startswith(b"\x89PNG")
-    bundle = demo.parent / "fire-watch-global-0.1.1.zip"
+    bundle = demo.parent / "fire-watch-global-0.2.0.zip"
     with ZipFile(bundle, "w") as archive:
         files = [ROOT / f for f in ("LICENSE", "README.md", "docs/MANUAL.md")]
         for p in sorted([*files, *folder.rglob("*")]):
             if not p.is_file() or "__pycache__" in p.parts:
                 continue
-            assert p.suffix in {".py", ".js", ".json", ".md", ".png", ""}
+            assert p.suffix in {".py", ".js", ".json", ".md", ".png", ".yaml", ""}
             info = ZipInfo(p.relative_to(ROOT).as_posix())
             info.external_attr = 0o100644 << 16
             archive.writestr(info, p.read_bytes(), compress_type=ZIP_DEFLATED)

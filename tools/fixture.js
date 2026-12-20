@@ -2,18 +2,23 @@ const now=Math.floor(Date.now()/1000), base=Math.floor(now/3600)*3600;
 const names=['NOAA-20','NOAA-21','MODIS','Weather','Air'];
 function demo(name,lat,lon,zone){
  const health=Object.fromEntries(names.map(k=>[k,{at:now-440,stamp:now-900,interval:3600,due:now+3160,error:''}]));
- const points=Array.from({length:84},(_,i)=>{
+ const points=Array.from({length:183},(_,i)=>{
   const t=now-Math.round(3600*(1.1+i*.83+.28*Math.sin(i)));
   let deg=(i*137+320)%360,km=14+(i*17)%44;
   if(i%4===2){deg=43+i*.5;km=40+i%4}
   if(i===0)km=8.7;
   return {id:String(i),t,source:names[i%3],sat:i%3===2?'A':'',km,deg,lat:lat+km*Math.cos(deg*rad)/111,lon:lon+km*Math.sin(deg*rad)/(111*Math.cos(lat*rad)),frp:12.8+i*3,conf:['high','nominal','63%','low','high','88%'][i%6]};
  });
- const Air=[11,13,16,16,21,28,24,17,14,9,12,8].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
+ const Air=[11,13,16,16,21,28,24,17,14,9,12,8,8,12,15,19,22,23,26,20,14,11,9,7].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
  const Weather=[{t:base,temperature_2m:27,wind_direction_10m:318,wind_speed_10m:22,wind_gusts_10m:39,relative_humidity_2m:32,precipitation:0}];
- const fwg={name,location:{latitude:lat,longitude:lon},radius:65,points,zone,health,Weather,Air,alarms:[],delivery:'Off',region:name==='Harbour Ridge'?'Australia_NewZealand':'USA_contiguous_and_Hawaii',updated:now-440,models:true};
+ const outlook=Array.from({length:24},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,aligned:i<3||i>=17&&i<20}));
+ const archive=Array.from({length:165},(_,i)=>({...Weather[0],wind_direction_10m:(318+i*16)%360,t:base-i*3600,pm:Air[i%12].pm2_5}));
+ const world={};
+ names.slice(0,3).forEach((key,i)=>{world[key]={meta:health[key],cells:[[23,-101,10+i],[42,-120,15],[63,110,9],[-25,25,6],[30,81,6],[-34,151,23],[41,24,11],[-15,-58,4]]}});
+ points.forEach((p,i)=>{p.group=i%4===2?'harbour1':(i===0||i===7?'coast17':'g'+i);if(i===7){Object.assign(p,{lat:points[0].lat+.009,lon:points[0].lon,km:9.5,deg:324})}});
+ const fwg={outlook,archive,world,world_enabled:true,country:name==='Harbour Ridge'?'AU':'US',name,location:{latitude:lat,longitude:lon},radius:65,points,zone,health,Weather,Air,alarms:[],indoor:'sensor.room',delivery:'Off',region:name==='Harbour Ridge'?'Australia_NewZealand':'USA_contiguous_and_Hawaii',updated:now-440,models:true};
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');
 card.setConfig({type:'custom:fire-watch-global'});
-card.hass={language:'en-GB',demo:true,connected:true,states:{'sensor.harbour':demo('Harbour Ridge',-33.72,150.90,'Australia/Sydney'),'sensor.pine':demo('Pine Valley',37.7,-122.25,'America/Los_Angeles')}};
+card.hass={language:'en-GB',demo:true,connected:true,states:{'sensor.room':{state:'7.2',attributes:{device_class:'pm25',unit_of_measurement:'µg/m³',friendly_name:'Indoor PM2.5'},last_updated:new Date().toISOString()},'sensor.harbour':demo('Harbour Ridge',-33.72,150.90,'Australia/Sydney'),'sensor.pine':demo('Pine Valley',37.7,-122.25,'America/Los_Angeles')}};

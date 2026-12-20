@@ -14,4 +14,10 @@ with sync_playwright() as p:
         page.goto(u)
         page.locator(".pin").first.wait_for(timeout=5000)
         page.screenshot(path="docs/" + name + ".png", full_page=True)
+        if width > 1000:
+            for view in ("air", "map"):
+                page.locator(f'[data-do="view-{view}"]').click()
+                if view == "map":
+                    page.locator('[data-do="scope-world"]').click()
+                page.screenshot(path="docs/" + view + ".png", full_page=True)
     b.close()

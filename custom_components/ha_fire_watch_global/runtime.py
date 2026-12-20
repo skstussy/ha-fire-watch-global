@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from .const import NAME
 from .core import DAY, LIMIT, SAT, evaluate, notice, region
+from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .providers import urls
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,6 +36,16 @@ class Watch:
             "indoor": opt.get("indoor"),
             "delivery": "Off" if not opt.get("phones") else "Opted in",
         }
+        self.dispatch = None
+        self.data.update(
+            archive=[],
+            outlook=[],
+            world={},
+            country=opt.get("country", ""),
+            threshold=opt.get("particles", 35),
+            wind_min=opt.get("wind_min", 5),
+            angle=opt.get("angle", 30),
+        )
         self.zone = None
         self.state = {}
         self.lock = asyncio.Lock()
@@ -46,7 +57,9 @@ class Watch:
         self.zone = await self.hass.async_add_executor_job(ZoneInfo, self.opt["zone"])
         old = await self.store.async_load() or {}
         if old.get("identity") == self.identity:
-            self.data.update(points=old["points"], limited=old["limited"])
+            self.data.update(
+                points=old["points"], limited=old["limited"], archive=old.get("archive", [])
+            )
             self.state = old["state"]
 
     async def update(self, *_):
@@ -69,7 +82,7 @@ class Watch:
             return_exceptions=True,
         )
         now = int(time())
-        history = {p["id"]: p for p in self.data["points"] if 0 <= now - p["t"] < 3 * DAY}
+        history = {p["id"]: p for p in self.data["points"] if 0 <= now - p["t"] < 7 * DAY}
         for key, result in zip(self.sources, batch, strict=True):
             if isinstance(result, Exception):
                 self.data["health"][key] = {
@@ -83,18 +96,43 @@ class Watch:
             meta, value = result
             self.data["health"][key] = meta
             if key in SAT:
-                history.update(value)
+                for uid, p in value.items():
+                    if uid in history and history[uid].get("group"):
+                        p["group"] = history[uid]["group"]
+                    history[uid] = p
             else:
                 self.data[key] = value or []
         rows = sorted(history.values(), key=lambda p: p["t"], reverse=True)
         self.data.update(
-            points=rows[:LIMIT],
+            points=await self.hass.async_add_executor_job(tracks, rows[:LIMIT]),
             limited=len(rows) > LIMIT or (self.data["limited"] and len(rows) >= LIMIT),
             updated=now,
         )
         await self.check_alerts(now, persist=True)
+        if self.opt.get("world"):
+            self.values = evaluate(self.data, int(time()))
+            for cb in list(self.listeners):
+                cb()
+            world = urls("Global", {"models": False})
+            results = await asyncio.gather(
+                *(
+                    self.client.fetch(k, url, {**self.opt, "aggregate": True})
+                    for k, url in world.items()
+                ),
+                return_exceptions=True,
+            )
+            self.data["world"] = {
+                k: {"meta": result[0], "cells": result[1]}
+                for k, result in zip(world, results, strict=True)
+                if not isinstance(result, Exception)
+            }
+            self.data["world_enabled"] = True
 
     async def check_alerts(self, now, persist):
+        hour = now // 3600
+        if persist or self.data.get("hour") != hour:
+            self.data.update(hour=hour, archive=weather_log(self.data, now))
+        self.data["outlook"] = outlook(self.data, now)
         state, message = notice(
             self.data,
             self.state,
@@ -102,11 +140,20 @@ class Watch:
             datetime.fromtimestamp(now, self.zone).hour,
             self.opt,
         )
+        signals = changes(self.data, now, self.opt, self.state, state)
+        local = datetime.fromtimestamp(now, self.zone).hour
+        start, end = self.opt["quiet_start"], self.opt["quiet_end"]
+        if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
+            message = " ".join(
+                filter(None, [message, *[MESSAGES[s] for s in signals if s in MESSAGES]])
+            )
+        state["hour"] = hour
         if not persist and self.state == state and not self.data.get("storage_error"):
             return
         try:
             await self.store.async_save(
                 {
+                    "archive": self.data["archive"],
                     "points": self.data["points"],
                     "limited": self.data["limited"],
                     "identity": self.identity,
@@ -119,6 +166,9 @@ class Watch:
             return
         self.data["storage_error"] = False
         self.state = state
+        if self.dispatch:
+            for kind in signals:
+                self.dispatch(kind)
         if message and self.opt.get("phones"):
             failed = False
             for target in self.opt.get("phones", []):

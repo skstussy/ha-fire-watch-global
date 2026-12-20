@@ -18,14 +18,24 @@
           "sound": "Request standard sound on selected phones",
           "alert_radius": "New detection alert radius",
           "quiet_start": "Quiet from (local hour)",
-          "quiet_end": "Quiet until (same hour disables)"
+          "quiet_end": "Quiet until (same hour disables)",
+          "world": "Download worldwide heat overview (large additional files)",
+          "country": "Country code for this place (ISO 2 letters, XX if unknown)",
+          "escalation": "Also notify for inner radius, activity and outlook thresholds",
+          "inner": "Inner radius (limited to alert radius)",
+          "activity": "Six-hour heat threshold inside alert radius",
+          "lead": "Forecast alert lookahead",
+          "particles": "Modelled PM2.5 alert threshold",
+          "wind_min": "Minimum wind speed for smoke screening",
+          "angle": "Maximum wind angle from the detection"
         }
       }
     },
     "error": {
       "zone": "Enter a valid IANA zone such as America/Chicago.",
       "name": "Enter a place name.",
-      "radius": "Alert radius cannot exceed the watch radius."
+      "radius": "Alert radius cannot exceed the watch radius.",
+      "country": "Enter a two-letter country code such as ZA or XX."
     }
   },
   "options": {
@@ -46,14 +56,89 @@
           "sound": "Request standard sound on selected phones",
           "alert_radius": "New detection alert radius",
           "quiet_start": "Quiet from (local hour)",
-          "quiet_end": "Quiet until (same hour disables)"
+          "quiet_end": "Quiet until (same hour disables)",
+          "world": "Download worldwide heat overview (large additional files)",
+          "country": "Country code for this place (ISO 2 letters, XX if unknown)",
+          "escalation": "Also notify for inner radius, activity and outlook thresholds",
+          "inner": "Inner radius (limited to alert radius)",
+          "activity": "Six-hour heat threshold inside alert radius",
+          "lead": "Forecast alert lookahead",
+          "particles": "Modelled PM2.5 alert threshold",
+          "wind_min": "Minimum wind speed for smoke screening",
+          "angle": "Maximum wind angle from the detection"
         }
       }
     },
     "error": {
       "zone": "Enter a valid IANA zone such as Europe/Paris.",
       "name": "Enter a place name.",
-      "radius": "Alert radius cannot exceed the watch radius."
+      "radius": "Alert radius cannot exceed the watch radius.",
+      "country": "Enter a two-letter country code such as ZA or XX."
+    }
+  },
+  "triggers": {
+    "nearby": {
+      "name": "New nearby heat",
+      "description": "New nearby heat at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "proximity": {
+      "name": "Inner radius entered",
+      "description": "Inner radius entered at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "activity": {
+      "name": "Heat count increased",
+      "description": "Heat count increased at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "alignment": {
+      "name": "Wind aligns with recent heat",
+      "description": "Wind aligns with recent heat at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "outlook": {
+      "name": "Possible future wind alignment",
+      "description": "Possible future wind alignment at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "particles": {
+      "name": "PM2.5 forecast threshold crossed",
+      "description": "PM2.5 forecast threshold crossed at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "gap": {
+      "name": "Satellite coverage interrupted",
+      "description": "Satellite coverage interrupted at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
     }
   }
 }

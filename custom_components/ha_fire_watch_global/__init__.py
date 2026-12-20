@@ -42,6 +42,15 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.event import async_track_time_interval
 
     rt = entry.runtime_data = Watch(hass, hass.data[DOMAIN], storage(hass, entry), entry.options)
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    def dispatch(kind):
+        device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        if device:
+            async_dispatcher_send(hass, DOMAIN + "_" + kind, device.id, entry.title, kind)
+
+    rt.dispatch = dispatch
     await rt.restore()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_track_time_interval(hass, rt.update, timedelta(minutes=1)))

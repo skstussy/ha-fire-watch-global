@@ -71,6 +71,19 @@ export function plot(card, points, weather, tone) {
   const y=Math.asin(Math.sin(f)*Math.cos(d)+Math.cos(f)*Math.sin(d)*Math.cos(t));
   return pos(y/rad,lon+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(f),Math.cos(d)-Math.sin(f)*Math.sin(y))/rad);
  }
+ if(card.corridor&&card.view==='map'&&weather?.wind_speed_10m>=(card.d.wind_min??5)){
+  let count=0;
+  for(const p of points){
+   if(card.now-p.t>21600||p.km>100||count>=12)continue;
+   count++;
+   const [x,y]=pos(p.lat,p.lon),axis=(weather.wind_direction_10m+90)*rad;
+   const len=Math.min(240,Math.max(55,ppm*20));
+   const fade=c.createRadialGradient(x,y,0,x,y,len);
+   fade.addColorStop(0,'#f8c78c80');fade.addColorStop(1,'#fac27400');
+   c.beginPath();c.moveTo(x,y);c.arc(x,y,len,axis-(card.d.angle??30)*rad,axis+(card.d.angle??30)*rad);c.closePath();
+   c.fillStyle=fade;c.fill();
+  }
+ }
  if(card.rings){
   for(const part of [.5,1]){
    c.beginPath();
@@ -90,6 +103,7 @@ export function plot(card, points, weather, tone) {
  }
  circle(17,'#5dfcce28');circle(9,'#0d2435');circle(7,'white');circle(5,'#1ad1ac');
  const bins=[];
+ if(!card.heat)return;
  for(const item of points){
   let [x,y]=pos(item.lat,item.lon);
   const separation=Math.hypot(x-ox,y-oy);

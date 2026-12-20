@@ -36,6 +36,18 @@ def schema(hass, old):
         field("radius", 50): num(1, 500, "km"),
         field("interval", 60): num(60, 180, "min"),
         field("models", False): bool,
+        field("world", False): bool,
+        field(
+            "country",
+            old.get("country") or ((hass.config.country or "").upper() if not old else "") or "XX",
+        ): str,
+        field("escalation", False): bool,
+        field("inner", 5): num(1, 500, "km"),
+        field("activity", 5): num(2, 500, "signals"),
+        field("wind_min", 5): num(1, 60, "km/h"),
+        field("angle", 30): num(5, 60, "°"),
+        field("lead", 6): num(1, 23, "h"),
+        field("particles", 35): num(1, 500, "µg/m³"),
         optional("alarms"): selector(
             {
                 "entity": {
@@ -67,11 +79,19 @@ def schema(hass, old):
 
 
 async def validate(hass, values):
+    values["country"] = values["country"].strip().upper()
+    if (
+        len(values["country"]) != 2
+        or not values["country"].isascii()
+        or not values["country"].isalpha()
+    ):
+        return {"country": "country"}
     if not values["name"].strip():
         return {"name": "name"}
     if values["alert_radius"] > values["radius"] and values.get("phones"):
         return {"alert_radius": "radius"}
     values["alert_radius"] = min(values["radius"], values["alert_radius"])
+    values["inner"] = min(values["inner"], values["alert_radius"])
     try:
         await hass.async_add_executor_job(ZoneInfo, values["zone"])
     except KeyError, ValueError:

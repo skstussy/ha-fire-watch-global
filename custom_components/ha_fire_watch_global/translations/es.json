@@ -1,0 +1,144 @@
+{
+  "title": "Fire Watch Global",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vigilar un lugar",
+        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada.",
+        "data": {
+          "name": "Nombre",
+          "location": "Centro",
+          "zone": "Zona horaria IANA",
+          "radius": "Radio de vigilancia",
+          "interval": "Intervalo",
+          "models": "Pronósticos Open-Meteo (uso no comercial)",
+          "alarms": "Alarmas de humo, gas o CO",
+          "indoor": "Sensor PM2,5 interior",
+          "phones": "Móviles (vacío para desactivar)",
+          "sound": "Sonido normal",
+          "alert_radius": "Radio de avisos",
+          "quiet_start": "Silencio desde",
+          "quiet_end": "Silencio hasta (misma hora para desactivar)",
+          "world": "Descargar el mapa mundial de calor (archivos grandes)",
+          "country": "País del lugar (ISO de dos letras, XX si se desconoce)",
+          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
+          "inner": "Radio interior limitado al radio de avisos",
+          "activity": "Umbral de detecciones en seis horas",
+          "lead": "Horas de anticipación",
+          "particles": "Umbral de PM2,5 previsto",
+          "wind_min": "Viento mínimo para la estimación",
+          "angle": "Desviación máxima del viento"
+        }
+      }
+    },
+    "error": {
+      "country": "Escribe un código de dos letras o XX.",
+      "radius": "El radio de avisos supera al de vigilancia.",
+      "name": "Escribe un nombre.",
+      "zone": "Indica una zona IANA válida."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Preferencias de vigilancia",
+        "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada.",
+        "data": {
+          "name": "Nombre",
+          "location": "Centro",
+          "zone": "Zona horaria IANA",
+          "radius": "Radio de vigilancia",
+          "interval": "Intervalo",
+          "models": "Pronósticos Open-Meteo (uso no comercial)",
+          "alarms": "Alarmas de humo, gas o CO",
+          "indoor": "Sensor PM2,5 interior",
+          "phones": "Móviles (vacío para desactivar)",
+          "sound": "Sonido normal",
+          "alert_radius": "Radio de avisos",
+          "quiet_start": "Silencio desde",
+          "quiet_end": "Silencio hasta (misma hora para desactivar)",
+          "world": "Descargar el mapa mundial de calor (archivos grandes)",
+          "country": "País del lugar (ISO de dos letras, XX si se desconoce)",
+          "escalation": "Avisos adicionales por proximidad, actividad y pronóstico",
+          "inner": "Radio interior limitado al radio de avisos",
+          "activity": "Umbral de detecciones en seis horas",
+          "lead": "Horas de anticipación",
+          "particles": "Umbral de PM2,5 previsto",
+          "wind_min": "Viento mínimo para la estimación",
+          "angle": "Desviación máxima del viento"
+        }
+      }
+    },
+    "error": {
+      "country": "Escribe un código de dos letras o XX.",
+      "radius": "El radio de avisos supera al de vigilancia.",
+      "name": "Escribe un nombre.",
+      "zone": "Indica una zona IANA válida."
+    }
+  },
+  "triggers": {
+    "nearby": {
+      "name": "Nueva señal térmica",
+      "description": "Nueva señal térmica en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "proximity": {
+      "name": "Señal en el radio interior",
+      "description": "Señal en el radio interior en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "activity": {
+      "name": "Aumento de actividad",
+      "description": "Aumento de actividad en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "alignment": {
+      "name": "Viento alineado con calor reciente",
+      "description": "Viento alineado con calor reciente en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "outlook": {
+      "name": "Posible alineación futura",
+      "description": "Posible alineación futura en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "particles": {
+      "name": "Umbral de PM2,5 previsto superado",
+      "description": "Umbral de PM2,5 previsto superado en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "gap": {
+      "name": "Interrupción de cobertura",
+      "description": "Interrupción de cobertura en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    }
+  }
+}

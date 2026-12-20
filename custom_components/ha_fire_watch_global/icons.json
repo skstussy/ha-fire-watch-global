@@ -1,0 +1,25 @@
+{
+  "triggers": {
+    "nearby": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "proximity": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "activity": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "alignment": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "outlook": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "particles": {
+      "trigger": "mdi:satellite-variant"
+    },
+    "gap": {
+      "trigger": "mdi:satellite-variant"
+    }
+  }
+}

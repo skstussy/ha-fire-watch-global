@@ -49,7 +49,7 @@ def test_layout(browser, width):
     assert "replay" in p.locator(".stats").inner_text().lower()
     p.locator("input").press("ArrowRight")
     p.locator('[data-do="live"]').click()
-    assert p.locator("input").input_value() == "72"
+    assert p.locator("input").input_value() == "168"
     assert not errors
     p.close()
 
@@ -65,7 +65,7 @@ def test_modules(browser):
                 content_type="text/html",
                 body='<fire-watch-global></fire-watch-global><script type="module" src="/global.js"></script>',
             )
-        elif f in ("global.js", "assets.js", "map.js", "coast.json"):
+        elif f in ("global.js", "assets.js", "map.js", "borders.js", "atlas.js", "coast.json"):
             route.fulfill(
                 path=WEB / f,
                 content_type="application/json" if f.endswith("json") else "text/javascript",
@@ -111,4 +111,48 @@ def test_replay_viewport(browser):
     assert p.evaluate(
         "()=>{const c=document.querySelector('fire-watch-global');return [c.zoom,c.dx,c.dy]}"
     ) == [1, 27, -34]
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 800, 1400])
+def test_global_views(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+
+    def click(action):
+        p.locator('[data-do="' + action + '"]').click(timeout=4000)
+        assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+2"), action
+
+    click("view-map")
+    click("heat")
+    assert not p.locator(".pin").count()
+    click("heat")
+    click("confidence")
+    click("corridor")
+    for mode in ["region", "country", "world"]:
+        click("scope-" + mode)
+        assert "3/3" in p.locator(".atlasStatus").inner_text()
+    click("view-air")
+    assert p.locator(".hourly button").count() == 24
+    click("hour-17")
+    assert "Possible alignment" in p.locator(".horizon").inner_text()
+    click("view-timeline")
+    click("speed")
+    click("play")
+    p.wait_for_timeout(520)
+    click("play")
+    assert 0 < int(p.locator("input").input_value()) < 167
+    click("live")
+    p.locator("#inspector summary").click()
+    assert "First retained" in p.locator("#inspector").inner_text()
+    click("view-system")
+    assert "Australia" in p.locator(".system").inner_text()
+    p.evaluate(
+        "()=>{const c=document.querySelector('fire-watch-global');c.hass={...c.h,language:'es'}}"
+    )
+    assert "Resumen" in p.locator("nav").inner_text()
+    assert not errors
     p.close()

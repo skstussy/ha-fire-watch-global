@@ -61,6 +61,24 @@ async def test_install(tmp_path):
             assert snap.state == "0"
             assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
             assert len(entry.runtime_data.listeners) == 6
+            from unittest.mock import Mock
+
+            from homeassistant.helpers import device_registry as dr
+            from homeassistant.helpers.trigger import TriggerConfig
+
+            from custom_components.ha_fire_watch_global.trigger import WatchTrigger
+
+            device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+            trigger = WatchTrigger(
+                hass, TriggerConfig(key="nearby", target=None, options={"device_id": device.id})
+            )
+            action = Mock()
+            disconnect = await trigger.async_attach_runner(action)
+            entry.runtime_data.dispatch("activity")
+            action.assert_not_called()
+            entry.runtime_data.dispatch("nearby")
+            action.assert_called_once()
+            disconnect()
             step = await e.options.async_init(entry.entry_id)
             values = step["data_schema"]({})
             await e.options.async_configure(step["flow_id"], values | {"radius": 70})

@@ -131,12 +131,12 @@ FIELDS = {
 }
 
 
-def forecast(data, source, now):
+def forecast(data, source, now, hours=12):
     h = data["hourly"]
     start = int(now // 3600) * 3600
     i = h["time"].index(start)
     output = []
-    for j in range(i, i + 12):
+    for j in range(i, i + hours):
         t = h["time"][j]
         if t != start + 3600 * (j - i):
             raise ValueError("hour gap")
@@ -174,10 +174,10 @@ def evaluate(data, now):
         p
         for p in recent
         if w
-        and w["wind_speed_10m"] >= 5
+        and w["wind_speed_10m"] >= data.get("wind_min", 5)
         and now - p["t"] <= 21600
         and p["km"] <= 100
-        and abs((p["deg"] - w["wind_direction_10m"] + 180) % 360 - 180) <= 30
+        and abs((p["deg"] - w["wind_direction_10m"] + 180) % 360 - 180) <= data.get("angle", 30)
     ]
     return {
         "detections": len(recent) if recent or complete else None,

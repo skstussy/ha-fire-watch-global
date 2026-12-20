@@ -1,0 +1,34 @@
+"""Visual automation triggers scoped to a Fire Watch Global device."""
+
+import probatio as vol
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.trigger import Trigger
+
+from .const import DOMAIN
+
+
+class WatchTrigger(Trigger):
+    @classmethod
+    async def async_validate_config(cls, hass, config):
+        return vol.Schema({vol.Required("options"): {vol.Required("device_id"): str}})(config)
+
+    def __init__(self, hass, config):
+        super().__init__(hass, config)
+        self.device = config.options["device_id"]
+        self.signal = DOMAIN + "_" + config.key.split(".")[-1]
+
+    async def async_attach_runner(self, run_action, did_not_trigger=None):
+        @callback
+        def changed(device, place, kind):
+            if device == self.device:
+                run_action({"device_id": device, "place": place, "kind": kind}, kind)
+
+        return async_dispatcher_connect(self._hass, self.signal, changed)
+
+
+async def async_get_triggers(hass):
+    return {
+        key: WatchTrigger
+        for key in ("nearby", "proximity", "activity", "alignment", "outlook", "particles", "gap")
+    }

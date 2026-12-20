@@ -3,11 +3,22 @@
 [![Validate](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml/badge.svg)](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/skstussy/ha-fire-watch-global)](https://github.com/skstussy/ha-fire-watch-global/releases/latest)
 
-Watch satellite heat near any saved place in Home Assistant. Compare the latest observations with surface wind and modelled particles, then play back up to 72 hours of local history.
+Watch satellite heat near any saved place in Home Assistant. Compare the latest observations with surface wind and modelled particles, then play back up to seven days of local history.
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
+
+## New in v0.2.0
+
+- Explore local, regional, country and world views with optional global heat totals and a dated Copernicus GWIS fire danger layer.
+- Inspect persistent groups of nearby observations and compare consecutive six-hour windows across reporting satellites.
+- Review the next 24 model hours of possible smoke exposure, compare indoor and outdoor PM2.5, or replay seven days of retained heat and archived wind.
+- Set wind thresholds, optional escalation and seven visual automation triggers. Check provider latency and country-specific emergency guidance in System.
+- Choose an opening view or wall display in the visual editor. English and Spanish setup and trigger translations are included.
+
+![World heat overview with synthetic observations](docs/map.png)
+![Simulated 24-hour outlook and indoor comparison](docs/air.png)
 
 ## Install
 
@@ -26,7 +37,7 @@ Prefer manual installation? Download the ZIP from [Releases](https://github.com/
 - Six Home Assistant entities for visual automations. Optional Companion notifications with quiet hours and persistent duplicate suppression. **Phones and forecasts start off.**
 - Separate services, storage and dashboard resources from Fire Watch ZA. Neither integration requires the other.
 
-Read the [manual, data policy and limitations](docs/MANUAL.md) before enabling forecasts or alerts. This release provides global satellite coverage subject to data availability. It does not ingest official incident confirmations, emergency directories or local fire danger warnings.
+Read the [manual, data policy and limitations](docs/MANUAL.md) before enabling forecasts or alerts. This release provides global satellite coverage subject to data availability. The verified directory covers selected countries. Official incident confirmation and local warnings remain outside this release.
 
 <img src="docs/mobile.png" alt="Dark theme mobile layout with synthetic observations" width="315">
 

@@ -4,10 +4,11 @@ import asyncio
 import json
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
-from time import time
+from time import monotonic, time
 from urllib.parse import urlencode
 
 from .core import FIELDS, SAT, forecast, nearby, parse_csv
+from .intelligence import world_cells
 
 
 def urls(area, opt):
@@ -23,7 +24,7 @@ def urls(area, opt):
                 "latitude": round(loc["latitude"], 2),
                 "longitude": round(loc["longitude"], 2),
                 "hourly": ",".join(FIELDS[key]),
-                "forecast_days": 2,
+                "forecast_days": 3,
                 "timeformat": "unixtime",
                 "timezone": "GMT",
             }
@@ -53,6 +54,10 @@ class Resource:
     stamp: int = 0
     due: int = 0
     failures: int = 0
+    calls: int = 0
+    hits: int = 0
+    latency: int = 0
+    cells: object = None
     error: str = ""
 
 
@@ -84,7 +89,7 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
-            return forecast(json.loads(raw), key, now), now, "", 0
+            return forecast(json.loads(raw), key, now, 27), now, "", 0
 
     async def fetch(self, key, url, opt):
         now = int(time())
@@ -96,10 +101,13 @@ class Client:
         async with slot.lock:
             now = int(time())
             if now >= slot.due:
+                start = monotonic()
+                slot.calls += 1
                 try:
                     value, stamp, error, delay = await self.read(url, key, now)
                 except Exception:  # noqa: BLE001 - isolate provider failures and never log URLs
                     value, stamp, error, delay = None, 0, "Request or validation failed", 0
+                slot.latency = round(1000 * (monotonic() - start))
                 slot.error = error
                 if error:
                     slot.failures += 1
@@ -107,18 +115,32 @@ class Client:
                         3600, delay, min(86400, 3600 * 2 ** min(5, slot.failures - 1))
                     )
                 else:
+                    slot.cells = None
                     slot.value = value
                     slot.at = now
                     slot.stamp = stamp
                     slot.due = now + 3600
                     slot.failures = 0
+            else:
+                slot.hits += 1
+            if opt.get("aggregate") and slot.cells is None:
+                slot.cells = await self.hass.async_add_executor_job(
+                    world_cells, slot.value or [], now
+                )
             meta = {
+                "requests": slot.calls,
+                "hits": slot.hits,
+                "ms": slot.latency,
+                "failures": slot.failures,
+                "retry": slot.due if slot.error else 0,
                 "at": slot.at,
                 "stamp": slot.stamp,
                 "interval": interval,
                 "due": max(slot.due, now + interval),
                 "error": slot.error,
             }
+            if opt.get("aggregate"):
+                return meta, slot.cells
             value = slot.value
         if key in SAT:
             loc = opt["location"]

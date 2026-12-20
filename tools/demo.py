@@ -17,6 +17,13 @@ def build():
         .replace("export function", "function")
         .replace("export const", "const")
     )
+    for name in ("borders", "atlas"):
+        code += (
+            (WEB / f"{name}.js")
+            .read_text(encoding="utf8")
+            .replace("export function", "function")
+            .replace("export const", "const")
+        )
     script = script.replace(
         "shore??=fetch(new URL('coast.json',import.meta.url)).then(r=>r.json()).catch(()=>null);",
         "shore??=Promise.resolve(" + (WEB / "coast.json").read_text() + ");",
