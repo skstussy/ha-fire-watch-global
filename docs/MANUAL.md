@@ -1,4 +1,94 @@
-# Fire Watch Global 0.9.1 manual
+# Fire Watch Global 1.0.0 manual
+
+## Updates in 1.0.0
+
+Fire Watch Global 1.0 adds a guided setup, property attention levels with reasons, room and outdoor PM2.5 comparisons, an equipment review panel and six notification profiles. Inspect agency history, jump between observed events, adjust map layers and explore the 48-hour wind and particle outlook. The dashboard follows Home Assistant themes and supports compact and wall layouts. Includes 50 visual triggers, five new entities and redacted diagnostics. New regional references are informational. Validation used accelerated time, browser fixtures, a test Home Assistant Core and simulated notification services. No real phone or physical detector tests were performed.
+
+### Start here
+
+Add one entry per property. The setup and options screens walk through eight steps.
+
+1. Check the property name, coordinates, country and IANA time zone. For a remote place, these may differ from Home Assistant's own settings.
+2. Set the monitoring radius, advisory radius, zone limits and thresholds. Muted cells remain in the display. The derived heat, wind and attention triggers use filtered evidence.
+3. Choose optional sources. Satellite monitoring runs without an API key. Open-Meteo models remain optional. Read the provider terms below before enabling them.
+4. Assign any compatible physical detectors, battery entities and the next equipment review date. This is a single local calendar date. Set the next one after a review.
+5. Link actual air and weather entities. Additional rooms accept up to eight distinct PM2.5 sensors. Check their units and choose enough history for comparisons.
+6. Select a delivery profile, categories, phones, quiet hours and exclusions. Leave phones empty for local monitoring.
+7. Choose Standard, Compact or Wall display and detailed history retention. The visual card editor can override the property layout.
+8. Review the property, counts and profile before saving. If validation identifies a conflict the wizard returns to the relevant section.
+
+Existing entries keep their entity identifiers. Existing settings default to Home and Standard unless overridden. Upgrading does not opt you into any new feed or phone. Back up Home Assistant before an upgrade. Restore the integration and its corresponding storage together if reverting. The release ZIP contains software only. Changing the monitoring centre or radius starts a new history.
+
+### Read the dashboard
+
+**Overview** places the property briefing, priority report and map together. Select **Why this level** for timestamps and input availability. The headline and the attention sensor reflect visible data. The attention-change automation respects muted cells and can therefore differ. The local rules do not make requests to an AI service.
+
+| Display | Rule |
+| --- | --- |
+| Alarm | A selected physical detector reports an active state. Check its individual timestamp. |
+| Priority | An inner-zone agency report, active linked regional warning, sustained particle threshold or paired outdoor and indoor rise. |
+| Watch | Other current agency, heat or particle evidence, or at least one smoke indicator. |
+| Incomplete | Satellite coverage incomplete or briefing unavailable, without a higher indication. |
+| Monitoring | No listed threshold met with current satellite inputs. |
+
+Coverage gaps remain visible alongside higher indications. These are attention labels. They cannot verify a wildfire, smoke exposure, safe conditions or extinction. A three-minute-old briefing is hidden until refreshed. A physical detector remains separate from environmental screening.
+
+**Atmosphere** includes 48 hourly model slots. Select any column to inspect the underlying hour. Direction labels refer to the wind source. Heights are PM2.5 forecasts, amber indicates possible alignment and hatching identifies missing wind context. A blank particle bar can indicate unavailable model data. The screen assumes recent heat persists. No arrival or clearance time is asserted.
+
+**Live map** offers per-layer opacity for heat markers, reports, smoke polygons and wind arrows. Use **Remember layers** to keep settings for this browser, account and property. Street map downloads stay opt-in. **Reset layers** restores the card defaults. Cluster counts group nearby markers at the current zoom. The representative marker uses the latest observation and lists the contributing instruments. Zoom in to inspect individual observations.
+
+**Focus replay** enlarges the map and removes secondary panels. Combine it with fullscreen when supported. Previous and next event jump between retained heat timestamps, agency changes and local milestones. Hourly play, speed, bookmarks, archived boundary comparison and return to live remain available. Wind and PM2.5 samples follow the selected time. Blank samples and hatched hours indicate gaps. Published outlines are never interpolated. A missing or older report does not establish resolution.
+
+**Incidents** adds an agency history per retained identifier. It records first local receipt, last local receipt, closest usable published edge and up to 32 changes for each of 160 recent identifiers. Closest and first are running values for that retained record. Detailed changes follow the configured retention. Nearby heat timestamps use current group matches and cannot establish a causal link to a report. Resolution requires an explicit agency status.
+
+### Household evidence
+
+The room chart covers the latest 24 hours of recorded samples. Summary values cover retained observations and show measured peak, observed duration, elevated duration and up to five episodes. Gaps over 30 minutes break a sequence. An apparent decrease without samples cannot end an episode. The typical-hour comparison is anchored to the last actual sample. Missing data and reconnecting a sensor do not generate a new return for an already recorded episode.
+
+**Possible particle infiltration** is a screening rule. It requires a current, observed rise from below to at least the configured outdoor threshold, followed within two hours by a similar indoor transition. Both must remain elevated for at least 15 observed minutes. The indoor history must cover the outside onset, with no gap over 30 minutes. A sustained reading separately requires 30 minutes. The rule does not identify the source. Compare wind, forecast particles, plume information and the local baseline separately. Indoor activities can also produce particles. A dash indicates no qualifying pattern or insufficient data. Check the individual sensor states.
+
+The equipment panel displays last reports, battery percentages and review date. A battery at or below 20% is marked low. A report older than one day needs review. The panel does not perform a hardware self-test. Physical alarm sound requests still require the explicit detector opt-in and a qualifying off-to-on transition.
+
+### Delivery profiles and automations
+
+| Profile | Eligible built-in phone categories |
+| --- | --- |
+| Home | All explicitly selected categories |
+| Away | Home categories except escalation summaries |
+| Sleep | Physical detector alerts only |
+| Holiday | Agency, evidence and physical detectors |
+| High attention | Home categories with highlighted advisory titles |
+| Monitor only | None, including physical detectors |
+
+A profile only restricts already selected destinations and categories. Existing quiet settings, exclusions, zone rules and cooldowns still apply. High attention never requests a critical sound for satellite heat. Profiles do not mute independent HA automations. Review those separately. The test preview and routing replay send nothing. Phone counters record service outcomes, not proof of handset delivery.
+
+Five additional entities cover property attention, number of positive smoke indicators, possible infiltration, equipment review due and a one-hour satellite gap. The count is unavailable when all inputs are missing. Its denominator varies. Use the card to see which inputs are present.
+
+The 50 visual triggers include nine additions for attention changes, room threshold crossings, paired particle rises, sustained particles, persistent satellite gaps, equipment review dates, multiple indicators, recorded warning expiry and a source unusable at three successive refreshes. Room events carry the relevant room names. A warning reaching its expiry time is distinct from an explicit cancellation. Provider checks may reuse a cached response. A threshold reflects the observed data, not provider uptime.
+
+**System** lists local setup checks, feed health and troubleshooting suggestions. The native integration diagnostics export uses an allow-list of version, counts, retention, storage flags and selected provider totals. It omits coordinates, names, room values, service identifiers and keys. Keep regular HA backups. Unreadable history can prevent startup to avoid overwriting saved data.
+
+### Regional coverage matrix
+
+The atlas is a directory of potential coverage. Check the timestamp and status at each place. Only configured and eligible sources are requested. The review below added references, with no new automatic polling.
+
+| Region | Integrated coverage | Additional source reviewed for 1.0 |
+| --- | --- | --- |
+| Worldwide | NASA satellite detections, optional weather and modelled particles | Individual passes and forecast coverage vary |
+| Europe | Optional local HA MeteoAlarm and FWI inputs | [EFFIS downloads](https://forest-fire.emergency.copernicus.eu/downloads-instructions) document WMS layers. A risk layer does not identify a confirmed incident. |
+| Canada | British Columbia and optional national data | [Alberta wildfire maps and data](https://www.alberta.ca/wildfire-maps-and-data) link to GIS downloads. Provincial record matching is unverified. |
+| Australia | NSW, Queensland and optional SA and WA data | [ACT Emergency Services](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) lists alert feeds. Redistribution and incident mapping need verification. |
+| New Zealand | Satellite and model coverage | [Fire and Emergency NZ](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) offers a seven-day extract with completeness limitations. |
+| South America | Optional previous-day INPE context | [INPE open data](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) also lists higher-frequency products. No additional stream is enabled. |
+| Southern Africa | Global satellite and model sources | [AFIS](https://afis.co.za/afisapi/) documents authenticated data access. No credentials or Fire Watch ZA installation are required. |
+
+The existing US agency and boundary sources, optional NOAA and NWS layers and regional restrictions are described below. Locales include English, Spanish and Brazilian Portuguese. Source material, some technical labels and generated messages may remain in English.
+
+### Validation and limits
+
+Automated testing covers installation, editing and unloading in temporary HA Core, a prior storage shape, backup round trips, malformed history, network and storage errors, quiet hours and simulated phone calls. Accelerated tests include seven days of minute ticks with a restore, 366 days of hourly operation with a 72-hour outage, 25 test monitors and a 1,000-report batch on one monitor. Dashboard checks cover layout, theme changes, visual comparison, opacity, event jumps and room evidence. The standalone preview uses fictional observations.
+
+These are automated simulations. No week-long real-time deployment, physical phone or detector testing, or live production HA upgrade was performed. A complete HA backup restore and performance on a specific household system remain unverified.
 
 ## Updates in 0.9.1
 

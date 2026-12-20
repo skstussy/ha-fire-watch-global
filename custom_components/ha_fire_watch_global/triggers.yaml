@@ -390,3 +390,11 @@ warning_expired:
         device:
           filter:
             - integration: ha_fire_watch_global
+provider_degraded:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global

@@ -747,6 +747,15 @@
           "name": "Monitoring place"
         }
       }
+    },
+    "provider_degraded": {
+      "name": "Provider unusable for three successive refreshes",
+      "description": "Provider unusable for three successive refreshes.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
     }
   },
   "entity": {

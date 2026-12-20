@@ -720,3 +720,121 @@ def test_briefing_wall_atlas_and_replay(browser, width, language):
     assert "Demo 17" in p.locator("ha-card").inner_text()
     assert not errors
     p.close()
+
+
+@pytest.mark.parametrize(
+    "width,lang", [(320, "en-GB"), (390, "es"), (768, "pt-BR"), (1440, "en-GB")]
+)
+def test_stable_ui(browser, width, lang):
+    p = browser.new_page(viewport={"width": width, "height": 970}, reduced_motion="reduce")
+    p.set_default_timeout(7000)
+    p.clock.set_fixed_time("2026-12-20T10:15:00Z")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda req: errors.append(req.url) if req.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".focus10").wait_for()
+    p.evaluate(
+        """lang=>{window.c10=document.querySelector('fire-watch-global'); c10.h.language=lang; c10.h.callService=()=>{throw Error('no calls')};c10.draw()}""",
+        lang,
+    )
+
+    def click(name):
+        p.locator('[data-do="' + name + '"]').first.click()
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1"), name
+
+    click("ten-why")
+    assert p.locator(".why10 article").count() >= 5
+    p.evaluate(
+        """()=>{c10.style.setProperty('--primary-color','#792347');c10.style.setProperty('--ha-card-background','#efefdf');c10.style.setProperty('--primary-text-color','#260024');}"""
+    )
+    p.wait_for_function(
+        "getComputedStyle(c10.shadowRoot.querySelector('.focus10')).color==='rgb(38, 0, 36)'"
+    )
+    assert (
+        p.locator("ha-card").evaluate("el=>getComputedStyle(el).backgroundColor")
+        == "rgb(239, 239, 223)"
+    )
+    assert p.locator(".ribbon10 button").count() == 48
+    click("ten-hour-4")
+    assert p.evaluate("c10.hour===4&&c10.view==='air'")
+    click("view-overview")
+    click("ten-prev")
+    assert p.locator(".film10").is_visible()
+    before = p.evaluate("c10.cursor")
+    click("ten-theatre")
+    assert p.locator(".theatre10 .map").is_visible()
+    click("ten-prev")
+    assert p.evaluate("c10.cursor") < before
+    click("ten-next")
+    assert p.evaluate("c10.cursor") == before
+    click("ten-theatre")
+    click("live")
+    click("view-map")
+    p.locator("#opacity10 summary").click()
+    p.locator('[data-alpha="0"]').evaluate(
+        "el=>{el.value=45;el.dispatchEvent(new Event('change'))}"
+    )
+    click("ten-store")
+    assert p.locator(".pin").first.evaluate("e=>e.style.opacity") == "0.45"
+    p.evaluate("c10.setConfig({view:'map'})")
+    assert p.evaluate("c10.alpha10[0]") == 45
+    if not p.locator("#opacity10").evaluate("e=>e.open"):
+        p.locator("#opacity10 summary").click()
+    click("ten-reset")
+    assert p.evaluate("c10.alpha10[0]") == 100
+    click("view-incidents")
+    p.locator("#life10 summary").click()
+    assert (
+        "17.4" in p.locator("#life10").inner_text() or "17,4" in p.locator("#life10").inner_text()
+    )
+    click("view-house")
+    assert p.locator(".rooms9 .spark10").count() == 3
+    p.evaluate("c10.setConfig({layout:'compact',theme:'contrast'})")
+    assert p.locator(".compact10.mode-contrast .hero10").is_visible()
+    p.evaluate("c10.hass={...c10.h,connected:false}")
+    assert p.locator(".level-incomplete").is_visible()
+    assert not errors
+    p.close()
+
+
+def test_theme_visual_comparison(browser):
+    page = browser.new_page(viewport={"width": 1100, "height": 900}, reduced_motion="reduce")
+    page.set_default_timeout(8000)
+    page.clock.set_fixed_time("2026-12-20T10:15:00Z")
+    page.goto(preview().as_uri())
+    hero = page.locator(".hero10")
+    hero.wait_for()
+
+    def capture(color, ink):
+        page.evaluate(
+            """([color,ink])=>{const c=document.querySelector('fire-watch-global');c.style.setProperty('--ha-card-background',color);c.style.setProperty('--primary-text-color',ink);c.draw()}""",
+            [color, ink],
+        )
+        return hero.screenshot(animations="disabled")
+
+    day = capture("#ffffff", "#152037")
+    night = capture("#152037", "#ffffff")
+    assert day != night
+    # Compare pixels in this engine. Anti-aliasing can change on a second paint.
+    from base64 import b64encode
+
+    restored = capture("#ffffff", "#152037")
+    light_change, roundtrip = page.evaluate(
+        """async images=>{
+      const data=await Promise.all(images.map(async url=>{
+        const img=new Image();img.src=url;await img.decode();
+        const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+        const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+        return ctx.getImageData(0,0,img.width,img.height).data;
+      }));
+      return data.slice(1).map(buf=>{
+        if(buf.length!==data[0].length)return 1;
+        let diff=0;for(let i=0;i<buf.length;i+=4)if(Math.abs(buf[i]-data[0][i])>20)diff++;
+        return 4*diff/buf.length
+      })
+    }""",
+        ["data:image/png;base64," + b64encode(image).decode() for image in (day, night, restored)],
+    )
+    assert light_change > 0.5 and roundtrip < 0.02
+    page.close()

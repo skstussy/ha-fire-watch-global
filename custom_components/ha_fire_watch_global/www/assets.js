@@ -258,4 +258,84 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--aqu
 @container(max-width:680px){.tiles9{grid-template-columns:repeat(2,minmax(0,1fr))}.evo9{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.evo9>div:first-child{grid-column:1/-1}.brief9 .mast8{row-gap:8px}.screen9 .tiles9 button{min-height:104px}}
 @media(forced-colors:active){.atlas9 .yes9{fill:LinkText}.atlas9 .picked9{fill:Highlight}.brief9 button{border:1px solid ButtonText}}
 
+
+ha-card.mode-auto{font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,inherit));--accent:var(--primary-color,#087f74);--amber:var(--warning-color,#e68924);--aqua:var(--success-color,var(--accent));--hair:var(--divider-color,color-mix(in srgb,var(--ink) 15%,transparent));border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--hair));box-shadow:var(--ha-card-box-shadow,none)}
+ha-card.mode-auto :is(input,select,option,textarea){background:var(--input-fill-color,var(--paper));color:var(--input-ink-color,var(--ink));accent-color:var(--accent)}
+ha-card :is(h1,h2,h3,.brand,.num){font-family:var(--ha-font-family-heading,inherit)}
+ha-card :is(button,a,input,select,summary):focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.focus10,.line10,.pill10,.hero10{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.focus10{padding:12px 18px;justify-content:space-between;--status:var(--accent);background:linear-gradient(105deg,color-mix(in srgb,var(--status) 9%,transparent),transparent 70%);border-bottom:1px solid var(--hair)}
+.focus10.level-watch{--status:var(--amber)}.focus10.level-alarm,.focus10.level-priority{--status:var(--error-color,#f15e45)}.focus10.level-incomplete{--status:var(--muted)}
+.line10 strong{font-size:16px}.line10>span{font-size:12px;color:var(--muted)}.line10 button{font-size:12px}
+.pill10{padding:6px 10px;gap:8px;border:1px solid color-mix(in srgb,var(--status) 50%,transparent);border-radius:30px;background:color-mix(in srgb,var(--status) 12%,var(--paper));font-weight:750;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pill10 i{display:inline-block;border-radius:100%;height:9px;width:9px;background:var(--status);box-shadow:0 0 0 4px color-mix(in srgb,var(--status) 16%,transparent)}
+.hero10{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:stretch;padding:14px 16px 0;gap:14px}
+.hero10>*{min-width:0}.hero10 .ops7{margin:0;padding:14px 18px;gap:8px;grid-template-columns:1fr 86px;grid-template-rows:auto auto}
+.hero10 .opScope{grid-row:1;grid-column:2;width:86px;height:86px;display:block}
+.hero10 .opMetric strong,.hero10 .opLead h2{font-size:clamp(18px,2.1cqw,28px)}
+.hero10 .opActions{display:grid;gap:4px}
+.hero10 .brief9{padding:16px 18px;border:1px solid var(--hair);border-radius:var(--ha-card-border-radius,16px);align-content:center}
+.hero10 .brief9 h2{font-size:clamp(17px,1.7cqw,25px);margin:8px 0;letter-spacing:-.025em}
+.hero10 .tiles9{margin:12px 0 8px;gap:6px}
+.hero10 .tiles9 button{border:0;background:var(--sub);min-height:60px;gap:1px;padding:9px 10px}
+.hero10 .tiles9 strong{font-size:clamp(19px,2.1cqw,29px)}
+.hero10 .tiles9 span{font-size:12px}
+.hero10 .stamp9{display:inline;font-size:12px;margin-left:5px}
+.hero10 .brief9>small{display:none}
+.hero10 .brief9 .mast8{gap:4px 12px}
+.hero10 .brief9 .mast8>div:first-child{display:none}
+.hero10 .brief9 .mast8 button{font-size:12px;padding:4px 10px;min-height:30px}
+.view-overview .body{margin-top:14px}
+.view-overview .strip.device{margin:10px 16px 0;min-height:34px}
+.why10,.forecast10,.film10{padding:16px;margin:14px 16px;border:1px solid var(--hair);border-radius:var(--ha-card-border-radius,16px);background:linear-gradient(135deg,var(--sub),transparent)}
+.film10{margin:0;border-radius:0;border:0;border-top:1px solid var(--hair)}
+.spark10{display:block;width:100%;height:60px;margin:6px 0;background:var(--sub);border-radius:8px}
+.why10 .rooms9{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.forecast10{order:2}.ribbon10{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:2px;margin-top:12px}
+.ribbon10 button{height:80px;position:relative;border:0;border-radius:5px 5px 0 0;min-width:0;padding:0;border-bottom:4px solid var(--aqua)}
+.ribbon10 span{font-size:10px;position:absolute;top:2px;left:0}.ribbon10 i{position:absolute;inset:auto 0 0;height:calc(var(--pc) * .72);background:color-mix(in srgb,var(--accent) 56%,transparent);border-radius:4px 4px 0 0}
+.ribbon10 .align{border-color:var(--amber)}.ribbon10 .align i{background:var(--amber)}.ribbon10 .gap{border-color:var(--muted);background:repeating-linear-gradient(45deg,transparent 0 3px,var(--sub) 3px 6px)}
+.ribbon10 button:hover,.ribbon10 button:focus-visible{background:var(--hair)}
+.reel10{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.reel10 button{font-size:12px;min-height:32px;flex:1}
+#opacity10 label{display:grid;gap:6px;font-size:12px}#opacity10 input{width:100%}
+.view-overview .body .map{min-height:360px;height:clamp(360px,42cqw,510px)}
+.view-overview.wall9 .map{height:clamp(390px,53vh,850px)}
+.compact10 .body{grid-template-columns:minmax(0,1fr)}.compact10 .hero10{grid-template-columns:1fr}
+.compact10 .body .map{height:350px;min-height:300px}
+.compact10 .hero10 .ops7{grid-template-columns:1fr auto}.compact10 .hero10 .opScope{display:none}
+.compact10 .hero10 .opActions{display:flex}
+@container(max-width:930px){
+ .hero10{grid-template-columns:1fr;padding:10px 12px 0;gap:10px}.hero10 .ops7{grid-template-columns:minmax(0,1fr) auto auto;padding:12px;grid-template-rows:auto}
+ .hero10 .opScope{display:none}.hero10 .brief9{padding:10px 14px}.hero10 .opLead h2{margin:3px 0}.hero10 .opActions button{min-height:32px}
+}
+@container(max-width:620px){
+ .focus10{gap:5px;padding:10px 12px}.line10{gap:6px 10px;justify-content:space-between;width:100%}.line10>span{font-size:11px}.hero10{gap:8px;padding:10px 9px 0}
+ .hero10 .ops7{grid-template-columns:minmax(0,1fr) auto;grid-row:1;padding:10px 12px;gap:6px}
+ .hero10 .opActions{display:flex;grid-column:1/-1}
+ .hero10 .tiles9{grid-template-columns:1fr 1fr;margin-top:6px;gap:4px}
+ .hero10 .tiles9 button{grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:8px;min-height:48px}
+ .hero10 .tiles9 span{font-size:11px}
+ .hero10 .brief9 h2{font-size:16px}
+ .hero10 .brief9 .mast8{font-size:11px}.hero10 .brief9 .mast8 small{display:none}
+ .hero10 .stamp9{margin:0}
+ .view-overview .body .map{min-height:300px;height:45vh}
+ .view-overview .strip.device{margin:8px 9px 0}.why10,.forecast10{padding:12px;margin:10px 9px}
+ .ribbon10{gap:1px}.ribbon10 span{font-size:9px}
+ .view-overview .command{order:3}
+}
+@media(forced-colors:active){.ribbon10 button,.line10 button,.pill10{border:1px solid ButtonText}.ribbon10 .align{border-bottom:5px solid Highlight}}
+@media(prefers-reduced-motion:no-preference){.film10 .mast8{animation:fwg-enter .22s ease-out}.map .pin{transition:box-shadow .18s ease}.ribbon10 button{transition:background .2s}}
+@keyframes fwg-enter{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.no-animation *{animation:none!important;transition:none!important}
+
+.hero10 .tiles9 button strong,.rooms9 article strong{color:color-mix(in srgb,var(--accent) 37%,var(--ink))}
+.hero10 .tiles9 button:first-child strong{color:color-mix(in srgb,var(--amber) 52%,var(--ink))}
+.hero10 .tiles9 button:hover{outline:1px solid var(--accent)}
+.change10{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:12px;color:var(--ink);margin-top:6px}.change10 small{color:var(--muted)}
+.theatre10>.body{grid-template-columns:1fr;order:0}.theatre10>.body aside,.theatre10>.hero10,.theatre10>.command,.theatre10>.stats,.theatre10>.forecast10{display:none}
+.theatre10>.body .map,:host(:fullscreen) .theatre10>.body .map{height:clamp(300px,55vh,940px);min-height:300px}
+.theatre10>.body .reel10 button{min-height:42px}
+@container (max-width:620px){.hero10 .brief9{padding:10px}.change10 small{font-size:11px}.hero10 .brief9 .mast8 button{min-height:38px}.reel10 button{min-width:42%;min-height:40px}.compact10 .hero10 .opActions{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){.map .pin,.agencyPin{border:2px solid CanvasText}.map .pin.chosen{outline:3px solid Highlight}.spark10 path{stroke:CanvasText}}
 `;

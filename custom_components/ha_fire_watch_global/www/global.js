@@ -27,7 +27,7 @@ const agencyLinks={CA:'https://cwfis.cfs.nrcan.gc.ca/en/',SA:'https://www.cfs.sa
 // Keep visit times local to this browser and user. Do not persist location data.
 // Place-level command view. All labels derived from provider data are escaped.
 function commandView(c,weather,aligned){
- const d=c.d,alert=d.alarms?.some(k=>c.h.states[k]?.state==='on');
+ const d=c.d,alert=d.alarms?.some(k=>c.h.states[k]?.state==='on'&&!c.h.states[k]?.attributes?.restored);
  const reports=(d.reports||[]).filter(r=>!r.missing&&!r.out&&(!r.expires||r.expires>c.now)&&c.usable(r.agency));
  const edge=r=>r.edge!=null&&(!r.boundary||c.usable(r.boundary))?r.edge:null;
  const distance=r=>Math.min(r.km,edge(r)??Infinity);
@@ -192,7 +192,7 @@ function caseDesk(c){
  <div>${row('Last archived edge',last?.edge!=null?c.distance(last.edge):'—')}
  ${row('Boundary publication',c.date(last?.published))}
  ${nums.length>1?spark(nums):''}<small>${edges.length} archived distances · changes can reflect mapping revisions or coverage gaps.</small></div></div>
- ${investigate9(c,r)}${evidenceRail(c,r)}<div class="row">${button('case-map','Locate','View this report on map')}${button('case-replay','Replay history','Replay incident observations')}
+ ${lifetime10(c,r)}${investigate9(c,r)}${evidenceRail(c,r)}<div class="row">${button('case-map','Locate','View this report on map')}${button('case-replay','Replay history','Replay incident observations')}
  ${!changed&&i>=0&&current&&c.editable&&!d.watch[r.id].ack?button('confirmcase','Acknowledge update','Acknowledge displayed incident update'):''}</div></section>`
 }
 function routesPreview(c){
@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'0.9.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.0.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -313,6 +313,7 @@ function homePanel(c,air,online){
 function notifications(c){
  const d=c.d,p=d.profile;
  return `${p?`<section class="horizon"><div class="row"><span class="eyebrow">Delivery preferences</span><b>${p.phones} selected</b></div>
+ ${row('Notification profile',esc(d.focus?.policy||'home'))}
  ${row('Local quiet hours',p.quiet[0]===p.quiet[1]?'Disabled':p.quiet.map(v=>String(v).padStart(2,'0')+':00').join(' – '))}
  ${row('Escalation',p.escalate?'Enabled':'Off')}${row('Agency updates',p.agency?'Enabled':'Off')}
  <small>Change recipients, events and sound requests in integration options.</small></section>`:''}
@@ -321,7 +322,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.9.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.0.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -628,6 +629,131 @@ function replay8(c){
  <small>Service acceptance cannot verify delivery to a phone.</small></section>`
 }
 
+
+// Property briefing. Times and evidence always belong to the selected place.
+function check10(c){
+ const d=c.d,f=d.focus,issues=[];
+ if(!current10(c))issues.push('Check the Home Assistant connection and refresh time.');
+ if(d.storage_error)issues.push('Check storage before relying on phone delivery.');
+ if(d.limited)issues.push('History limited. Review the monitoring radius.');
+ if(d.models&&(!c.usable('Weather')||!c.usable('Air')))issues.push('Forecast missing. Check provider status and refresh time.');
+ if((d.room_quality||[]).some(r=>r.status!=='current'))issues.push('Review PM2.5 units and sample times in Home safety.');
+ if((d.room_quality||[]).length&&d.retention<4)issues.push('Allow four or more history days for hourly comparisons.');
+ if(f?.equipment?.some(r=>['missing','stale','low'].includes(r.status)))issues.push('Check equipment reports or battery levels.');
+ if(f?.due)issues.push('Review equipment and set the next date in options.');
+ if(f?.degraded?.length)issues.push('Three failed refreshes · '+esc(f.degraded.join(', ')));
+ if(d.boundary_gap)issues.push('Check the last published boundary.');
+ return `<section class="why10"><div class="mast8"><b class="eyebrow">Configuration checks</b><span>${issues.length} · ${esc(d.zone)}</span></div>
+ ${issues.map(msg=>`<p class="hint warn">${msg}</p>`).join('')||'<small>No local configuration issues detected.</small>'}
+ ${row('Notification profile',esc(f?.policy||'home'))}
+ <small>${words9(c,'Local checks only. Verify the selected country, time zone and provider coverage.','Comprobaciones locales. Verifica país, zona horaria y cobertura.','Verificações locais. Confira país, fuso horário e cobertura.')}</small></section>`
+}
+function changes10(c){
+ const d=c.d,f=d.focus;
+ if(!current10(c))return '';
+ const r=d.room_quality||[],indoor=r.filter(x=>x.status==='current'&&x.key!=='outdoor'&&x.baseline!=null),rising=indoor.filter(x=>x.value>x.baseline+5);
+ const text=indoor.length?words9(c,'Above typical indoor PM2.5','PM2,5 interior sobre lo habitual','PM2,5 interno acima do habitual')+' · '+rising.length+'/'+indoor.length:'';
+ const last=d.milestones?.find(m=>m.t<=c.now&&c.now-m.t<86400);
+ return `<div class="change10">${text?`<span>${text}</span>`:''}${last?`<span>${eventName9(c,last.kind)} · ${c.date(last.t)}</span>`:''}<small>${words9(c,'Satellite heat is unconfirmed. Gaps cannot establish safety.','Calor sin confirmar. La falta de datos no garantiza seguridad.','Calor não confirmado. Dados ausentes não garantem segurança.')}</small></div>`
+}
+
+const terms10={
+ provider_degraded:["Provider degraded","Fuente degradada","Fonte degradada"],
+ alarm:['Physical alarm','Alarma física','Alarme físico'],priority:['Priority','Prioridad','Prioridade'],watch:['Watch','Vigilancia','Atenção'],incomplete:['Incomplete','Incompleto','Incompleto'],monitoring:['Monitoring','Observando','Monitorando'],
+ inner:['Inner zone report','Informe en zona interior','Relatório na zona interna'],warning:['Regional warning','Aviso regional','Alerta regional'],paired:['Outdoor then indoor rise','Subida exterior e interior','Elevação externa e interna'],sustained:['Sustained PM2.5','PM2,5 persistente','PM2,5 persistente'],agency:['Agency report','Informe oficial','Relatório oficial'],heat:['Satellite heat','Calor satelital','Calor de satélite'],particles:['Elevated PM2.5','PM2,5 elevado','PM2,5 elevado'],signals:['Smoke indicators','Indicios de humo','Indícios de fumaça'],
+ attention_change:['Attention changed','Cambio de atención','Atenção alterada'],possible_infiltration:['Possible infiltration','Posible infiltración','Possível infiltração'],room_elevated:['Room above threshold','Habitación sobre el umbral','Cômodo acima do limite'],sustained_room:['Sustained particles','Partículas persistentes','Partículas persistentes'],persistent_gap:['Satellite gap · 1 h','Cobertura incompleta · 1 h','Cobertura incompleta · 1 h'],maintenance_due:['Equipment review due','Revisión pendiente','Revisão pendente'],indicator_agreement:['Indicators coincide','Indicios coinciden','Indícios coincidem'],warning_expired:['Warning time elapsed','Aviso vencido','Alerta vencido']
+};
+function term10(c,k){return terms10[k]?words9(c,...terms10[k]):esc(k)}
+const current10=c=>c.online&&c.d.focus&&c.now>=c.d.focus.at&&c.now-c.d.focus.at<180;
+function focus10(c){
+ const d=c.d,f=d.focus,valid=current10(c),alert=c.online&&d.alarms?.some(id=>c.h.states[id]?.state==='on'&&!c.h.states[id].attributes?.restored);
+ const level=alert?'alarm':valid?f.attention:'incomplete';
+ const reasons=valid?f.reasons.map(k=>term10(c,k)).join(' · '):'';
+ const hours=d.windows?.find(x=>x.end>c.now);
+ const gap=valid&&f.gaps.length?' · '+esc(f.gaps.join(', ')):'';
+ const read=d.room_quality?.filter(r=>r.status==='current'&&r.at<=c.now&&c.now-r.at<=1800)||[];
+ const texts=[valid&&hours&&c.usable('Weather')?words9(c,'Possible alignment','Posible alineación','Possível alinhamento')+' '+c.date(hours.start,false)+' – '+c.date(hours.end,false):'',valid&&read.length?words9(c,'PM2.5 sensors','Sensores PM2,5','Sensores PM2,5')+' · '+read.length+'/'+d.room_quality.length:''].filter(Boolean);
+ return `<div class="focus10 level-${level}"><div class="line10"><div class="pill10"><i></i>${term10(c,level)}</div><strong>${esc(d.name)}</strong><span>${reasons||words9(c,'Check coverage','Ver cobertura','Ver cobertura')}${gap}</span></div>
+ <div class="line10"><span>${texts.join(' · ')}</span>${button('ten-why',words9(c,'Why this level','Ver motivos','Ver motivos')+(c.why10?' −':' +'),'Evidence',!!c.why10)}</div></div>
+ ${c.why10?evidence10(c):''}`
+}
+function evidence10(c){
+ const d=c.d,f=d.focus,valid=current10(c);
+ const summaries=[['Satellite heat',['NOAA-20','NOAA-21','MODIS']],['Agency reports',d.agency_sources||[]],['Boundary',Object.keys(d.health).filter(k=>/boundary/i.test(k))],['Wind alignment',['Weather']],['PM2.5 forecast',['Air']]];
+ return `<section class="why10"><div class="rooms9">${summaries.map(([label,names])=>`<article><b>${label}</b>${names.length?names.map(k=>row(esc(k),valid&&c.usable(k)?c.date(d.health[k].stamp):'—')).join(''):'<small>—</small>'}</article>`).join('')}
+ <article><b>PM2.5</b>${(d.room_quality||[]).map(r=>row(esc(r.name),valid?esc(r.status):'—')).join('')||'—'}</article></div>
+ <small>${words9(c,'Active detector → alarm. Inner report, active warning, sustained or paired particles → priority. Other indicators → watch. Missing coverage stays visible. Muted cells remain on the dashboard.','Detector activo → alarma. Informe interior, aviso o partículas persistentes o coincidentes → prioridad. Otros indicios → vigilancia. Las celdas silenciadas siguen visibles.','Detector ativo → alarme. Relatório interno, aviso ou partículas persistentes ou coincidentes → prioridade. Outros indícios → atenção. Células silenciadas permanecem visíveis.')}</small></section>`
+}
+function chart10(rows,limit){
+ if(!rows?.length)return '';
+ const max=Math.max(limit||1,...rows.map(x=>x[1])),end=rows.at(-1)[0],px=t=>240-(end-t)/360,py=v=>48-44*v/max;
+ let path='';
+ rows.forEach(([t,v],i)=>{path+=(i&&t-rows[i-1][0]<=1800?'L':'M')+px(t)+' '+py(v)+' '});
+ return `<svg class="spark10" viewBox="0 0 240 52" role="img" aria-label="PM2.5 · 24 h"><path d="M0 ${py(limit)}H240" stroke="var(--amber)" stroke-dasharray="4 3"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>${rows.map(([t,v])=>`<circle cx="${px(t)}" cy="${py(v)}" r="1.35" fill="${v>=limit?'var(--amber)':'var(--accent)'}"/>`).join('')}</svg>`
+}
+function room10(c,r){
+ if(!r.spark)return '';
+ return chart10(r.spark,r.limit)+row('Peak · µg/m³',r.peak==null?'—':c.fmt(r.peak))+row('Above threshold',Math.round(r.elevated/60)+' min')+row('Observed',Math.round(r.coverage/60)+' min')+`<small>${c.d.retention||7} d · ${r.limit} µg/m³</small>`+
+ (r.history.length?`<details><summary>Recent episodes</summary>${r.history.map(v=>row(c.date(v.start),Math.round((v.end-v.start)/60)+' min')).join('')}</details>`:'')
+}
+function household10(c){
+ const d=c.d,f=d.focus;if(!f)return '';
+ const active=current10(c),names=(f.possible||[]).map(v=>esc(d.room_quality[v.index]?.name)+' · +'+Math.round(v.lag/60)+' min');
+ return `<section class="why10"><div class="mast8"><b class="eyebrow">Equipment readiness</b><span>${f.maintenance?esc(f.maintenance)+' · '+(f.due?'Review due':'Scheduled'):'No review scheduled'}</span></div>
+ <div class="rooms9">${f.equipment.map(r=>`<article><div class="mast8"><b>${esc(r.name)}</b><strong>${active?esc(r.status):'—'}</strong></div><small>${esc(r.kind)} · ${r.value!=null?r.value+'% · ':''}${c.date(r.at)}</small></article>`).join('')||'<small>Add compatible Home Assistant entities under integration options.</small>'}</div>
+ <b>${term10(c,'possible_infiltration')}</b><p>${active&&names.length?names.join(' / '):'—'}</p>
+ <small>${words9(c,'Sustained outdoor PM2.5 followed by indoor PM2.5 within two hours. Wind, overhead smoke and forecasts are separate clues. Cooking, dust and other sources remain possible.','PM2,5 exterior persistente seguido del interior en dos horas. Viento, humo y previsiones son indicios separados. Puede haber otras fuentes.','PM2,5 externo persistente seguido do interno em duas horas. Vento, fumaça e previsões são indícios separados. Outras fontes são possíveis.')}</small></section>`
+}
+function lifetime10(c,r){
+ const life=c.d.lifecycles?.[r.id];if(!life)return '';
+ const pts=c.d.points.filter(p=>r.matches?.includes(p.group)).sort((a,b)=>a.t-b.t);
+ return `<details id="life10" class="invest9"><summary>Agency history · ${c.date(life.first)} → ${c.date(life.last)}</summary>
+ ${row('Closest mapped edge',life.closest==null?'—':c.distance(life.closest)+' · '+c.date(life.closest_at))}
+ ${life.changes.map(([t,k,v])=>row(c.date(t)+' · '+esc(k),k==='boundary'?c.distance(v):esc(v))).join('')}
+ ${row('Nearby heat',pts.length?c.date(pts[0].t)+' → '+c.date(pts.at(-1).t):'—')}
+ ${row('Instruments',esc([...new Set(pts.map(x=>x.source))].join(' + '))||'—')}
+ <small>Nearby heat and particles cannot be attributed to this incident.</small></details>`
+}
+function outlook10(c){
+ const d=c.d;if(!d.models||!d.outlook?.length)return '';
+ const fresh=current10(c),wind=fresh&&c.usable('Weather'),air=fresh&&c.usable('Air');
+ const rows=d.outlook.slice(0,48),max=Math.max(d.threshold||35,...rows.map(r=>r.pm||0));
+ return `<section class="forecast10"><div class="mast8"><b class="eyebrow">48 h · ${words9(c,'Wind and particles','Viento y partículas','Vento e partículas')}</b><small>${esc(d.zone)} · PM2.5 µg/m³</small></div>
+ <div class="ribbon10">${rows.map((r,i)=>{const w=wind&&d.Weather.find(v=>v.t===r.t),pm=air?r.pm:null;
+ const note=c.date(r.t)+' · '+(w?compass(w.wind_direction_10m):'—')+' · '+(pm??'—');
+ return `<button data-do="ten-hour-${i}" title="${esc(note)}" aria-label="${esc(note)}" class="${!wind||r.aligned==null?'gap':r.aligned?'align':'other'}" style="--pc:${pm!=null?Math.max(3,pm*100/max):0}%"><span>${i%4===0&&w?compass(w.wind_direction_10m):''}</span><i></i></button>`}).join('')}</div><div class="hours"><span>0 h</span><span>+12 h</span><span>+24 h</span><span>+36 h</span><span>+48 h</span></div>
+ <small>Each hour assumes recent heat persists. Amber shows wind alignment, teal shows no alignment, grey means missing. Bar height shows modelled PM2.5.</small></section>`
+}
+function navigate10(c,direction){
+ const t=c.cursor||c.now,cut=c.now-c.hours*3600;
+ const stamps=[...c.d.points.map(p=>p.t),...c.d.reports.flatMap(r=>(r.history||[]).map(row=>row[0])),...(c.d.milestones||[]).map(m=>m.t)].filter(x=>x>=cut&&x<=c.now&&direction*(x-t)>0);
+ c.stop();c.seek(stamps.length?(direction>0?Math.min(...stamps):Math.max(...stamps)):direction>0?c.now:cut)
+}
+function replay10(c,t){
+ const d=c.d;
+ const source=(d.points||[]).filter(p=>p.t===t).map(p=>esc(p.source)).join(' · ');
+ const changes=d.reports.flatMap(r=>(r.history||[]).filter(v=>v[0]===t).map(v=>esc(r.name)+' · '+esc(v[1])));
+ const a=d.archive?.find(v=>v.t<=t&&v.t+3600>t);
+ const samples=(d.measurements?.indoor||[]).filter(r=>r[0]<=t&&t-r[0]<86400);
+ return `<div class="film10"><div class="mast8"><b>${c.date(t)} · ${esc(d.zone)}</b><small>${source} ${changes.join(' · ')} ${(d.milestones||[]).filter(m=>m.t===t).map(m=>eventName9(c,m.kind)).join(' · ')}</small></div>
+ <div class="grid8"><div>${row('Wind from',a?compass(a.wind_direction_10m):'—')}${row('Indoor',particle(c,sampleAt(c,'indoor',t)?.[1]))}${row('Outdoor',particle(c,sampleAt(c,'outdoor',t)?.[1]))}</div>
+ <div>${samples.length?chart10(samples,d.threshold||35):'—'}<small>Indoor · PM2.5 · 24 h</small></div></div></div>`
+}
+function tools10(c){
+ return `<details id="opacity10" class="strip"><summary>Layer opacity</summary><div class="rooms9">${['Heat','Agency','Smoke','Wind'].map((name,i)=>`<label>${name} <input type="range" min="15" max="100" data-alpha="${i}" value="${c.alpha10[i]}" aria-label="${name} opacity"></label>`).join('')}</div>${button('ten-store','Remember layers','Remember layers')} ${button('ten-reset','Reset layers','Reset layers')} <small>${esc(c.notice10||'')}</small></details>`
+}
+function prefs10(c,op){
+ const keys=['heat','showReports','showSmoke','rings','wind','corridor','confidence'];
+ const name='fwg-layer-1-'+(c.h.user?.id||'demo')+'-'+c.idPlace;
+ try{
+ if(op==='reset'){localStorage.removeItem(name);c.alpha10=[100,100,100,100];for(const k of keys)c[k]=c.settings[k]??true;c.notice10='Defaults restored';return}
+ if(op==='store'){localStorage.setItem(name,JSON.stringify({alpha:c.alpha10,...Object.fromEntries(keys.map(k=>[k,c[k]]))}));c.notice10='Saved on this browser';return}
+ const data=JSON.parse(localStorage.getItem(name)||'{}');
+ if(data.alpha?.length===4&&data.alpha.every(n=>Number.isFinite(n)&&n>=15&&n<=100))c.alpha10=data.alpha;
+ for(const k of keys)if(typeof data[k]==='boolean')c[k]=data[k]
+ }catch{c.notice10='Browser storage unavailable'}
+}
+
 // Evidence panels share the card's data and theme. No map tiles or API requests.
 function words9(c,en,es,pt){
  const lang=c.h.language||'en';
@@ -651,14 +777,15 @@ function brief9(c,wall=false){
  <div class="mast8"><b class="eyebrow">${wall?esc(d.name):words9(c,'Property briefing','Resumen local','Resumo local')}</b><span>${clock} · ${esc(d.zone)}</span></div>
  <h2>${sentence}</h2>
  <div class="tiles9">
- ${[[multi,'Multi-satellite groups','timeline'],[delta==null?'—':(delta>0?'+':'')+delta,'Heat change · 6 h','timeline'],[agency?active.length+(d.reports_limited||d.boundary_gap||d.agency_sources?.some(k=>!c.usable(k))?'+':''):'—','Agency reports','incidents'],[ok?b.count+' / '+Object.values(b.facts).filter(v=>v!=null).length:'—','Smoke indicators','air']].map(([v,k,id])=>button('view9-'+id,'<strong>'+v+'</strong><span>'+k+'</span>',k)).join('')}
+ ${[[multi,'Multi-satellite groups','timeline'],[delta==null?'—':(delta>0?'+':'')+delta,'Heat change · 6 h','timeline'],[agency?active.length+(d.reports_limited||d.boundary_gap||d.agency_sources?.some(k=>!c.usable(k))?'+':''):'—','Agency reports','incidents'],[ok&&Object.values(b.facts).some(v=>v!=null)?b.count+' / '+Object.values(b.facts).filter(v=>v!=null).length:'—','Smoke indicators','air']].map(([v,k,id])=>button('view9-'+id,'<strong>'+v+'</strong><span>'+k+'</span>',k)).join('')}
  </div>
  <div class="mast8"><div><small>Possible wind alignment</small><b class="stamp9">${context}</b></div><div><small>Last refresh</small><b class="stamp9">${c.date(d.updated)}</b></div>${button('nine-wall',wall?'Exit wall display':'Wall display','Wall display',wall)}</div>
  <small>${words9(c,'Heat is unconfirmed. Indicators are independent observations and estimates. Missing data cannot establish safety.','Calor sin confirmar. Los indicadores son observaciones y estimaciones independientes. La falta de datos no garantiza seguridad.','Calor não confirmado. Os indicadores são observações e estimativas independentes. Dados ausentes não garantem segurança.')}</small>
- ${marks.length?`<div class="marks">${marks.slice(0,4).map(m=>`<span>${c.date(m.t)} · ${eventName9(c,m.kind)}</span>`).join('')}</div>`:''}
+ ${changes10(c)}${marks.length?`<div class="marks">${marks.slice(0,4).map(m=>`<span>${c.date(m.t)} · ${eventName9(c,m.kind)}</span>`).join('')}</div>`:''}
  </section>`
 }
 function eventName9(c,key){
+ if(terms10[key])return term10(c,key);
  const names={multi_satellite:['Multi-satellite group','Grupo multisatélite','Grupo multissatélite'],heat_increase:['More heat detections','Más detecciones de calor','Mais detecções de calor'],air_return:['Near baseline','Cerca del nivel habitual','Perto do nível habitual'],smoke_stronger:['More smoke indicators','Más indicios de humo','Mais indícios de fumaça'],smoke_weaker:['Fewer smoke indicators','Menos indicios de humo','Menos indícios de fumaça'],warning_cancelled:['Warning cancelled','Aviso cancelado','Alerta cancelado'],essential_loss:['Satellite coverage lost','Pérdida de cobertura','Perda de cobertura']};
  return names[key]?words9(c,...names[key]):esc(key)
 }
@@ -676,10 +803,10 @@ function roomDesk9(c){
  const rooms=c.d.room_quality||[];
  if(!rooms.length)return '';
  return `<section class="lab8"><div class="mast8"><b class="eyebrow">Room comparison</b><small>PM2.5 · µg/m³</small></div><div class="rooms9">${rooms.map(r=>{
- const status=!c.online?'Disconnected':r.at&&c.now-r.at>1800?'stale':r.status;
- const valid=status==='current';
+ const status=!c.online?'Disconnected':!current10(c)?'stale':r.at&&c.now-r.at>1800?'stale':r.status;
+ const valid=status==='current'&&current10(c);
  return `<article><div class="mast8"><b>${esc(r.name)}</b><small>${esc(status)}</small></div><strong>${valid?c.fmt(r.value):'—'}</strong>
- ${row('Typical this hour',r.baseline!=null?c.fmt(r.baseline):'—')}
+ ${room10(c,r)}${row('Typical this hour',r.baseline!=null?c.fmt(r.baseline):'—')}
  ${row('Prior days',r.days)}
  ${row('Last return',valid&&r.returned?c.date(r.returned.t)+' · '+Math.round(r.returned.duration/60)+' min':'—')}
  ${valid&&r.since?row('Above baseline since',c.date(r.since)):''}
@@ -729,6 +856,9 @@ const provider9={
  US:['US NIFC','Agency · US','https://www.nifc.gov/'],CA:['Canadian Wildland Fire Information System','Federal + BC','https://cwfis.cfs.nrcan.gc.ca/'],AU:['Australia','NSW · QLD · SA · WA','https://www.rfs.nsw.gov.au/'],NZ:['Fire and Emergency NZ','Public reports','https://www.fireandemergency.nz/incidents-and-news/incident-reports/'],PT:['IPMA','Regional fire risk','https://api.ipma.pt/'],BR:['INPE GOES-19','Previous UTC day','https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/'],ZA:['AFIS','Account required','https://www.afis.co.za/afisapi/']
 };
 const resources9=[
+ ['Alberta','Wildfire maps and data','https://www.alberta.ca/wildfire-maps-and-data'],
+ ['ACT','Public reports','https://esa.act.gov.au/be-emergency-ready/warnings-alerts'],
+ ['EFFIS','Regional fire risk','https://forest-fire.emergency.copernicus.eu/downloads-instructions'],
  ['Victoria','Access by request','https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed'],
  ['Tasmania','Public reports','https://alert.tas.gov.au/'],
  ['Northern Territory','Public reports','https://pfes.nt.gov.au/fire-and-rescue-service/fire-incident-map'],
@@ -971,6 +1101,58 @@ phrases8.push(...[
 ["Two archived outlines required for comparison.", "Se necesitan dos límites guardados para comparar.", "São necessários dois limites salvos para comparar."],
 ["Watch an agency report to follow its status and perimeter distance.", "Sigue un informe para ver su estado y distancia al perímetro.", "Acompanhe um relatório para ver estado e distância do perímetro."]
 ]);
+phrases8.push(...[
+["Equipment readiness", "Estado del equipo", "Estado do equipamento"],
+["Review due", "Revisión pendiente", "Revisão pendente"],
+["Scheduled", "Programada", "Agendada"],
+["No review scheduled", "Sin revisión programada", "Sem revisão agendada"],
+["Evidence", "Datos", "Evidências"],
+["Peak · µg/m³", "Máximo · µg/m³", "Máximo · µg/m³"],
+["Above threshold", "Sobre el umbral", "Acima do limite"],
+["Observed", "Observado", "Observado"],
+["Recent episodes", "Episodios recientes", "Episódios recentes"],
+["Closest mapped edge", "Límite más próximo", "Limite mais próximo"],
+["Nearby heat", "Calor cercano", "Calor próximo"],
+["Instruments", "Instrumentos", "Instrumentos"],
+["Layer opacity", "Opacidad de capas", "Opacidade das camadas"],
+["Remember layers", "Guardar capas", "Salvar camadas"],
+["Reset layers", "Restablecer capas", "Redefinir camadas"],
+["Defaults restored", "Valores restablecidos", "Padrões restaurados"],
+["Saved on this browser", "Guardado en este navegador", "Salvo neste navegador"],
+["Browser storage unavailable", "Almacenamiento no disponible", "Armazenamento indisponível"],
+["‹ Previous event", "‹ Evento anterior", "‹ Evento anterior"],
+["Previous event", "Evento anterior", "Evento anterior"],
+["Next event ›", "Evento siguiente ›", "Próximo evento ›"],
+["Next event", "Evento siguiente", "Próximo evento"],
+["Focus replay", "Ampliar reproducción", "Ampliar reprodução"],
+["Exit focus", "Salir", "Sair"],
+["Layers", "Capas", "Camadas"],
+["Map layers", "Capas del mapa", "Camadas do mapa"],
+["Notification profile", "Perfil de notificación", "Perfil de notificações"],
+["Configuration checks", "Revisión de configuración", "Verificações de configuração"],
+["Check the Home Assistant connection and refresh time.", "Revisa la conexión y la hora de actualización.", "Verifique a conexão e a hora da atualização."],
+["Check storage before relying on phone delivery.", "Comprueba el almacenamiento antes de usar avisos móviles.", "Verifique o armazenamento antes de usar avisos móveis."],
+["History limited. Review the monitoring radius.", "Historial limitado. Revisa el radio.", "Histórico limitado. Verifique o raio."],
+["Forecast missing. Check provider status and refresh time.", "Sin previsión. Comprueba la fuente y la hora de actualización.", "Sem previsão. Confira a fonte e a hora da atualização."],
+["Review PM2.5 units and sample times in Home safety.", "Revisa las unidades y horas de PM2,5 en Hogar.", "Verifique unidades e horários de PM2,5 em Casa."],
+["Allow four or more history days for hourly comparisons.", "Guarda al menos cuatro días para comparar por hora.", "Mantenha quatro ou mais dias para comparações por hora."],
+["Check equipment reports or battery levels.", "Comprueba informes y baterías.", "Verifique relatórios e baterias."],
+["Review equipment and set the next date in options.", "Revisa los equipos y fija la próxima fecha en opciones.", "Confira os equipamentos e marque a próxima data nas opções."],
+["Check the last published boundary.", "Comprueba el último límite publicado.", "Confira o último limite publicado."],
+["No local configuration issues detected.", "Sin problemas de configuración local detectados.", "Nenhum problema de configuração local detectado."],
+["Household · last report", "Hogar · último informe", "Casa · último relatório"],
+["reporting", "con datos", "com dados"],
+["low", "bajo", "baixo"],
+["Layout", "Diseño", "Layout"],
+["Integration", "Integración", "Integração"],
+["Compact", "Compacto", "Compacto"],
+["Standard", "Estándar", "Padrão"],
+["Wind", "Viento", "Vento"],
+["Smoke", "Humo", "Fumaça"],
+["Agency", "Agencia", "Agência"],
+["Heat", "Calor", "Calor"],
+["Boundary", "Límite", "Limite"]
+]);
 function translate8(root,lang){
  const i=lang?.startsWith('es')?1:lang?.startsWith('pt')?2:0;if(!i)return;
  const dict=new Map(phrases8.map(p=>[p[0],p[i]]));
@@ -980,7 +1162,7 @@ function translate8(root,lang){
  }
  const iter=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;while((node=iter.nextNode())){
-  if(node.parentElement?.closest('style,script,option[value^="sensor."],h2.place'))continue;
+  if(node.parentElement?.closest('style,script,option[value^="sensor."],h2.place,.line10 strong,.opLead h2,.rooms9 .mast8 b'))continue;
   const key=node.data.trim();
   if(dict.has(key))node.data=node.data.replace(key,dict.get(key))
  }
@@ -1108,7 +1290,7 @@ function waPanel(c){
 }
 function incidentMode(c){
  const d=c.d;
- const active=d.alarms?.some(k=>c.h.states[k]?.state==='on');
+ const active=d.alarms?.some(k=>c.h.states[k]?.state==='on'&&!c.h.states[k]?.attributes?.restored);
  const warning=(c.usable('WA')&&d.wa?.some(w=>!w.expires||w.expires>c.now))||(c.usable('NWS')&&d.warnings?.some(w=>w.expires>c.now));
  const report=d.reports?.find(r=>!r.missing&&!r.out&&c.usable(r.agency)&&(!r.expires||r.expires>c.now));
  if(!active&&!warning&&!report)return '';
@@ -1122,7 +1304,7 @@ class GlobalCard extends HTMLElement {
   super();this.attachShadow({mode:'open'});this.settings={};this.rings=true;this.wind=true;this.reset();
   this.resize=new ResizeObserver(()=>{if(this.clientWidth!==this.oldWidth){this.oldWidth=this.clientWidth;this.draw()}});
  }
- reset(){this.invest9=null;this.shift9=0;this.cover9="heat";this.country9=null;this.wall9=!!this.settings.wall;this.result9=null;this.ruleDraft={};this.month8=0;this.smoke8=null;this.day8=null;this.sim8=null;this.zonesOn=[true,true,true];this.otherPlaces=false;this.goes=false;this.priority=null;this.visit=null;this.caseId=null;this.before=this.after=null;this.split=false;this.pair=null;this.limit=80;this.measure=false;this.line=[];this.preset=1;this.problem='';this.highlight=null;this.message="";this.sim=null;this.showReports=true;this.showSmoke=true;this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop();this.fold=false;this.rings=true;this.wind=true;
+ reset(){this.why10=false;this.theatre10=false;this.alpha10=[100,100,100,100];this.loaded10=false;this.notice10="";this.invest9=null;this.shift9=0;this.cover9="heat";this.country9=null;this.wall9=!!this.settings.wall;this.result9=null;this.ruleDraft={};this.month8=0;this.smoke8=null;this.day8=null;this.sim8=null;this.zonesOn=[true,true,true];this.otherPlaces=false;this.goes=false;this.priority=null;this.visit=null;this.caseId=null;this.before=this.after=null;this.split=false;this.pair=null;this.limit=80;this.measure=false;this.line=[];this.preset=1;this.problem='';this.highlight=null;this.message="";this.sim=null;this.showReports=true;this.showSmoke=true;this.view=pages.includes(this.settings.view)?this.settings.view:'overview';this.scope='local';this.speed=1;this.hour=0;this.days=1;this.fwi=false;this.heat=true;this.confidence=true;this.corridor=true;this.dragging=false;this.zoom=0;this.dx=this.dy=0;this.chosen=null;this.cursor=null;this.tiles=false;this.tileError=false;this.stop();this.fold=false;this.rings=true;this.wind=true;
   for(const key of ['heat','wind','confidence','corridor','rings','showReports','showSmoke'])if(typeof this.settings[key]==='boolean')this[key]=this.settings[key];
   if(this.settings.hidden?.includes(this.view))this.view='overview';}
  connectedCallback(){
@@ -1131,7 +1313,7 @@ class GlobalCard extends HTMLElement {
   shore??=fetch(new URL('coast.json',import.meta.url)).then(r=>r.json()).catch(()=>null);
   shore.then(x=>{this.coast=x;this.draw()});this.draw();
  }
- themeStamp(){const s=getComputedStyle(this);return ['--ha-card-background','--card-background-color','--primary-color','--primary-text-color','--secondary-text-color','--accent-color','--ha-font-family-body','--divider-color'].map(k=>s.getPropertyValue(k)).join('|')}
+ themeStamp(){const s=getComputedStyle(this);return ['--ha-card-background','--card-background-color','--primary-color','--primary-text-color','--secondary-text-color','--accent-color','--ha-font-family-body','--divider-color','--warning-color','--success-color','--ha-card-border-radius','--ha-font-family-heading','--ha-card-border-color','--error-color','--primary-background-color'].map(k=>s.getPropertyValue(k)).join('|')}
  disconnectedCallback(){this.base=null;clearInterval(this.watcher);clearInterval(this.timer);this.resize.disconnect();this.stop()}
  setConfig(config){this.settings=config;this.idPlace=config.entity;this.reset();this.draw()}
  set hass(h){
@@ -1155,12 +1337,12 @@ class GlobalCard extends HTMLElement {
   for(const id of [...d.alarms,d.indoor].filter(Boolean)){
    const state=this.h.states[id],a=state?.attributes||{},name=esc(a.friendly_name||id);
    const pm=id===d.indoor;
-   const alarm=!pm&&state?.state==='on';
+   const alarm=!pm&&!a.restored&&state?.state==='on';
    const age=now-Date.parse(state?.last_reported||state?.last_updated)/1000;
-   const valid=online&&state&&age>=-60&&age<=(pm?1800:86400)&&(pm?a.device_class==='pm25'&&['µg/m³','μg/m³','ug/m³'].includes(a.unit_of_measurement)&&state.state.trim()!==''&&Number.isFinite(+state.state)&&+state.state>=0:['smoke','gas','carbon_monoxide'].includes(a.device_class)&&state.state==='off');
+   const valid=online&&state&&!a.restored&&age>=-60&&age<=(pm?1800:86400)&&(pm?a.device_class==='pm25'&&['µg/m³','μg/m³','ug/m³'].includes(a.unit_of_measurement)&&state.state.trim()!==''&&Number.isFinite(+state.state)&&+state.state>=0:['smoke','gas','carbon_monoxide'].includes(a.device_class)&&state.state==='off');
    html+=`<span class="${alarm?'alert':valid?'hint':'warn'}">${name} · <b>${alarm?'ALARM'+(!online||age>86400?' (last report)':''):!valid?'Check source':pm?this.fmt(state.state)+' µg/m³':'Off'}</b></span>`;
   }
-  return html?`<div class="strip device"><b>Household · current</b>${html}</div>`:'';
+  return html?`<div class="strip device"><b>${online?'Household · current':'Household · last report'}</b>${html}</div>`:'';
  }
  draw(){
   if(!this.h||!this.isConnected)return;
@@ -1175,6 +1357,8 @@ class GlobalCard extends HTMLElement {
   if(root.activeElement?.type==='range' && this.dragging)return;
   if(!d){this.stamp=null;root.innerHTML=`<style>${css}</style><ha-card><header>Fire Watch Global · Waiting for the selected monitoring place</header></ha-card>`;return}
   this.idPlace=entity.entity_id;
+  const layout=this.settings.layout||d.focus?.layout||'standard';
+  if(!this.loaded10){prefs10(this,'read');this.loaded10=true;if(this.settings.wall===undefined)this.wall9=layout==='wall'}
   this.us=this.settings.units==='us'||(!this.settings.units&&(h.config?.unit_system?.length==='mi'||h.config?.unit_system?.temperature==='°F'));
   const now=this.now=Math.floor(Date.now()/1000),live=!this.cursor,t=this.cursor||now,online=h.connected!==false&&entity.state!=='unavailable';
   this.online=online;this.editable=online&&!!(h.demo||h.user?.is_admin);
@@ -1208,18 +1392,19 @@ class GlobalCard extends HTMLElement {
   for(const p of d.points){const i=hours-1-Math.floor((now-p.t)/step);if(i>=0&&i<hours)bars[i]++}
   const b=button;
   const polar=Math.abs(d.location.latitude)+d.radius/110>84;
-  root.innerHTML=`<style>${css}</style><ha-card class="mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.wall9&&this.view==='overview'?'wall wall9':''}">
+  root.innerHTML=`<style>${css}</style><ha-card class="${this.theatre10?'theatre10':''} ${layout==='compact'?'compact10':''} mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.wall9&&this.view==='overview'?'wall wall9':''}">
    <header><div class="brand">${icon} Fire Watch Global</div>${h.demo?'<span class="tag">Simulation</span>':''}
    <div class="spacer"></div><span class="pill"><i class="dot" style="--dot:${available?'#17bc99':'#f7a437'}"></i>${status}</span>
    <select aria-label="Place">${options(all,this.idPlace)}</select>${this.requestFullscreen?b('full','⛶','Toggle fullscreen'):''}</header>${navigation(this)}
    ${!available||errors.length||d.storage_error||d.delivery==='Service error'||this.tileError?`<div class="strip warn" role="status">${!online?'Connection lost. Last known reports only. ':!d.updated?'Waiting for first reports. ':''}${errors.length?'Delayed or unavailable · '+errors.map(esc).join(', ')+'. Check source times. ':''}${d.limited?'History capped at 1,500 observations. ':''}${d.storage_error?'Storage error. Phone alerts suspended. ':''}${d.delivery==='Service error'?'Phone delivery error. ':''}${this.tileError?'Street tiles unavailable. Local plot restored.':''}</div>`:''}
    ${this.layerStatus?`<div class="strip" role="status">${this.layerStatus}</div>`:''}${this.problem?`<p class="strip warn">${esc(this.problem)}</p>`:''}
    ${agencyAlerts(this)}${waPanel(this)}
-   ${live&&this.view==='overview'?(commandView(this,weather,aligned)||incidentMode(this)):''}
+   ${live&&this.view==='overview'?focus10(this)+'<div class="hero10">'+brief9(this,this.wall9)+(commandView(this,weather,aligned)||incidentMode(this))+'</div>':''}
    ${d.paused>now&&!['alerts','incidents'].includes(this.view)?`<div class="strip warn">Built-in advisories snoozed until ${this.date(d.paused)}. Physical alarms unaffected.</div>`:''}
    ${this.house(d,now,online)}
-   ${live&&this.view==='overview'?brief9(this,this.wall9):''}
-   ${this.view==='system'?catalogue9(this):''}
+   ${this.view==='house'?household10(this):''}
+   ${this.view==='air'?outlook10(this):''}
+   ${this.view==='system'?check10(this)+catalogue9(this):''}
    ${this.view==='house'?roomDesk9(this):''}
    ${this.view==='air'?signals9(this):''}
    ${this.view==='alerts'?health9(this):''}
@@ -1230,17 +1415,12 @@ class GlobalCard extends HTMLElement {
    ${this.view==='incidents'?caseDesk(this):''}
    ${this.view==='sites'?allWatches(this):''}
    ${this.view==='system'?diagnostics(this):''}
-   ${this.view==='overview'?(live?'<div class="command">'+briefing(this,live,aligned,weather)+digest(this)+'</div>':briefing(this,live,aligned,weather)):''}
+
    ${live&&this.view==='air'?smokePanel(this,weather,air,aligned):''}
-   <div class="stats">
-   ${stat(live?'Heat · 24 h':'Replay · 24 h',points.length||(!live||available?0:'—'),live&&!available&&points.length?'+':'',this.distance(d.radius)+' radius')}
-   ${stat('Nearest heat',near?this.distance(near.km).split(' ')[0]:'—',near?(this.us?'mi':'km')+' '+compass(near.deg):'',near?this.date(near.t):'No usable reading')}
-   ${stat('Wind · now',weather?wind(weather.wind_speed_10m).split(' ')[0]:'—',weather?(this.us?'mph':'km/h'):'',weather?'From '+compass(weather.wind_direction_10m)+' · '+weather.wind_direction_10m+'°':'Model unavailable')}
-   ${stat('PM2.5 · now',air?this.fmt(air.pm2_5):'—',air?'µg/m³':'',air?'Outdoor estimate':d.models?'Model unavailable':'Forecasts off')}
-   </div>
    ${this.view==='map'?mapView(this):this.view==='air'?airView(this,air,weather,online,wind):this.view==='system'?sources(this)+systemView(this,good):''}
    ${this.view==='timeline'?`<div class="hint">${live?'Select a replay hour to see archived model conditions.':historical?'Archived model · '+wind(historical.wind_speed_10m)+' from '+compass(historical.wind_direction_10m)+' · PM2.5 '+(historical.pm??'—')+' µg/m³':'No archived model for this hour.'} Striped bars mark missing or limited feed records. A quiet hour does not establish safety.</div>`:''}
    ${this.view==='sites'?sites(this):this.view==='alerts'?watchBar(this)+replay8(this)+notifications(this):this.view==='incidents'?watchBar(this)+incidentPanel(this)+cataloguePanel(this):this.view==='house'?safety(this)+homePanel(this,air,online)+trends(this)+notifications(this):this.view==='air'?windPanel(this,weather,wind)+air8(this):this.view==='timeline'?historyDesk(this)+historyPanel(this)+activityDeck(this):this.view==='map'&&!wide?zoneDeck(this)+`<div class="strip">${mapTools(this)}</div>`:''}
+   ${this.view==='map'&&!wide?tools10(this):''}
    <div class="body"><section class="scene">
    <div class="map"><div class="surface"><div class="tiles"></div><canvas></canvas></div>
    <div class="layers">${b('rings','Radius','Distance rings',this.rings)}${windFrame?b('wind','Wind','Wind toward',this.wind):''}${!polar&&!h.demo?b('tiles','Streets','Load OpenStreetMap tiles for this area',this.tiles):''}</div>
@@ -1256,7 +1436,9 @@ class GlobalCard extends HTMLElement {
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
    <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>hours-1-(now-t)/step?.24:1}"></i>`).join('')}</div>
    <input aria-label="Replay hour" data-do="time" type="range" min="0" max="${hours}" value="${hours-Math.round((now-t)/step)}"></div>
-   <div class="hours"><span>−${hours} h</span><span>−${hours*2/3} h</span><span>−${hours/3} h</span><span>Now</span></div></div>
+   <div class="hours"><span>−${hours} h</span><span>−${hours*2/3} h</span><span>−${hours/3} h</span><span>Now</span></div>
+   <div class="reel10">${b('ten-prev','‹ Previous event','Previous event')}${b('ten-next','Next event ›','Next event')}${b('ten-theatre',this.theatre10?'Exit focus':'Focus replay','Focus replay',this.theatre10)}${b('ten-mode','Layers','Map layers')}</div>
+   ${live?'':replay10(this,t)}</div>
    </section>
    <aside><div class="panel"><div class="top"><span class="eyebrow">${live?'Satellite heat':'Replay evidence'}</span><div class="tabs">${b('prev','‹','Previous detection')}${b('next','›','Next detection')}</div></div>
    ${current?`<h2><i class="key" style="--k:${tone(current)}"></i> ${this.distance(current.km)} ${compass(current.deg)}</h2>
@@ -1269,6 +1451,15 @@ class GlobalCard extends HTMLElement {
    ${weather?row('Temperature · RH',this.fmt(this.us?weather.temperature_2m*1.8+32:weather.temperature_2m)+(this.us?' °F':' °C')+' · '+weather.relative_humidity_2m+'%')+row('Gust · rain',wind(weather.wind_gusts_10m)+' · '+(this.us?(weather.precipitation/25.4).toFixed(2)+' in':this.fmt(weather.precipitation)+' mm')):''}
    ${air?`<div class="labels"><b>PM2.5 · ${pm.length} h</b><span>Peak ${this.fmt(Math.max(...pm))} µg/m³</span></div>${spark(pm)}<div class="labels"><span>${this.date(air.t,false)}</span><span>${this.date(air.t+(pm.length-1)*3600,false)}</span></div>`:'<small>Enable forecasts in integration settings for atmospheric context.</small>'}
    </div></aside></div>
+   ${live&&this.view==="overview"?outlook10(this):""}
+   ${this.view==='overview'?(live?'<div class="command">'+briefing(this,live,aligned,weather)+digest(this)+'</div>':briefing(this,live,aligned,weather)):''}
+   <div class="stats">
+   ${stat(live?'Heat · 24 h':'Replay · 24 h',points.length||(!live||available?0:'—'),live&&!available&&points.length?'+':'',this.distance(d.radius)+' radius')}
+   ${stat('Nearest heat',near?this.distance(near.km).split(' ')[0]:'—',near?(this.us?'mi':'km')+' '+compass(near.deg):'',near?this.date(near.t):'No usable reading')}
+   ${stat('Wind · now',weather?wind(weather.wind_speed_10m).split(' ')[0]:'—',weather?(this.us?'mph':'km/h'):'',weather?'From '+compass(weather.wind_direction_10m)+' · '+weather.wind_direction_10m+'°':'Model unavailable')}
+   ${stat('PM2.5 · now',air?this.fmt(air.pm2_5):'—',air?'µg/m³':'',air?'Outdoor estimate':d.models?'Model unavailable':'Forecasts off')}
+   </div>
+
    ${live&&this.view==='overview'?smokePanel(this,weather,air,aligned):''}
    ${inspector(this,current,t)}
    <details class="strip" id="evidence"><summary>Observations (${points.length}) · ${esc(d.zone)}</summary><div class="list">${points.slice(0,this.limit).map((p,i)=>`<button data-item="${i}"><i class="key" style="--k:${tone(p)}"></i>${this.date(p.t)} <span class="spacer"></span>${esc(p.source)} · ${esc(p.conf)} <b>${this.distance(p.km)} ${compass(p.deg)}</b></button>`).join('')}${points.length>this.limit?button('more','Load more','Show another 80 observations'):''}</div></details>
@@ -1299,9 +1490,21 @@ class GlobalCard extends HTMLElement {
   root.querySelector('.track input').onpointerdown=()=>{this.dragging=true;this.stop()};
   root.querySelector('.track input').onpointerup=root.querySelector('.track input').onpointercancel=()=>{this.dragging=false};
   root.querySelector('.track input').onchange=e=>{this.dragging=false;this.stop();this.seek(now-(hours-Number(e.target.value))*3600)};
+  root.querySelectorAll('[data-alpha]').forEach(el=>el.onchange=()=>{this.alpha10[+el.dataset.alpha]=+el.value;this.draw()});
   root.querySelectorAll('button[data-do],button[data-item]').forEach(el=>el.onclick=()=>this.action(el.dataset.do,el.dataset.item));
  }
  action(id,i){
+  if(id==='ten-theatre'){
+   this.theatre10=!this.theatre10;
+   this.draw();
+   if(this.theatre10)this.shadowRoot.querySelector('.body')?.scrollIntoView({block:'start'});
+   return
+  }
+  if(id==='ten-why'){this.why10=!this.why10;return this.draw()}
+  if(id==='ten-prev'||id==='ten-next')return navigate10(this,id==='ten-prev'?-1:1);
+  if(id==='ten-mode')return this.action('view-map');
+  if(id==='ten-store'||id==='ten-reset'){prefs10(this,id.slice(4));return this.draw()}
+  if(id?.startsWith('ten-hour-')){this.action('view-air');this.action('hour-'+id.slice(9));this.shadowRoot.querySelector('.horizon')?.scrollIntoView({block:'nearest'});return}
   if(id?.startsWith('nine-')||id?.startsWith('view9-'))return action9(this,id);
   if(/^(un)?route8-/.test(id))return saveRoute8(this,id);
   if(id?.startsWith('lab-'))return labAction(this,id);
@@ -1381,7 +1584,7 @@ class GlobalCard extends HTMLElement {
   }
   if(id==='full'){(document.fullscreenElement?document.exitFullscreen():this.requestFullscreen()).then(()=>this.draw()).catch(()=>{});return}
   if(id.startsWith('view-')){
-   if(this.split&&this.returnMap)[this.dx,this.dy,this.zoom]=this.returnMap;this.stop();this.split=false;this.view=id.slice(5);
+   if(this.split&&this.returnMap)[this.dx,this.dy,this.zoom]=this.returnMap;this.stop();this.split=false;this.view=id.slice(5);this.theatre10=false;
    if(!['timeline','overview'].includes(this.view))this.cursor=null;
    if(this.view!=='map'){this.scope='local';this.measure=false;this.line=[]}this.fold=false;
    this.draw();return
@@ -1412,7 +1615,7 @@ class Editor extends HTMLElement{
   this.innerHTML=`<p><label>Place <select name="entity"><option value="">First available</option>${options(places(this.h),this.c.entity)}</select></label></p><p><label>Display units <select name="units"><option value="">Home Assistant</option><option value="metric">Metric</option><option value="us">US customary</option></select></label></p><p><label>Opening view <select name="view">${pages.map(v=>`<option value="${v}">${v}</option>`).join('')}</select></label></p><label><input type="checkbox" name="wall"/> Wall display</label>`;
   const order=this.c.order||pages;
   const toggles={heat:'Heat markers',rings:'Radius circles',wind:'Wind direction',confidence:'Confidence colours',showReports:'Agency layer',showSmoke:'Smoke layer',corridor:'Wind sector',adaptive:'Adaptive incident focus',particles7:'Replay wind particles',still:'Reduce motion'};
-  this.insertAdjacentHTML('beforeend',`<p><label>Appearance <select name="theme"><option value="">Follow Home Assistant</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></p>
+  this.insertAdjacentHTML('beforeend',`<p><label>Layout <select name="layout"><option value="">Integration</option><option value="standard">Standard</option><option value="compact">Compact</option><option value="wall">Wall display</option></select></label></p><p><label>Appearance <select name="theme"><option value="">Follow Home Assistant</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></p>
    <fieldset><legend>Default layers</legend>${Object.entries(toggles).map(([key,label])=>`<label style="display:block;padding:6px"><input type="checkbox" name="${key}" ${(this.c[key]??key!=='still')?'checked':''}> ${label}</label>`).join('')}</fieldset>
    <fieldset><legend>Visible pages · move up or down</legend>${order.filter(v=>pages.includes(v)).map((key,i)=>`<p><button data-shift="-1" data-page="${key}" aria-label="Move ${key} up">↑</button><button data-shift="1" data-page="${key}" aria-label="Move ${key} down">↓</button> <label><input type="checkbox" data-toggle="${key}" ${key==='overview'?'disabled':''} ${this.c.hidden?.includes(key)?'':'checked'}> ${key}</label></p>`).join('')}</fieldset>`);
   this.querySelector('[name="theme"]').value=this.c.theme||'';
@@ -1422,11 +1625,12 @@ class Editor extends HTMLElement{
     [list[a],list[b]]=[list[b],list[a]];
     const config=this.c={...this.c,order:list};this.render();this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}))
   });
+  this.querySelector('[name="layout"]').value=this.c.layout||'';
   this.querySelector('[name="units"]').value=this.c.units||'';
   this.querySelector('[name="view"]').value=this.c.view||'overview';
   this.querySelector('[name="wall"]').checked=!!this.c.wall;
   this.querySelectorAll('select,input').forEach(el=>el.onchange=()=>{
-   const config={...this.c};if(el.dataset.toggle)config.hidden=[...this.querySelectorAll('input[data-toggle]:not(:checked)')].map(x=>x.dataset.toggle);else if(el.type==='checkbox')config[el.name]=el.checked;else if(el.value)config[el.name]=el.value;else delete config[el.name];
+   const config={...this.c};if(el.dataset.toggle)config.hidden=[...this.querySelectorAll('input[data-toggle]:not(:checked)')].map(x=>x.dataset.toggle);else if(el.type==='checkbox')config[el.name]=el.checked;else if(el.value)config[el.name]=el.value;else delete config[el.name]; if(el.name==='layout')delete config.wall;
    this.c=config;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
   });
  }

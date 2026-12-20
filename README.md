@@ -11,7 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Property briefing with synthetic observations](docs/briefing.png)
+![Global 1.0 property dashboard with simulated observations](docs/global-1.png)
+
+## New in v1.0.0
+
+Fire Watch Global 1.0 adds a guided setup, property attention levels with reasons, room and outdoor PM2.5 comparisons, an equipment review panel and six notification profiles. Inspect agency history, jump between observed events, adjust map layers and explore the 48-hour wind and particle outlook. The dashboard follows Home Assistant themes and supports compact and wall layouts. Includes 50 visual triggers, five new entities and redacted diagnostics. New regional references are informational. Validation used accelerated time, browser fixtures, a test Home Assistant Core and simulated notification services. No real phone or physical detector tests were performed.
+
+[Setup and attention levels](docs/MANUAL.md#start-here) · [Regional coverage matrix](docs/MANUAL.md#regional-coverage-matrix) · [Mobile](docs/global-mobile.png) · [Equipment](docs/equipment-mobile.png) · [Wall display](docs/wall-display.png)
+
+**Upgrading from 0.9** — Keep your existing entry and card. Back up Home Assistant, update the integration through HACS, restart and refresh the dashboard. Review the notification profile in integration options. Existing opt-ins remain in effect. Monitor only disables all built-in phone messages. Independent automations continue to run.
 
 ## New in v0.9.1
 

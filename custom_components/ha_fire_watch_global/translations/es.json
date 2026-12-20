@@ -747,6 +747,15 @@
           "name": "Lugar"
         }
       }
+    },
+    "provider_degraded": {
+      "name": "Fuente no disponible en tres comprobaciones seguidas",
+      "description": "Fuente no disponible en tres comprobaciones seguidas.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
     }
   },
   "entity": {

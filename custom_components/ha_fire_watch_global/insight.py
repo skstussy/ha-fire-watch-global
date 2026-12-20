@@ -121,7 +121,7 @@ def capture(d, opt, now):
     }
 
 
-def inspect_place(d, opt, states, now, previous, state):
+def inspect_place(d, opt, states, now, previous, state, alert_outlook=None):
     capture(d, opt, now)
     d["station"] = station(opt, states, now)
     d["station_enabled"] = bool(opt.get("station_speed") or opt.get("station_from"))
@@ -130,7 +130,8 @@ def inspect_place(d, opt, states, now, previous, state):
         (v["edge"] for v in d.get("edges", []) if available(d["health"].get(v["feed"]), now)),
         default=None,
     )
-    instant = d["outlook"][0]["aligned"]
+    views = alert_outlook or d["outlook"]
+    instant = views[0]["aligned"]
     outside = next((r["value"] for r in d["room"] if r["key"] == "outdoor"), None)
     flags = {
         "wind_window": instant,
@@ -141,7 +142,7 @@ def inspect_place(d, opt, states, now, previous, state):
     old = previous.get("observed", {})
     state["observed"] = {k: v if v is not None else old.get(k) for k, v in flags.items()}
     events = [k for k, v in flags.items() if v and old.get(k) is False]
-    window = d["outlook"][1 : 1 + int(opt.get("lead", 6))]
+    window = views[1 : 1 + int(opt.get("lead", 6))]
     previous_start = old.get("next_window")
     start = next((r["t"] for r in window if r["aligned"]), 0)
     if not window or any(r["aligned"] is None for r in window):

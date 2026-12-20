@@ -747,6 +747,15 @@
           "name": "Local monitorado"
         }
       }
+    },
+    "provider_degraded": {
+      "name": "Fonte indisponível em três verificações seguidas",
+      "description": "Fonte indisponível em três verificações seguidas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
     }
   },
   "entity": {

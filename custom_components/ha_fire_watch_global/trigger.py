@@ -20,9 +20,11 @@ class WatchTrigger(Trigger):
 
     async def async_attach_runner(self, run_action, did_not_trigger=None):
         @callback
-        def changed(device, place, kind):
+        def changed(device, place, kind, extra=None):
             if device == self.device:
-                run_action({"device_id": device, "place": place, "kind": kind}, kind)
+                run_action(
+                    {"device_id": device, "place": place, "kind": kind, **(extra or {})}, kind
+                )
 
         return async_dispatcher_connect(self._hass, self.signal, changed)
 
@@ -80,5 +82,6 @@ async def async_get_triggers(hass):
             "maintenance_due",
             "indicator_agreement",
             "warning_expired",
+            "provider_degraded",
         )
     }

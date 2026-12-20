@@ -44,7 +44,9 @@ class Watch:
             "limited": False,
             "alarms": opt.get("alarms", []),
             "indoor": opt.get("indoor"),
-            "delivery": "Off" if not opt.get("phones") else "Opted in",
+            "delivery": "Off"
+            if not opt.get("phones") or opt.get("mode") == "monitor"
+            else "Opted in",
         }
         self.revision = time_ns() // 1000
         self.pending = set()
@@ -75,6 +77,7 @@ class Watch:
             milestones=[],
             route_log=[],
             health_log={},
+            feed_streak={},
             device_health={},
             simulation=previews(opt),
             targets=list(opt.get("phones", [])),
@@ -148,6 +151,7 @@ class Watch:
                 or not isinstance(old.get("paused", 0), (int, float))
             ):
                 raise TypeError("Invalid place history")
+            validate_history(old)
             self.data.update(
                 points=old["points"], limited=old["limited"], archive=old.get("archive", [])
             )
@@ -162,6 +166,7 @@ class Watch:
                 self.data["lifecycles"] = old.get("lifecycles", {})
             self.data["milestones"] = old.get("milestones", [])[:80]
             self.data["health_log"] = old.get("health_log", {})
+            self.data["feed_streak"] = old.get("feed_streak", {})
             self.data["device_health"] = old.get("device_health", {})
             self.data.update(labels=old.get("labels", {}), failures=old.get("failures", {}))
             cfg = [
@@ -491,7 +496,13 @@ class Watch:
         signals += extra_events(self.data, now, self.state, state, self.opt)
         last_sample = {k: (v[-1] if v else []) for k, v in self.data["measurements"].items()}
         signals += inspect_place(
-            self.data, self.opt, getattr(self.hass, "states", {}), now, self.state, state
+            self.data,
+            self.opt,
+            getattr(self.hass, "states", {}),
+            now,
+            self.state,
+            state,
+            alert_outlook=evidence["outlook"],
         )
         self.data["comparison"] = particles(self.data, self.opt.get("room_limit", 35))
         if any(v and v[-1] != last_sample.get(k) for k, v in self.data["measurements"].items()):
@@ -540,11 +551,18 @@ class Watch:
         if persist:
             for k, meta in self.data["health"].items():
                 stats = self.data["health_log"].setdefault(k, {"checks": 0, "usable": 0})
+                streak = self.data["feed_streak"]
+                streak[k] = 0 if available(meta, now) else min(3, streak.get(k, 0) + 1)
                 stats["checks"] += 1
                 stats["usable"] += int(available(meta, now))
                 if not available(meta, now):
                     rec = self.data["failures"].setdefault(k, {"count": 0})
                     rec.update(t=now, count=rec["count"] + 1, reason=meta.get("error") or "Stale")
+        degraded = sorted(k for k in self.data["health"] if self.data["feed_streak"].get(k, 0) >= 3)
+        state["degraded"] = degraded
+        self.data["focus"]["degraded"] = degraded
+        if self.state and set(degraded) - set(self.state.get("degraded", [])):
+            signals.append("provider_degraded")
         targets = {}
         changed, reminders = review(self.data, self.opt, now, targets)
         if changed:
@@ -813,6 +831,7 @@ class Watch:
                             "milestones",
                             "route_log",
                             "health_log",
+                            "feed_streak",
                             "device_health",
                         )
                     },
@@ -846,3 +865,59 @@ class Watch:
         self.data["storage_error"] = False
         self.data["saved_at"] = time_ns() // 1_000_000_000
         return True
+
+
+def validate_history(doc):
+    """Fail before writing over unreadable saved data. Allow missing optional v1 fields."""
+    from math import isfinite
+
+    for k in (
+        "measurements",
+        "room_samples",
+        "device_health",
+        "health_log",
+        "lifecycles",
+        "feed_streak",
+        "ledger",
+    ):
+        if not isinstance(doc.get(k, {}), dict):
+            raise TypeError("Invalid saved collection")
+    for k in (
+        "points",
+        "frames",
+        "route_log",
+        "reports",
+        "days",
+        "milestones",
+        "archive",
+        "history_health",
+        "decisions",
+    ):
+        rows = doc.get(k, [])
+        if not isinstance(rows, list) or any(not isinstance(v, dict) for v in rows):
+            raise TypeError("Invalid saved history")
+    for s in doc.get("points", []):
+        if not all(k in s for k in ("id", "t", "km", "source", "deg")):
+            raise ValueError("Incomplete observation")
+    for k in ("measurements", "room_samples"):
+        for series in doc.get(k, {}).values():
+            if not isinstance(series, list):
+                raise TypeError("Invalid particle history")
+            for row in series:
+                if (
+                    not isinstance(row, (list, tuple))
+                    or len(row) != 2
+                    or any(type(v) not in (int, float) or not isfinite(v) for v in row)
+                ):
+                    raise ValueError("Invalid particle sample")
+    for r in doc.get("route_log", []):
+        if (
+            not {"key", "paused", "t"} <= r.keys()
+            or not isinstance(r["key"], str)
+            or not (
+                r["key"].startswith(("zone:0:", "zone:1:", "zone:2:"))
+                or r["key"] == "satellite"
+                and {"nearest", "wind"} <= r.keys()
+            )
+        ):
+            raise ValueError("Invalid saved routing event")

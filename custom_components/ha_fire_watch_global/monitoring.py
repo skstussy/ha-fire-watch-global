@@ -26,7 +26,7 @@ def snapshot(opts, states, now):
         row = {"key": k, "entity": eid, "value": None}
         output.append(row)
         obj = states.get(eid)
-        if not obj:
+        if not obj or obj.attributes.get("restored"):
             continue
         a = obj.attributes
         u = a.get("unit_of_measurement")

@@ -54,7 +54,18 @@ async def async_setup_entry(hass, entry):
             (DOMAIN, entry.entry_id), entry.entry_id
         )
         if device:
-            async_dispatcher_send(hass, DOMAIN + "_" + kind, device.id, entry.title, kind)
+            extra = {}
+            if kind in {"room_elevated", "possible_infiltration"}:
+                focus = rt.data["focus"]
+                indices = (
+                    focus["room_indices"]
+                    if kind == "room_elevated"
+                    else [x["index"] for x in focus["possible"]]
+                )
+                extra["rooms"] = [rt.data["room_quality"][i]["name"] for i in indices]
+            if kind == "attention_change":
+                extra["attention"] = rt.state["focus"]["attention"]
+            async_dispatcher_send(hass, DOMAIN + "_" + kind, device.id, entry.title, kind, extra)
 
     rt.dispatch = dispatch
     try:

@@ -217,11 +217,15 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
         "mask": state["readiness"]["coverage"],
     }
     events = []
+    changed = []
     if previous:
         if previous["attention"] != filtered:
             events.append("attention_change")
         if (set(room_keys) & set(previous["known"])) - set(previous["rooms"]):
             events.append("room_elevated")
+            changed = sorted(
+                map(int, (set(room_keys) & set(previous["known"])) - set(previous["rooms"]))
+            )
         for key, kind in (
             ("possible", "possible_infiltration"),
             ("sustained", "sustained_room"),
@@ -257,6 +261,7 @@ def monitor(d, opt, states, now, zone, last, state, evidence):
         "policy": opt.get("mode", "home"),
         "layout": opt.get("layout", "standard"),
         "changes": events,
+        "room_indices": changed,
     }
     if events:
         d["milestones"] = ([{"kind": k, "t": now} for k in events] + d["milestones"])[:80]
