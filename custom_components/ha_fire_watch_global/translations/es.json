@@ -45,7 +45,17 @@
           "override": "Permitir alarmas físicas en horas de silencio",
           "volume": "Volumen crítico en iOS",
           "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
-          "android": "Canal de alarma Android"
+          "android": "Canal de alarma Android",
+          "multi_route": "Comparar hasta tres grupos (solicitudes adicionales)",
+          "nws": "Avisos de incendios de EE. UU. (envía coordenadas a 0,01° al NWS)",
+          "room_limit": "Umbral de PM2.5 interior",
+          "batteries": "Sensores de batería de detectores",
+          "muted": "Excluir celdas repetidas de alertas de calor y viento",
+          "exclude_alarm": "Omitir alarmas en estos teléfonos",
+          "exclude_advisory": "Omitir avisos de calor y viento en",
+          "exclude_official": "Omitir avisos oficiales en",
+          "exclude_escalated": "Omitir escaladas en",
+          "standard_only": "Omitir solicitud de sonido normal en"
         }
       }
     },
@@ -104,7 +114,17 @@
           "override": "Permitir alarmas físicas en horas de silencio",
           "volume": "Volumen crítico en iOS",
           "ios": "Alertas críticas iOS (pueden ignorar el silencio)",
-          "android": "Canal de alarma Android"
+          "android": "Canal de alarma Android",
+          "multi_route": "Comparar hasta tres grupos (solicitudes adicionales)",
+          "nws": "Avisos de incendios de EE. UU. (envía coordenadas a 0,01° al NWS)",
+          "room_limit": "Umbral de PM2.5 interior",
+          "batteries": "Sensores de batería de detectores",
+          "muted": "Excluir celdas repetidas de alertas de calor y viento",
+          "exclude_alarm": "Omitir alarmas en estos teléfonos",
+          "exclude_advisory": "Omitir avisos de calor y viento en",
+          "exclude_official": "Omitir avisos oficiales en",
+          "exclude_escalated": "Omitir escaladas en",
+          "standard_only": "Omitir solicitud de sonido normal en"
         }
       }
     },
@@ -212,6 +232,51 @@
     "recovery": {
       "name": "Se recuperó el proveedor",
       "description": "Se recuperó el proveedor en el lugar seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "reversal": {
+      "name": "Cambio de viento de al menos 120 grados",
+      "description": "Cambio de viento de al menos 120 grados.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "edge_near": {
+      "name": "Perímetro publicado en radio interior",
+      "description": "Perímetro publicado en radio interior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "room_rise": {
+      "name": "PM2.5 interior supera el umbral",
+      "description": "PM2.5 interior supera el umbral.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "detector_lost": {
+      "name": "Revisar detector",
+      "description": "Revisar detector.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "coverage": {
+      "name": "Cambió la cobertura satelital",
+      "description": "Cambió la cobertura satelital.",
       "fields": {
         "device_id": {
           "name": "Lugar"

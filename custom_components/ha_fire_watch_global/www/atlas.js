@@ -22,17 +22,17 @@ export function atlas(card,borders){
   }else{span=65;high=42}
  }
  const s=Math.min(W/span,H/high),proj=(a,b)=>[W/2+(around(b,lon)-lon)*s,H/2+(lat-a)*s];
- const shade=c.createLinearGradient(0,0,W,H);shade.addColorStop(0,'#102d40');shade.addColorStop(1,'#081723');
+ const shade=c.createLinearGradient(0,0,W,H);shade.addColorStop(0,card.paint[0]);shade.addColorStop(1,card.paint[1]);
  c.fillStyle=shade;c.fillRect(0,0,W,H);
  c.save();c.beginPath();c.rect(W/2-180*s,H/2+(lat-90)*s,360*s,180*s);c.clip();
- c.lineWidth=.7;c.strokeStyle='#ffffff17';c.beginPath();
+ c.lineWidth=.7;c.strokeStyle=card.paint[3];c.beginPath();
  for(let i=-180;i<=180;i+=mode==='world'?30:5){
   const [a,b]=proj(i,i);c.moveTo(a,0);c.lineTo(a,H);c.moveTo(0,b);c.lineTo(W,b)
  }
  c.stroke();
  for(const [key,lines] of Object.entries(borders)){
-  c.fillStyle=key===d.country?'#28685f':'#234353';
-  c.strokeStyle='#6596a6';
+  c.fillStyle=key===d.country?card.paint[2]:card.paint[4];
+  c.strokeStyle=card.paint[2];
   for(const line of lines){
    c.beginPath();
    let last,gap=false;

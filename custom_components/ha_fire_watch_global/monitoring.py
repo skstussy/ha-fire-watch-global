@@ -144,7 +144,7 @@ def pathway(data, now):
             "latitude": series([lat, (lat + y) / 2, y]),
             "longitude": series([lon, ((x + delta / 2 + 180) % 360) - 180, x]),
             "hourly": "wind_speed_10m,wind_direction_10m",
-            "forecast_days": 3,
+            "forecast_days": 4,
             "timeformat": "unixtime",
             "wind_speed_unit": "kmh",
         }
@@ -160,8 +160,8 @@ def path_hours(items, now):
     for item in items:
         h = item["hourly"]
         i = h["time"].index(start)
-        times = h["time"][i : i + 27]
-        if times != [start + n * 3600 for n in range(27)]:
+        times = h["time"][i : i + 51]
+        if len(times) < 24 or times != [start + n * 3600 for n in range(len(times))]:
             raise ValueError
         result.append(
             [
@@ -180,7 +180,7 @@ def route_view(data, now):
     path = data.get("path")
     if (
         not path
-        or not available(data["health"].get("Route"), now)
+        or not available(data["health"].get(path.get("key", "Route")), now)
         or not available(data["health"].get(path["source"]), now)
         or not 0 <= now - path["t"] <= 21600
     ):
@@ -192,6 +192,9 @@ def route_view(data, now):
         return None
     return {
         "id": path["id"],
+        "key": path.get("key", "Route"),
+        "km": path.get("km"),
+        "deg": path["deg"],
         "readings": parts,
         "agree": sum(
             r[1] >= data["wind_min"]

@@ -32,6 +32,21 @@
     },
     "recovery": {
       "trigger": "mdi:alert-circle-outline"
+    },
+    "reversal": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "edge_near": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "room_rise": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "detector_lost": {
+      "trigger": "mdi:alert-circle-outline"
+    },
+    "coverage": {
+      "trigger": "mdi:alert-circle-outline"
     }
   }
 }

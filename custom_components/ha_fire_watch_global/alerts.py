@@ -18,7 +18,7 @@ def payload(opt, target, message, alarm=False):
         value["data"] = {"push": {"sound": sound}}
     elif alarm and target in opt.get("android", []):
         value["data"] = {"channel": "alarm_stream", "ttl": 0, "priority": "high"}
-    elif opt.get("sound"):
+    elif opt.get("sound") and target not in opt.get("standard_only", []):
         value["data"] = {"push": {"sound": "default"}, "channel": "Fire Watch Global"}
     return value
 
@@ -34,11 +34,22 @@ def record(rt, now, kind, status):
     ]
 
 
-async def deliver(rt, message, signature, now, alarm=False):
+async def deliver(rt, message, signature, now, alarm=False, parts=None):
     opts = rt.opt
 
     async def send(target):
         if not target.startswith("mobile_app_"):
+            return None
+        if alarm and target in opts.get("exclude_alarm", []):
+            return None
+        body = (
+            message
+            if not parts
+            else " ".join(
+                v for k, v in parts.items() if v and target not in opts.get("exclude_" + k, [])
+            )
+        )
+        if not body:
             return None
         key = (target, signature)
         sent = vars(rt.client).setdefault("sent", {})
@@ -52,7 +63,7 @@ async def deliver(rt, message, signature, now, alarm=False):
         try:
             async with asyncio.timeout(15):
                 await rt.hass.services.async_call(
-                    "notify", target, payload(opts, target, message, alarm), blocking=True
+                    "notify", target, payload(opts, target, body, alarm), blocking=True
                 )
             record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
         except Exception:  # noqa: BLE001

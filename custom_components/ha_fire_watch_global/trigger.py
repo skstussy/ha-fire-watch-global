@@ -42,5 +42,10 @@ async def async_get_triggers(hass):
             "revised",
             "resolved",
             "recovery",
+            "reversal",
+            "edge_near",
+            "room_rise",
+            "detector_lost",
+            "coverage",
         )
     }

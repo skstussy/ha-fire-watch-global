@@ -45,7 +45,17 @@
           "override": "Allow physical alarm messages during quiet hours",
           "volume": "iOS critical volume",
           "ios": "iOS critical alerts (selected phones only, may override mute)",
-          "android": "Android alarm stream (selected phones only)"
+          "android": "Android alarm stream (selected phones only)",
+          "multi_route": "Compare up to three heat groups (extra forecast requests)",
+          "nws": "US fire weather alerts (sends coordinates rounded to 0.01° to NWS)",
+          "room_limit": "Indoor PM2.5 automation threshold",
+          "batteries": "Detector battery sensors",
+          "muted": "Exclude repeated cells from heat and wind alerts only",
+          "exclude_alarm": "Skip detector messages on these phones",
+          "exclude_advisory": "Skip heat and wind advisories on",
+          "exclude_official": "Skip agency updates on",
+          "exclude_escalated": "Skip escalation messages on",
+          "standard_only": "Skip the standard sound request on"
         }
       }
     },
@@ -104,7 +114,17 @@
           "override": "Allow physical alarm messages during quiet hours",
           "volume": "iOS critical volume",
           "ios": "iOS critical alerts (selected phones only, may override mute)",
-          "android": "Android alarm stream (selected phones only)"
+          "android": "Android alarm stream (selected phones only)",
+          "multi_route": "Compare up to three heat groups (extra forecast requests)",
+          "nws": "US fire weather alerts (sends coordinates rounded to 0.01° to NWS)",
+          "room_limit": "Indoor PM2.5 automation threshold",
+          "batteries": "Detector battery sensors",
+          "muted": "Exclude repeated cells from heat and wind alerts only",
+          "exclude_alarm": "Skip detector messages on these phones",
+          "exclude_advisory": "Skip heat and wind advisories on",
+          "exclude_official": "Skip agency updates on",
+          "exclude_escalated": "Skip escalation messages on",
+          "standard_only": "Skip the standard sound request on"
         }
       }
     },
@@ -212,6 +232,51 @@
     "recovery": {
       "name": "Provider recovered",
       "description": "Provider recovered at the selected place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "reversal": {
+      "name": "Wind changed by at least 120 degrees",
+      "description": "Wind changed by at least 120 degrees.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "edge_near": {
+      "name": "Published perimeter entered inner radius",
+      "description": "Published perimeter entered inner radius.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_rise": {
+      "name": "Indoor PM2.5 crossed threshold",
+      "description": "Indoor PM2.5 crossed threshold.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "detector_lost": {
+      "name": "Detector needs checking",
+      "description": "Detector needs checking.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "coverage": {
+      "name": "Satellite feed count changed",
+      "description": "Satellite feed count changed.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

@@ -19,6 +19,9 @@ PLATFORMS = ["sensor", "binary_sensor"]
 
 
 async def async_setup(hass, config):
+    from .details import register
+
+    register(hass)
     from homeassistant.components.frontend import add_extra_js_url
     from homeassistant.components.http import StaticPathConfig
     from homeassistant.helpers.aiohttp_client import async_get_clientsession

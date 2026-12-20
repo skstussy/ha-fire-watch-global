@@ -5,6 +5,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, NAME
+from .details import compact
 
 
 class Place(Entity):
@@ -42,9 +43,9 @@ class Metric(Place, SensorEntity):
         if self.key == "detections":
             return {
                 "fwg": dict(
-                    {k: v for k, v in self.rt.data.items() if k not in ("path", "ledger")},
+                    **compact(self.rt.data),
+                    revision=self.rt.revision if self.rt.data.get("updated") else 0,
                     name=self.rt.opt["name"],
-                    health=dict(self.rt.data["health"]),
                 )
             }
         return None

@@ -11,6 +11,7 @@ from .core import FIELDS, SAT, forecast, nearby, parse_csv
 from .intelligence import world_cells
 from .monitoring import path_hours
 from .regional import parse_hms, parse_incidents
+from .watchdesk import warnings
 
 
 def urls(area, opt):
@@ -26,7 +27,7 @@ def urls(area, opt):
                 "latitude": round(loc["latitude"], 2),
                 "longitude": round(loc["longitude"], 2),
                 "hourly": ",".join(FIELDS[key]),
-                "forecast_days": 3,
+                "forecast_days": 4,
                 "timeformat": "unixtime",
                 "timezone": "GMT",
             }
@@ -74,7 +75,19 @@ class Client:
         async with (
             self.slots,
             asyncio.timeout(55),
-            self.session.get(url, allow_redirects=False) as r,
+            self.session.get(
+                url,
+                allow_redirects=False,
+                **(
+                    {
+                        "headers": {
+                            "User-Agent": "FireWatchGlobal (https://github.com/skstussy/ha-fire-watch-global)"
+                        }
+                    }
+                    if key == "NWS"
+                    else {}
+                ),
+            ) as r,
         ):
             if r.status != 200:
                 return None, 0, f"HTTP {r.status}", retry(r.headers.get("Retry-After"), now)
@@ -91,13 +104,24 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
-            if key == "Route":
+            if key == "NWS":
+                return warnings(json.loads(raw), now), now, "", 0
+            if key.startswith("Route"):
                 return path_hours(json.loads(raw), now), now, "", 0
             if key == "NOAA":
                 return await self.hass.async_add_executor_job(parse_hms, raw), now, "", 0
             if key not in FIELDS:
                 return await self.hass.async_add_executor_job(parse_incidents, raw, key), now, "", 0
-            return forecast(json.loads(raw), key, now, 27), now, "", 0
+            data = json.loads(raw)
+            hours = data["hourly"]["time"]
+            count = min(51, len(hours) - hours.index(now // 3600 * 3600))
+            if count < 24:
+                raise ValueError
+            try:
+                rows = forecast(data, key, now, count)
+            except ValueError, IndexError, TypeError:
+                rows = forecast(data, key, now, 24)
+            return rows, now, "", 0
 
     async def fetch(self, key, url, opt):
         now = int(time())

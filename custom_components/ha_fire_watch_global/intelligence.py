@@ -70,7 +70,7 @@ def outlook(data, now):
         fresh(data["health"].get(k), now) and not data["health"][k]["error"] for k in SAT
     )
     rows = []
-    for i in range(24):
+    for i in range(48):
         t = start + 3600 * i
         w = wind.get(t)
         match = bool(
@@ -164,6 +164,9 @@ def changes(data, now, settings, previous, state):
 
 
 MESSAGES = {
+    "edge_near": "A reported perimeter is within the inner radius.",
+    "room_rise": "Indoor PM2.5 crossed your threshold. Source unknown.",
+    "detector_lost": "A mapped detector needs checking.",
     "proximity": "New inner-zone heat signal.",
     "activity": "Six-hour heat count crossed the selected threshold.",
     "outlook": "Forecast wind may align with recent heat if activity persists.",

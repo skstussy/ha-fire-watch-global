@@ -11,7 +11,9 @@ function demo(name,lat,lon,zone){
  });
  const Air=[11,13,16,16,21,28,24,17,14,9,12,8,8,12,15,19,22,23,26,20,14,11,9,7].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
  const Weather=[{t:base,temperature_2m:27,wind_direction_10m:318,wind_speed_10m:22,wind_gusts_10m:39,relative_humidity_2m:32,precipitation:0}];
- const outlook=Array.from({length:24},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,aligned:i<3||i>=17&&i<20}));
+ Weather.push(...Array.from({length:47},(_,i)=>({...Weather[0],t:base+(i+1)*3600,wind_direction_10m:(318+i*9)%360})));
+ Air.push(...Air.map(s=>({t:s.t+86400,pm2_5:s.pm2_5+4})));
+ const outlook=Array.from({length:48},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,aligned:i<3||i>=17&&i<20}));
  const archive=Array.from({length:165},(_,i)=>({...Weather[0],wind_direction_10m:(318+i*16)%360,t:base-i*3600,pm:Air[i%12].pm2_5}));
  const world={};
  names.slice(0,3).forEach((key,i)=>{world[key]={meta:health[key],cells:[[23,-101,10+i],[42,-120,15],[63,110,9],[-25,25,6],[30,81,6],[-34,151,23],[41,24,11],[-15,-58,4]]}});
@@ -20,7 +22,7 @@ function demo(name,lat,lon,zone){
  const point=[lon-.18,lat+.12];
  const agency=name==='Harbour Ridge'?'NSW':'US';
  health[agency]={...health.MODIS};health.Route={...health.MODIS};
- Object.assign(fwg,{authorities:true,retention:7,baselines:[agency],reports:[{name:'Example ridge',id:'Demo 17',agency,point,km:21.4,deg:310,prior:'Reported',status:'Under control',level:'Example only',matches:['coast17'],match_until:{coast17:now+20000},date:now-2120,seen:now-1100,rings:[[[lon-.28,lat+.16],[lon-.18,lat+.2],[lon-.12,lat+.11],[lon-.23,lat+.08]]]}],
+ Object.assign(fwg,{profile:{phones:0,quiet:[22,7],escalate:false,agency:false},authorities:true,retention:7,baselines:[agency],reports:[{name:'Example ridge',id:'Demo 17',agency,point,km:21.4,deg:310,edge:17.4,history:[[now-18000,'Reported','Advice'],[now-2120,'Under control','Example only']],prior:'Reported',status:'Under control',level:'Example only',matches:['coast17'],match_until:{coast17:now+20000},date:now-2120,seen:now-1100,rings:[[[lon-.28,lat+.16],[lon-.18,lat+.2],[lon-.12,lat+.11],[lon-.23,lat+.08]]]}],
  room:[{key:'indoor',value:7.2,t:now-160,entity:'sensor.room',unit:'µg/m³'}],
  indoor_log:Array.from({length:72},(_,i)=>[now-(71-i)*900,Math.round(80+22*Math.sin(i/4)+8*Math.cos(i/2))/10]),
  days:[],summary:{days:Array.from({length:30},(_,i)=>({day:Math.floor(now/86400)-29+i,count:Math.floor(10+6*Math.cos(i*.7)+i*.3),partial:i===15})),repeat:{}},

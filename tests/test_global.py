@@ -65,7 +65,7 @@ def test_polar_groups():
 def test_conditional_hourly():
     data = scene()
     rows = outlook(data, T)
-    assert len(rows) == 24 and rows[2]["aligned"] and not rows[1]["aligned"]
+    assert len(rows) == 48 and rows[2]["aligned"] and not rows[1]["aligned"]
     assert rows[1]["pm"] == 45 and rows[2]["pm"] == 8
     data["Weather"][2]["wind_speed_10m"] = 2
     assert not outlook(data, T)[2]["aligned"]
@@ -121,7 +121,7 @@ def test_user_interface_keys():
     assert (
         en["config"]["step"]["user"]["data"].keys() == es["config"]["step"]["user"]["data"].keys()
     )
-    assert len(en["triggers"]) == 11 and en["triggers"].keys() == es["triggers"].keys()
+    assert len(en["triggers"]) == 16 and en["triggers"].keys() == es["triggers"].keys()
 
 
 async def test_dispatch_quiet_hours():

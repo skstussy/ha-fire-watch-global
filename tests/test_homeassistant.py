@@ -69,10 +69,24 @@ async def test_install(tmp_path):
             assert len(calls) == 3
             snap = next(s for s in hass.states.async_all("sensor") if s.attributes.get("fwg"))
             assert snap.state == "0"
-            assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
-            assert len(entry.runtime_data.listeners) == 6
             from unittest.mock import Mock
 
+            from custom_components.ha_fire_watch_global.details import layers
+
+            conn = Mock()
+            msg = {"id": 7, "entity_id": snap.entity_id, "layer": "history"}
+            conn.user.permissions.check_entity.return_value = False
+            layers(hass, conn, msg)
+            conn.send_result.assert_not_called()
+            conn.send_error.assert_called_once()
+            conn.user.permissions.check_entity.return_value = True
+            layers(hass, conn, msg)
+            conn.send_result.assert_called_once()
+            assert (
+                conn.send_result.call_args.args[1]["revision"] == snap.attributes["fwg"]["revision"]
+            )
+            assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
+            assert len(entry.runtime_data.listeners) == 6
             from homeassistant.helpers import device_registry as dr
             from homeassistant.helpers.trigger import TriggerConfig
 

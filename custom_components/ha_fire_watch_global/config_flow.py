@@ -49,7 +49,7 @@ def schema(hass, old):
         field("activity", 5): num(2, 500, "signals"),
         field("wind_min", 5): num(1, 60, "km/h"),
         field("angle", 30): num(5, 60, "°"),
-        field("lead", 6): num(1, 23, "h"),
+        field("lead", 6): num(1, 47, "h"),
         field("particles", 35): num(1, 500, "µg/m³"),
         optional("alarms"): selector(
             {
@@ -72,6 +72,17 @@ def schema(hass, old):
             field("agency_alerts", False): bool,
             field("hms", False): bool,
             field("multipoint", False): bool,
+            field("multi_route", False): bool,
+            field("nws", False): bool,
+            field("room_limit", 35): num(1, 500, "µg/m³"),
+            optional("batteries"): selector(
+                {
+                    "entity": {
+                        "filter": {"domain": "sensor", "device_class": "battery"},
+                        "multiple": True,
+                    }
+                }
+            ),
             field("retention", 7): num(1, 7, "d"),
         }
     )
@@ -88,6 +99,15 @@ def schema(hass, old):
         if kind:
             match["device_class"] = kind
         fields[optional(metric)] = selector({"entity": {"filter": match}})
+    cells = set(old.get("muted", []))
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        rt = getattr(entry, "runtime_data", None)
+        if rt and rt.data["location"] == old.get("location"):
+            cells.update(rt.data["summary"].get("repeat", {}))
+    if cells:
+        fields[optional("muted")] = selector(
+            {"select": {"options": sorted(cells), "multiple": True, "mode": "dropdown"}}
+        )
     if phones:
         fields[optional("phones")] = selector(
             {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
@@ -109,7 +129,15 @@ def schema(hass, old):
                 field("volume", 80): num(1, 100, "%"),
             }
         )
-        for platform in ("ios", "android"):
+        for platform in (
+            "ios",
+            "android",
+            "exclude_alarm",
+            "exclude_official",
+            "exclude_escalated",
+            "exclude_advisory",
+            "standard_only",
+        ):
             fields[optional(platform)] = selector(
                 {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
             )
@@ -128,6 +156,8 @@ async def validate(hass, values):
     android = set(values.get("android", []))
     if ios & android or (ios | android) - set(values.get("phones", [])):
         return {"base": "platform"}
+    if values.get("multi_route") and not values.get("multipoint"):
+        return {"multi_route": "requires_models"}
     if values.get("multipoint") and not values.get("models"):
         return {"multipoint": "requires_models"}
     sensors = [

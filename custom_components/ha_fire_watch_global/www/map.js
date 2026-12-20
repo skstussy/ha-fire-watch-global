@@ -37,8 +37,8 @@ export function plot(card, points, weather, tone) {
   }
  }else{
   const grad=c.createRadialGradient(ox,oy,0,ox,oy,Math.max(W,H)*.75);
-  grad.addColorStop(0,'#173c48');grad.addColorStop(1,'#081a29');c.fillStyle=grad;c.fillRect(0,0,W,H);
-  c.strokeStyle='#a9ede512';c.lineWidth=1;c.beginPath();
+  grad.addColorStop(0,card.paint[0]);grad.addColorStop(1,card.paint[1]);c.fillStyle=grad;c.fillRect(0,0,W,H);
+  c.strokeStyle=card.paint[3];c.lineWidth=1;c.beginPath();
   for(let x=ox%44;x<W;x+=44){c.moveTo(x,0);c.lineTo(x,H)}
   for(let y=oy%44;y<H;y+=44){c.moveTo(0,y);c.lineTo(W,y)}
   c.stroke();
@@ -60,7 +60,7 @@ export function plot(card, points, weather, tone) {
     }
    }
    c.lineJoin='round';
-   for(const [width,color] of [[16,'#64b9b310'],[6,'#61cfbe24'],[1.4,'#7cc4c4ab']]){
+   for(const [width,color] of [[16,'#64b9b310'],[6,'#61cfbe24'],[1.4,card.paint[2]]]){
     c.lineWidth=width;c.strokeStyle=color;c.stroke();
    }
   }
@@ -96,7 +96,8 @@ export function plot(card, points, weather, tone) {
   }
   if(card.showReports)for(const r of card.d.reports||[]){
    if(r.missing||r.out||!card.usable(r.agency))continue;
-   for(const ring of r.rings)outline(ring,'#ff7478','#ff374631');
+   if(r.expires&&card.now>=r.expires)continue;
+   for(const ring of (!r.boundary||card.usable(r.boundary))?r.rings||[]:[])outline(ring,'#ff7478','#ff374631');
    const [a,b]=pos(r.point[1],r.point[0]);
    if(a<0||b<0||a>W||b>H)continue;
    const el=document.createElement('button');el.className='agencyPin';
@@ -110,14 +111,20 @@ export function plot(card, points, weather, tone) {
   for(const part of [.5,1]){
    c.beginPath();
    for(let t=0;t<=360;t+=2)c.lineTo(...end(radius*part,t));
-   c.strokeStyle=tiles?'#006768':part===1?'#58dbcaad':'#80cdc780';c.lineWidth=1.2;c.setLineDash(part===1?[5,4]:[2,5]);c.stroke();c.setLineDash([]);
+   c.strokeStyle=tiles?'#006768':card.paint[2];c.lineWidth=1.2;c.setLineDash(part===1?[5,4]:[2,5]);c.stroke();c.setLineDash([]);
    if(part===1){c.fillStyle='#4fe6bd0a';c.fill()}
   }
  }
  if(card.wind&&weather&&weather.wind_speed_10m>=1){
+  box.querySelector('.windwave')?.remove();
+  if(!card.settings.still){
+   const el=document.createElement('div');el.className='windwave';el.setAttribute('aria-hidden','true');
+   el.style.cssText=`left:${ox}px;top:${oy}px;transform:rotate(${weather.wind_direction_10m+90}deg);--pace:${Math.max(.7,5/(1+weather.wind_speed_10m/8))}s`;
+   el.innerHTML='<i></i><i></i><i></i>';box.querySelector('.surface').append(el)
+  }
   c.save();c.translate(ox,oy);c.rotate(weather.wind_direction_10m*rad);
   const len=Math.min(110,radius*ppm*.83);
-  c.strokeStyle=tiles?'#1066a3':'#9cdfff';c.lineWidth=2;c.beginPath();
+  c.strokeStyle=tiles?'#1066a3':card.paint[5];c.lineWidth=2;c.beginPath();
   c.moveTo(0,0);c.lineTo(0,len);c.moveTo(-6,len-9);c.lineTo(0,len);c.lineTo(6,len-9);c.stroke();c.restore();
  }
  function circle(r,color){

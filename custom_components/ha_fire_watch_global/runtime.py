@@ -3,15 +3,16 @@
 import asyncio
 import logging
 from datetime import datetime
-from time import time
+from time import time, time_ns
 from zoneinfo import ZoneInfo
 
 from .alerts import deliver, record
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
-from .monitoring import context, indoor_log, pathway, profile, route_view, snapshot, windows
+from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
 from .regional import associate, hms_url, regional, routes
+from .watchdesk import comparisons, events
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,11 +39,20 @@ class Watch:
             "indoor": opt.get("indoor"),
             "delivery": "Off" if not opt.get("phones") else "Opted in",
         }
+        self.revision = time_ns() // 1000
         self.pending = set()
         self.days = []
         self.retention = int(opt.get("retention", 7))
         self.data.update(
             retention=self.retention,
+            batteries=opt.get("batteries", []),
+            muted=opt.get("muted", []),
+            profile={
+                "phones": len(opt.get("phones", [])),
+                "quiet": [opt["quiet_start"], opt["quiet_end"]],
+                "escalate": bool(opt.get("escalation")),
+                "agency": bool(opt.get("agency_alerts")),
+            },
             reports=[],
             baselines=[],
             plumes=[],
@@ -99,12 +109,16 @@ class Watch:
 
     async def supplemental(self, now):
         endpoints = routes(self.opt, now)
-        path = pathway(self.data, now) if self.opt.get("multipoint") else None
-        self.data["path"] = None
-        if path:
-            endpoints["Route"] = path[1]
-        else:
-            self.data["health"].pop("Route", None)
+        paths = comparisons(self.data, now) if self.opt.get("multipoint") else {}
+        if not self.opt.get("multi_route"):
+            paths = {key: val for key, val in paths.items() if key == "Route"}
+        self.data["paths"] = []
+        self.data["warnings"] = []
+        for key in ("Route", "Route2", "Route3"):
+            if key in paths:
+                endpoints[key] = paths[key][1]
+            else:
+                self.data["health"].pop(key, None)
         agencies = {}
         results = await asyncio.gather(
             *(self.client.fetch(k, u, self.opt) for k, u in endpoints.items()),
@@ -129,8 +143,10 @@ class Watch:
             self.data["health"][k] = meta
             if not available(meta, now):
                 continue
-            if k == "Route":
-                self.data["path"] = {**path[0], "series": value}
+            if k in paths:
+                self.data["paths"].append({**paths[k][0], "series": value, "key": k})
+            elif k == "NWS":
+                self.data["warnings"] = value
             elif k == "NOAA":
                 self.data["plumes"] = [r for r in value if 0 <= now - r["t"] < DAY][:180]
                 if not self.data["plumes"]:
@@ -138,7 +154,13 @@ class Watch:
             else:
                 agencies[k] = value
         previous = {r["id"]: r for r in self.data["reports"]}
-        self.pending = regional(self.data, previous, agencies, now)
+        # Project published boundaries away from the Home Assistant event loop.
+        report_data = {k: self.data.get(k) for k in ("location", "radius", "baselines")}
+        report_data["ledger"] = self.data.get("ledger", {})
+        self.pending = await self.hass.async_add_executor_job(
+            regional, report_data, previous, agencies, now
+        )
+        self.data.update(report_data)
         associate(self.data, now)
         failed = {k for k, a in self.data["health"].items() if not available(a, now)}
         if (set(self.state.get("failed", [])) - failed) & self.data["health"].keys():
@@ -199,6 +221,7 @@ class Watch:
         self.days = context({"days": self.days, **self.data}, rows, now)
         self.data["summary"] = profile({"days": self.days})
         await self.supplemental(now)
+        self.revision += 1
         await self.check_alerts(int(time()), persist=True)
         if self.opt.get("world"):
             self.values = evaluate(self.data, int(time()))
@@ -218,6 +241,7 @@ class Watch:
                 if not isinstance(result, Exception)
             }
             self.data["world_enabled"] = True
+            self.revision += 1
 
     async def check_alerts(self, now, persist):
         readings = snapshot(self.opt, getattr(self.hass, "states", {}), now)
@@ -239,6 +263,8 @@ class Watch:
         self.data["history_health"] = list(health_log.values())
         for summary in self.days:
             if summary["day"] == hour // 24:
+                if quality["feeds"] < len(SAT) or quality["limited"]:
+                    summary["partial"] = True
                 summary["hours"] = sorted(
                     set(summary.get("hours", []))
                     | (
@@ -250,8 +276,24 @@ class Watch:
         self.data["summary"] = profile({"days": self.days})
         self.data["outlook"] = outlook(self.data, now)
         self.data["windows"] = windows(self.data["outlook"])
-        self.data["route"] = route_view(self.data, now) if self.data.get("path") else None
+        self.data["routes"] = [
+            row
+            for path in self.data.get("paths", [])
+            if (row := route_view({**self.data, "path": path}, now))
+        ]
+        self.data["route"] = next(iter(self.data["routes"]), None)
         evidence = self.data if self.window is None else {**self.data, "points": self.window}
+        if self.opt.get("muted"):
+            muted = set(self.opt["muted"])
+            evidence = {
+                **evidence,
+                "points": [
+                    p
+                    for p in evidence["points"]
+                    if f"{round(p['lat'], 2)},{round(p['lon'], 2)}" not in muted
+                ],
+            }
+            evidence["outlook"] = outlook(evidence, now)
         state, message = notice(
             evidence,
             self.state,
@@ -261,6 +303,9 @@ class Watch:
         )
         signals = changes(evidence, now, self.opt, self.state, state)
         new_ids = tuple(sorted(set(state["ids"]) - self.state.get("ids", {}).keys()))
+        signals += events(
+            self.data, self.opt, now, self.state, state, getattr(self.hass, "states", {})
+        )
         signals += sorted(self.pending)
         self.pending.clear()
         state["failed"] = sorted(k for k, a in self.data["health"].items() if not available(a, now))
@@ -268,16 +313,15 @@ class Watch:
             record(self, now, ", ".join(signals), "Automation event")
         local = datetime.fromtimestamp(now, self.zone).hour
         start, end = self.opt["quiet_start"], self.opt["quiet_end"]
+        parts = {"advisory": message}
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
-            message = " ".join(
-                filter(None, [message, *[MESSAGES[s] for s in signals if s in MESSAGES]])
-            )
+            parts["escalated"] = " ".join(MESSAGES[s] for s in signals if s in MESSAGES)
         if (
             self.opt.get("agency_alerts")
             and (local - start) % 24 >= (end - start) % 24
             and any(k in signals for k in ("official", "revised", "resolved"))
         ):
-            message = (message or "") + " Agency report updated. Review the official source."
+            parts["official"] = "Agency report updated. Review the official source."
         state["hour"] = hour
         state["quality"] = quality
         if not persist and self.state == state and not self.data.get("storage_error"):
@@ -310,10 +354,11 @@ class Watch:
             _LOGGER.warning("Cannot save Fire Watch Global history. Phone delivery suspended")
             return
         self.data["storage_error"] = False
+        message = " ".join(filter(None, parts.values()))
         if message and self.opt.get("phones"):
             signature = (
                 ("heat", new_ids, tuple(signals))
                 if new_ids
                 else (self.identity[0], self.identity[1], tuple(signals), message)
             )
-            await deliver(self, message, signature, now)
+            await deliver(self, message, signature, now, parts=parts)

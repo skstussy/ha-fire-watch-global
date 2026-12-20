@@ -13,18 +13,16 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
-## New in v0.3.1
+## New in v0.4.0
 
-Fixes subsecond detector timestamps, notification delays across phones, missing incident alerts during incomplete perimeter downloads or crowded lists, incomplete daily summaries, expired NOAA labels and stale heat matches.
+Nine dashboard views follow your Home Assistant theme. Compare locations, incident histories, perimeter distances, multi-source winds, 48-hour forecasts and indoor trends. Adds Queensland vegetation reports, opt-in US fire weather warnings, per-phone preferences and five automation triggers. Regional coverage varies. See the manual for source limits and privacy.
 
-## Previous features
+![Compare monitored places](docs/sites.png)
 
-- Two new dashboard views, **Incidents** and **Home safety**, bring the total to seven.
-- Opt in to official reports and published boundaries from NSW RFS, British Columbia and US NIFC. Missing reports never imply extinction.
-- View overhead NOAA smoke in North America, conditional wind windows and optional three-point wind comparisons.
-- Review repeated heat locations and 30-day summaries alongside up to seven days of playback.
-- Map eight types of indoor readings. Preview alerts silently, inspect recent activity and optionally configure physical alarm sounds for selected phones.
-- Eleven visual automation triggers include agency updates, explicit reported resolutions and provider recovery.
+- Follow Home Assistant colours, use a light or dark override or choose high contrast. Set the page order, visibility and default layers visually.
+- Review reported perimeters and agency history. Sources cover parts of Australia, Canada and the US. Opt in to US fire weather warnings separately.
+- Map household alarms, batteries and eight indoor metrics. Choose recipients and event preferences, preview messages silently and use 16 visual automation triggers.
+- Compare up to three wind routes, review recurring sites and explore the last 30 UTC days.
 
 ![Synthetic agency report](docs/incidents.png)
 ![Home Safety with simulated indoor values](docs/house.png)
@@ -33,7 +31,7 @@ Fixes subsecond detector timestamps, notification delays across phones, missing 
 
 - Explore local, regional, country and world views with optional global heat totals and a dated Copernicus GWIS fire danger layer.
 - Inspect persistent groups of nearby observations and compare consecutive six-hour windows across reporting satellites.
-- Review the next 24 model hours of possible smoke exposure, compare indoor and outdoor PM2.5, or replay seven days of retained heat and archived wind.
+- Review up to 48 model hours of possible smoke exposure, compare indoor and outdoor PM2.5, or replay seven days of retained heat and archived wind.
 - Set wind thresholds, optional escalation and visual automation triggers. Check provider latency and country-specific emergency guidance in System.
 - Choose an opening view or wall display in the visual editor. English and Spanish setup and trigger translations are included.
 

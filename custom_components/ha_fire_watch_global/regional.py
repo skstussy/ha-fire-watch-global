@@ -9,8 +9,10 @@ from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
 from .core import DAY, available, geo, number
+from .watchdesk import perimeter, timeline
 
 REGIONS = {
+    "QLD": ("AU", -29.2, 137.9, -9, 154),
     "NSW": ("AU", -38, 140, -27, 154),
     "BC": ("CA", 48, -140, 61, -114),
     "US": ("US", 17, -180, 73, -65),
@@ -42,7 +44,11 @@ def routes(opt, now):
         for key, (code, s, w, n, e) in REGIONS.items():
             if country != code or y + r < s or y - r > n or x + dx < w or x - dx > e:
                 continue
-            if key == "NSW":
+            if key == "QLD":
+                result[key] = (
+                    "https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert.json"
+                )
+            elif key == "NSW":
                 result[key] = "https://www.rfs.nsw.gov.au/feeds/majorIncidents.json"
             elif key == "BC":
                 for kind, name in [("PNTS", "BC"), ("POLYS", "BC boundary")]:
@@ -91,6 +97,8 @@ def routes(opt, now):
                             }
                         )
                     )
+    if opt.get("nws") and country == "US":
+        result["NWS"] = f"https://api.weather.gov/alerts/active?point={y:.2f},{x:.2f}"
     if opt.get("hms") and -180 <= x <= -50 and 10 <= y <= 80:
         result["NOAA"] = hms_url(now)
     return result
@@ -157,7 +165,27 @@ def parse_incidents(raw, key):
             p, lines = shapes(f.get("geometry"))
             closed = False
             level = ""
-            if key == "NSW":
+            expires = None
+            if key == "QLD":
+                if (
+                    not p
+                    or a.get("GroupedType") != "FIRE VEGETATION"
+                    or a.get("EventType") != "Fire"
+                    or a.get("WarningLevel") != "Information"
+                    or re.search(
+                        "planned|permit|hazard reduction|prescribed",
+                        str(a.get("WarningTitle")),
+                        re.IGNORECASE,
+                    )
+                ):
+                    continue
+                code = text(a["UniqueID"])
+                name = text(a["WarningTitle"])
+                status = "Vegetation fire report"
+                level = "Information"
+                updated = int(datetime.fromisoformat(a["ItemDateTimeLocal_ISO"]).timestamp())
+                expires = int(datetime.fromisoformat(a["ItemExpiryDateTimeLocal_ISO"]).timestamp())
+            elif key == "NSW":
                 parts = {
                     k.strip().upper(): v.strip()
                     for k, v in (
@@ -218,6 +246,7 @@ def parse_incidents(raw, key):
                     "out": closed,
                     "level": level,
                     "date": updated,
+                    "expires": expires,
                 }
             )
         except ValueError, TypeError, KeyError, IndexError, OverflowError:
@@ -272,9 +301,13 @@ def regional(data, previous, payload, now):
         for item in payload[agency]["rows"]:
             x, y = item["point"]
             km, deg = geo(lat, lon, y, x)
-            if km > data["radius"]:
-                continue
             uid = item["id"]
+            if item.get("expires") and not item["date"] <= now < item["expires"]:
+                continue
+            rings = (item["rings"] or bounds.get(uid, []))[:6]
+            edge = perimeter(lat, lon, rings)
+            if km > data["radius"] and (edge is None or edge > data["radius"]):
+                continue
             if (
                 item["out"]
                 and uid not in previous
@@ -290,7 +323,10 @@ def regional(data, previous, payload, now):
                 "deg": round(deg),
                 "seen": now,
                 "missing": False,
-                "rings": (item["rings"] or bounds.get(uid, []))[:6],
+                "rings": rings,
+                "edge": edge,
+                "boundary": agency + " boundary" if rings and not item["rings"] else None,
+                "history": timeline(old, item["status"], item["level"], now),
                 "prior": prior if prior and prior != item["status"] else (old or {}).get("prior"),
             }
             if old and not old["out"] and item["out"]:
@@ -299,11 +335,13 @@ def regional(data, previous, payload, now):
                 signals.add("revised")
             elif not old and agency in data.get("baselines", []) and not item["out"]:
                 signals.add("official")
-            ledger[uid] = {k: reports[uid][k] for k in ("seen", "status", "out", "level")}
+            ledger[uid] = {
+                k: reports[uid][k] for k in ("seen", "status", "out", "level", "history")
+            }
             seen.add(uid)
     for uid, old in previous.items():
         if uid not in seen and now - old["seen"] <= 7 * DAY:
-            reports[uid] = {**old, "missing": True, "rings": []}
+            reports[uid] = {**old, "missing": True, "edge": None, "rings": []}
     data["baselines"] = sorted(set(data.get("baselines", [])) | active)
     ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
     data["reports_limited"] = len(ordered) > 100 or any(x.get("partial") for x in payload.values())

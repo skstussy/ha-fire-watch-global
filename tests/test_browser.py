@@ -136,7 +136,7 @@ def test_global_views(browser, width):
         click("scope-" + mode)
         assert "3/3" in p.locator(".atlasStatus").inner_text()
     click("view-air")
-    assert p.locator(".hourly button").count() == 24
+    assert p.locator(".hourly button").count() == 48
     click("hour-17")
     assert "Possible alignment" in p.locator(".horizon").inner_text()
     click("view-timeline")
@@ -219,4 +219,85 @@ def test_expired_overhead(browser):
     )
     p.locator('[data-do="view-map"]').click()
     assert p.get_by_text("NOAA smoke unavailable.", exact=False).is_visible()
+    p.close()
+
+
+def test_theme_and_settings(browser):
+    p = browser.new_page(viewport={"width": 1100, "height": 850})
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    p.evaluate("""()=>{window.demoCard=document.querySelector("fire-watch-global")}""")
+
+    def styles():
+        return p.evaluate(
+            """()=>{let q=s=>demoCard.shadowRoot.querySelector(s);return ['ha-card','.brief','.playback','.map .controls button'].map(s=>{let a=getComputedStyle(q(s));return [a.backgroundColor,a.backgroundImage,a.color].join()}).concat([demoCard.paint.join(),q("canvas").getContext("2d").getImageData(2,2,1,1).data.join()])}"""
+        )
+
+    before = styles()
+    p.evaluate(
+        """()=>{const s=document.body.style;s.setProperty('--ha-card-background','#252039');s.setProperty('--primary-text-color','#ffefe8');s.setProperty('--primary-color','#ae79fa')}"""
+    )
+    p.wait_for_function("old=>demoCard.paint.join()!==old", arg=before[-2], timeout=6000)
+    assert all(a != b for a, b in zip(before, styles(), strict=True))
+    for theme in ("light", "dark", "contrast"):
+        p.evaluate("theme=>demoCard.setConfig({theme,wind:false,hidden:['sites']})", theme)
+        assert p.locator(".mode-" + theme).count() == 1
+        assert p.locator('[data-do="wind"]').get_attribute("aria-pressed") == "false"
+        assert not p.locator('[data-do="view-sites"]').count()
+    p.evaluate(
+        """()=>{const e=document.createElement('fire-watch-global-editor');document.body.append(e);e.hass=demoCard.h;e.setConfig({});e.addEventListener('config-changed',ev=>demoCard.setConfig(ev.detail.config))}"""
+    )
+    p.locator('select[name="theme"]').select_option("light")
+    assert p.locator(".mode-light").count() == 1
+    p.locator('[data-page="map"][data-shift="-1"]').click()
+    assert p.locator("nav button").first.get_attribute("data-do") == "view-map"
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 1280])
+def test_location_command(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 820}, reduced_motion="reduce")
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    assert p.locator(".windwave").first.is_hidden()
+    for mode in ["sites", "alerts", "air", "house", "incidents"]:
+        p.locator(f'[data-do="view-{mode}"]').click()
+        assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    p.locator(".incident summary").click()
+    assert "17.4" in p.locator(".incident").inner_text()
+    p.locator('[data-do="view-sites"]').click()
+    assert p.locator(".place").count() == 2
+    p.locator('[data-do="site-1"]').click()
+    assert "Los_Angeles" in p.locator("#evidence").inner_text()
+    p.locator('[data-do="fold"]').click()
+    assert p.locator("aside").is_hidden()
+    p.close()
+
+
+def test_requested_layers(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    p.evaluate(
+        """()=>{const c=document.querySelector("fire-watch-global");window.calls=[];c.d.revision=1;c.h.callWS=async m=>{calls.push(m.layer);return {revision:1,data:{}}};c.draw()}"""
+    )
+    p.locator('[data-do="view-timeline"]').click()
+    p.locator('[data-do="view-map"]').click()
+    p.locator('[data-do="scope-world"]').click()
+    assert p.evaluate("calls") == ["history", "local", "atlas"]
+    p.close()
+
+
+def test_warning_bulletin(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.health.NWS={...c.d.health.MODIS};c.d.warnings=[{event:'Red Flag Warning',expires:c.now+600,headline:'Example bulletin'}];c.draw()}"""
+    )
+    assert p.get_by_text("Example bulletin", exact=False).first.is_visible()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.warnings[0].expires=c.now-1;c.draw()}"""
+    )
+    assert not p.get_by_text("Example bulletin", exact=False).count()
     p.close()

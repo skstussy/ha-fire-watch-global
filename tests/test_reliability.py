@@ -103,7 +103,7 @@ async def test_independent_baselines():
     d["health"]["NOAA-20"]["error"] = ""
     d["points"].append(dict(d["points"][0], id="old", source="NOAA-20"))
     await rt.check_alerts(T + 180, True)
-    rt.dispatch.assert_not_called()
+    rt.dispatch.assert_called_once_with("coverage")
 
 
 async def test_automation_during_store_failure():
