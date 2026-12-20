@@ -42,7 +42,7 @@ function systemView(card,good){
  const d=card.d, country=contacts[d.country];
  const all=[...Object.entries(d.health),...Object.entries(d.world||{}).map(([k,v])=>[k+' · World',v.meta])];
  return `<section class="dual system"><article><span class="eyebrow">Source health · since startup</span>
- ${all.map(([k,a])=>`<div class="provider"><div class="row"><b>${esc(k)}</b><span>${esc(a.error||(good(k.split(' ·')[0])&&card.now-a.stamp<=10800?'Current':'Stale'))}</span></div>
+ ${all.map(([k,a])=>`<div class="provider"><div class="row"><b>${esc(k)}</b><span>${esc(a.error||(good(k,a)?'Current':'Stale'))}</span></div>
  <small>${a.requests??'—'} requests · ${a.hits??'—'} shared hits · ${a.ms??'—'} ms<br>File / fetch ${card.date(a.stamp)} · Check ${card.date(a.due)}${a.retry?' · Backoff until '+card.date(a.retry):''}</small></div>`).join('')}
  <small>Requests per shared URL. Remaining provider quotas are unavailable.</small></article>
  <article><span class="eyebrow">Emergency directory · ${esc(d.country||'XX')}</span>
@@ -154,11 +154,11 @@ class GlobalCard extends HTMLElement {
   this.idPlace=entity.entity_id;
   this.us=this.settings.units==='us'||(!this.settings.units&&(h.config?.unit_system?.length==='mi'||h.config?.unit_system?.temperature==='°F'));
   const now=this.now=Math.floor(Date.now()/1000),live=!this.cursor,t=this.cursor||now,online=h.connected!==false&&entity.state!=='unavailable';
-  const good=k=>{const a=d.health[k];return online&&a?.at>0&&now-a.at>=0&&now-a.at<=Math.min(10800,a.interval+1800)&&now-a.stamp<=10800};
+  const good=(k,a=d.health[k])=>{return online&&a?.at>0&&now-a.at>=0&&now-a.at<=Math.min(10800,a.interval+1800)&&now-a.stamp<=10800};
   const complete=['NOAA-20','NOAA-21','MODIS'].every(k=>good(k)&&!d.health[k].error);
   const hour=k=>good(k)&&!d.health[k].error?d[k].find(a=>a.t<=now&&now<a.t+3600):null;
   const weather=hour('Weather'),air=hour('Air');
-  const points=d.points.filter(p=>p.t<=t&&p.t>t-86400&&(!live||good(p.source)));
+  const points=d.points.filter(p=>p.t<=t&&p.t>t-86400&&(!live||(good(p.source)&&!d.health[p.source].error)));
   const near=points.reduce((a,p)=>!a||a.km>p.km?p:a,null);
   const current=points.find(p=>p.id===this.chosen)||near;
   const active=points.indexOf(current);
@@ -174,6 +174,8 @@ class GlobalCard extends HTMLElement {
   const windFrame=live?weather:historical;
   const wide=this.view==='map'&&this.scope!=='local';
   const visible=!wide&&!['system','air'].includes(this.view);
+  const quality=new Map((d.history_health||[]).map(q=>[q.hour,q.feeds===3&&!q.limited]));
+  const covered=i=>quality.get(Math.floor(now/3600)-167+i);
   const bars=Array(168).fill(0);
   for(const p of d.points){const i=167-Math.floor((now-p.t)/step);if(i>=0&&i<168)bars[i]++}
   const b=button;
@@ -191,7 +193,7 @@ class GlobalCard extends HTMLElement {
    ${stat('PM2.5 · now',air?this.fmt(air.pm2_5):'—',air?'µg/m³':'',air?'Outdoor estimate':d.models?'Model unavailable':'Forecasts off')}
    </div>
    ${this.view==='map'?mapView(this):this.view==='air'?airView(this,air,weather,online,wind):this.view==='system'?systemView(this,good):''}
-   ${this.view==='timeline'?`<div class="hint">${live?'Select a replay hour to see archived model conditions.':historical?'Archived model · '+wind(historical.wind_speed_10m)+' from '+compass(historical.wind_direction_10m)+' · PM2.5 '+(historical.pm??'—')+' µg/m³':'No archived model for this hour.'} Empty periods may be coverage gaps.</div>`:''}
+   ${this.view==='timeline'?`<div class="hint">${live?'Select a replay hour to see archived model conditions.':historical?'Archived model · '+wind(historical.wind_speed_10m)+' from '+compass(historical.wind_direction_10m)+' · PM2.5 '+(historical.pm??'—')+' µg/m³':'No archived model for this hour.'} Striped bars mark missing or limited feed records. A quiet hour does not establish safety.</div>`:''}
    <div class="body"><section class="scene">
    <div class="map"><div class="surface"><div class="tiles"></div><canvas></canvas></div>
    <div class="layers">${b('rings','Radius','Distance rings',this.rings)}${windFrame?b('wind','Wind','Wind toward',this.wind):''}${!polar&&!h.demo?b('tiles','Streets','Load OpenStreetMap tiles for this area',this.tiles):''}</div>
@@ -203,7 +205,7 @@ class GlobalCard extends HTMLElement {
    <div class="legend"><span><i class="key" style="--k:#2ddabb"></i>Station</span><span class="spacer"></span>Confidence ${['Low','Nominal','High'].map((k,i)=>`<span><i class="key" style="--k:${['#ffda72','#ffa34d','#ff6946'][i]}"></i>${k}</span>`).join('')}</div>
    <div class="playback"><div class="row"><b>${live?'7 days':this.date(t)}</b>
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
-   <div class="track"><div class="bars">${bars.map((n,i)=>`<i style="height:${100*n/Math.max(1,...bars)}%;opacity:${i>167-(now-t)/step?.24:1}"></i>`).join('')}</div>
+   <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>167-(now-t)/step?.24:1}"></i>`).join('')}</div>
    <input aria-label="Replay hour" data-do="time" type="range" min="0" max="168" value="${168-Math.round((now-t)/step)}"></div>
    <div class="hours"><span>−7 d</span><span>−5 d</span><span>−2 d</span><span>Now</span></div></div>
    </section>

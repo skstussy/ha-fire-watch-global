@@ -7,7 +7,7 @@ from time import time
 from zoneinfo import ZoneInfo
 
 from .const import NAME
-from .core import DAY, LIMIT, SAT, evaluate, notice, region
+from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .providers import urls
 
@@ -37,8 +37,10 @@ class Watch:
             "delivery": "Off" if not opt.get("phones") else "Opted in",
         }
         self.dispatch = None
+        self.window = None
         self.data.update(
             archive=[],
+            history_health=[],
             outlook=[],
             world={},
             country=opt.get("country", ""),
@@ -60,6 +62,7 @@ class Watch:
             self.data.update(
                 points=old["points"], limited=old["limited"], archive=old.get("archive", [])
             )
+            self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
 
     async def update(self, *_):
@@ -108,6 +111,8 @@ class Watch:
             limited=len(rows) > LIMIT or (self.data["limited"] and len(rows) >= LIMIT),
             updated=now,
         )
+        # Keep six-hour threshold evidence independent of the display retention limit.
+        self.window = [p for p in rows if now - p["t"] <= 21600] if len(rows) > LIMIT else None
         await self.check_alerts(now, persist=True)
         if self.opt.get("world"):
             self.values = evaluate(self.data, int(time()))
@@ -132,15 +137,27 @@ class Watch:
         hour = now // 3600
         if persist or self.data.get("hour") != hour:
             self.data.update(hour=hour, archive=weather_log(self.data, now))
+        status = [s for s in SAT if available(self.data["health"].get(s), now)]
+        health_log = {
+            r["hour"]: r for r in self.data["history_health"] if hour - 168 <= r["hour"] <= hour
+        }
+        quality = {"hour": hour, "feeds": len(status), "limited": self.data["limited"]}
+        old = health_log.get(hour)
+        if old:
+            quality["feeds"] = min(quality["feeds"], old["feeds"])
+            quality["limited"] |= old["limited"]
+        health_log[hour] = quality
+        self.data["history_health"] = list(health_log.values())
         self.data["outlook"] = outlook(self.data, now)
+        evidence = self.data if self.window is None else {**self.data, "points": self.window}
         state, message = notice(
-            self.data,
+            evidence,
             self.state,
             now,
             datetime.fromtimestamp(now, self.zone).hour,
             self.opt,
         )
-        signals = changes(self.data, now, self.opt, self.state, state)
+        signals = changes(evidence, now, self.opt, self.state, state)
         local = datetime.fromtimestamp(now, self.zone).hour
         start, end = self.opt["quiet_start"], self.opt["quiet_end"]
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
@@ -148,11 +165,17 @@ class Watch:
                 filter(None, [message, *[MESSAGES[s] for s in signals if s in MESSAGES]])
             )
         state["hour"] = hour
+        state["quality"] = quality
         if not persist and self.state == state and not self.data.get("storage_error"):
             return
+        self.state = state
+        if self.dispatch:
+            for kind in signals:
+                self.dispatch(kind)
         try:
             await self.store.async_save(
                 {
+                    "history_health": self.data["history_health"],
                     "archive": self.data["archive"],
                     "points": self.data["points"],
                     "limited": self.data["limited"],
@@ -165,10 +188,6 @@ class Watch:
             _LOGGER.warning("Cannot save Fire Watch Global history. Phone delivery suspended")
             return
         self.data["storage_error"] = False
-        self.state = state
-        if self.dispatch:
-            for kind in signals:
-                self.dispatch(kind)
         if message and self.opt.get("phones"):
             failed = False
             for target in self.opt.get("phones", []):

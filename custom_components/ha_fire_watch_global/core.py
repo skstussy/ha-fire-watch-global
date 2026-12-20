@@ -154,12 +154,20 @@ def fresh(meta, now):
     )
 
 
+def available(meta, now):
+    return fresh(meta, now) and not meta["error"]
+
+
+def initialized(previous):
+    return set(previous.get("sources", list(SAT) if previous.get("ready") else []))
+
+
 def evaluate(data, now):
     health = data["health"]
     recent = [
         p
         for p in data["points"]
-        if 0 <= now - p["t"] <= DAY and fresh(health.get(p["source"]), now)
+        if 0 <= now - p["t"] <= DAY and available(health.get(p["source"]), now)
     ]
     complete = all(fresh(health.get(s), now) and not health[s]["error"] for s in SAT)
 
@@ -195,13 +203,16 @@ def notice(data, previous, now, local_hour, settings):
     ids = {
         p["id"]: p["t"]
         for p in data["points"]
-        if p["t"] <= now and fresh(data["health"].get(p["source"]), now)
+        if p["t"] <= now and available(data["health"].get(p["source"]), now)
     }
     prior = previous.get("ids", {})
+    healthy = {k for k in SAT if available(data["health"].get(k), now)}
+    started = initialized(previous)
     new = [
         p
         for p in data["points"]
         if p["id"] in ids
+        and p["source"] in started
         and p["id"] not in prior
         and now - p["t"] <= 21600
         and p["km"] <= settings["alert_radius"]
@@ -210,7 +221,8 @@ def notice(data, previous, now, local_hour, settings):
     state = {
         "ids": {**{k: v for k, v in prior.items() if now - v <= DAY}, **ids},
         "smoke": previous.get("smoke") if smoke is None else smoke,
-        "ready": previous.get("ready", False) or current["baseline"],
+        "ready": bool(healthy or started),
+        "sources": sorted(healthy | started),
     }
     start, end = settings["quiet_start"], settings["quiet_end"]
     quiet = (local_hour - start) % 24 < (end - start) % 24

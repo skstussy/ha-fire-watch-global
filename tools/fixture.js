@@ -16,7 +16,7 @@ function demo(name,lat,lon,zone){
  const world={};
  names.slice(0,3).forEach((key,i)=>{world[key]={meta:health[key],cells:[[23,-101,10+i],[42,-120,15],[63,110,9],[-25,25,6],[30,81,6],[-34,151,23],[41,24,11],[-15,-58,4]]}});
  points.forEach((p,i)=>{p.group=i%4===2?'harbour1':(i===0||i===7?'coast17':'g'+i);if(i===7){Object.assign(p,{lat:points[0].lat+.009,lon:points[0].lon,km:9.5,deg:324})}});
- const fwg={outlook,archive,world,world_enabled:true,country:name==='Harbour Ridge'?'AU':'US',name,location:{latitude:lat,longitude:lon},radius:65,points,zone,health,Weather,Air,alarms:[],indoor:'sensor.room',delivery:'Off',region:name==='Harbour Ridge'?'Australia_NewZealand':'USA_contiguous_and_Hawaii',updated:now-440,models:true};
+ const fwg={history_health:archive.map((r,i)=>({hour:r.t/3600,feeds:i>=78&&i<=85?1:3})),outlook,archive,world,world_enabled:true,country:name==='Harbour Ridge'?'AU':'US',name,location:{latitude:lat,longitude:lon},radius:65,points,zone,health,Weather,Air,alarms:[],indoor:'sensor.room',delivery:'Off',region:name==='Harbour Ridge'?'Australia_NewZealand':'USA_contiguous_and_Hawaii',updated:now-440,models:true};
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');

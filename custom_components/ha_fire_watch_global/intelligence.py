@@ -5,7 +5,7 @@ from collections import defaultdict
 from itertools import product
 from uuid import uuid4
 
-from .core import DAY, SAT, R, fresh, geo
+from .core import DAY, SAT, R, available, fresh, geo, initialized
 
 
 def tracks(points):
@@ -63,7 +63,7 @@ def outlook(data, now):
         for p in data["points"]
         if 0 <= now - p["t"] <= 21600
         and p["km"] <= 100
-        and fresh(data["health"].get(p["source"]), now)
+        and available(data["health"].get(p["source"]), now)
     ]
     eligible = sorted({round(p["deg"], 2) for p in recent})
     complete = not data["limited"] and all(
@@ -115,9 +115,10 @@ def changes(data, now, settings, previous, state):
         p
         for p in data["points"]
         if 0 <= now - p["t"] <= 21600
-        and fresh(data["health"].get(p["source"]), now)
+        and available(data["health"].get(p["source"]), now)
         and p["km"] <= settings["alert_radius"]
     ]
+    started = initialized(previous)
     near = settings.get("inner", 5)
     count = settings.get("activity", 5)
     level = settings.get("particles", 35)
@@ -129,7 +130,9 @@ def changes(data, now, settings, previous, state):
         return False if values and None not in values else None
 
     flags = {
-        "nearby": any(p["id"] not in previous.get("ids", {}) for p in active),
+        "nearby": any(
+            p["source"] in started and p["id"] not in previous.get("ids", {}) for p in active
+        ),
         "proximity": any(p["km"] <= near for p in active),
         "activity": len(active) >= count,
         "alignment": state["smoke"],
@@ -140,7 +143,7 @@ def changes(data, now, settings, previous, state):
         ),
     }
     last = previous.get("flags", {})
-    if flags["gap"] or data["limited"]:
+    if flags["gap"]:
         for key in ("activity", "proximity"):
             if not flags[key]:
                 flags[key] = None
@@ -150,7 +153,9 @@ def changes(data, now, settings, previous, state):
     return [
         k
         for k, v in flags.items()
-        if v and (k == "nearby" or last.get(k) is False) and previous.get("ready")
+        if v
+        and (k == "nearby" or last.get(k) is False)
+        and (k == "particles" or previous.get("ready"))
     ]
 
 

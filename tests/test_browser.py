@@ -156,3 +156,18 @@ def test_global_views(browser, width):
     assert "Resumen" in p.locator("nav").inner_text()
     assert not errors
     p.close()
+
+
+def test_independent_world_status_and_gaps(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for(timeout=5000)
+    p.locator('[data-do="view-timeline"]').click()
+    assert p.locator('.bars [data-gap="true"]').count() > 0
+    assert p.locator('.bars [data-gap="false"]').count() > 0
+    p.evaluate(
+        """()=>{const c=document.querySelector("fire-watch-global"); const a=c.d.world.MODIS; a.meta={...a.meta,at:a.meta.at-6200}; c.draw()}"""
+    )
+    p.locator('[data-do="view-system"]').click()
+    assert "Stale" in p.locator(".provider").filter(has_text="MODIS · World").inner_text()
+    p.close()

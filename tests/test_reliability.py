@@ -84,3 +84,62 @@ async def test_recovery():
         rt.data["points"][0]["id"] = str(i)
         await rt.check_alerts(T + 60 * (i + 1), True)
         assert rt.data["delivery"] == status
+
+
+async def test_independent_baselines():
+    rt = watch()
+    d = rt.data
+    d["health"]["NOAA-20"]["error"] = "offline"
+    d["health"]["Air"] = dict(d["health"]["Weather"])
+    d["Air"] = [{"t": T + 3600 * i, "pm2_5": 6} for i in range(24)]
+    rt.dispatch = Mock()
+    await rt.check_alerts(T, True)
+    d["points"][0]["id"] = "new"
+    d["Air"][1]["pm2_5"] = 70
+    await rt.check_alerts(T + 120, True)
+    rt.dispatch.assert_any_call("nearby")
+    rt.dispatch.assert_any_call("particles")
+    rt.dispatch.reset_mock()
+    d["health"]["NOAA-20"]["error"] = ""
+    d["points"].append(dict(d["points"][0], id="old", source="NOAA-20"))
+    await rt.check_alerts(T + 180, True)
+    rt.dispatch.assert_not_called()
+
+
+async def test_automation_during_store_failure():
+    rt = watch()
+    await rt.check_alerts(T, True)
+    rt.dispatch = Mock()
+    rt.store.async_save.side_effect = [OSError(), None]
+    rt.data["points"][0]["id"] = "new"
+    await rt.check_alerts(T + 60, True)
+    rt.dispatch.assert_called_once_with("nearby")
+    await rt.check_alerts(T + 120, False)
+    assert not rt.data["storage_error"]
+    rt.dispatch.assert_called_once()
+    rt.hass.services.async_call.assert_not_called()
+
+
+async def test_rearm_with_full_history():
+    rt = watch()
+    rt.dispatch = Mock()
+    rt.data["limited"] = True
+    rt.opt.update(activity=2, inner=10)
+    rt.data["points"].append(dict(rt.data["points"][0], id="second"))
+    await rt.check_alerts(T, True)
+    points = rt.data["points"]
+    rt.data["points"] = []
+    await rt.check_alerts(T + 60, True)
+    rt.data["points"] = points
+    await rt.check_alerts(T + 120, True)
+    rt.dispatch.assert_any_call("activity")
+    rt.dispatch.assert_any_call("proximity")
+
+
+async def test_cached_satellite_excluded():
+    rt = watch()
+    rt.data["health"]["MODIS"]["error"] = "timeout"
+    await rt.check_alerts(T, True)
+    assert rt.data["outlook"][1]["aligned"] is None
+    assert evaluate(rt.data, T + 3600)["smoke"] is None
+    assert rt.data["history_health"][0]["feeds"] == 2
