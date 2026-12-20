@@ -101,7 +101,15 @@ async def test_install(tmp_path):
             disconnect()
             step = await e.options.async_init(entry.entry_id)
             values = step["data_schema"]({})
-            await e.options.async_configure(step["flow_id"], values | {"radius": 70})
+            selected = {"phones": ["mobile_app_mock"], "ios": ["mobile_app_mock"]}
+            await e.options.async_configure(step["flow_id"], values | selected)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.options["phones"] == selected["phones"]
+            step = await e.options.async_init(entry.entry_id)
+            cleared = step["data_schema"]({})
+            assert not cleared.get("phones") and not cleared.get("ios")
+            await e.options.async_configure(step["flow_id"], cleared | {"radius": 70})
+            assert not entry.options.get("phones") and not entry.options.get("ios")
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.options["radius"] == 70
             assert await e.async_reload(entry.entry_id)

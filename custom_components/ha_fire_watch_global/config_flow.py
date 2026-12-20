@@ -21,7 +21,10 @@ def schema(hass, old):
         return vol.Required(k, default=old.get(k, default))
 
     def optional(k):
-        return vol.Optional(k, **({"default": old[k]} if old.get(k) else {}))
+        # Show the prior choice without silently restoring it when cleared.
+        if old.get(k):
+            return vol.Optional(k, description={"suggested_value": old[k]})
+        return vol.Optional(k)
 
     phones = sorted(
         {x for x in hass.services.async_services().get("notify", {}) if x.startswith("mobile_app_")}
