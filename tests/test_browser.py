@@ -251,6 +251,13 @@ def test_theme_and_settings(browser):
     assert p.locator(".mode-light").count() == 1
     p.locator('[data-page="map"][data-shift="-1"]').click()
     assert p.locator("nav button").first.get_attribute("data-do") == "view-map"
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator('[data-do="sim-heat"]').click()
+    light = p.locator(".preview").evaluate("e=>getComputedStyle(e).backgroundColor")
+    p.locator('select[name="theme"]').select_option("dark")
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator('[data-do="sim-heat"]').click()
+    assert light != p.locator(".preview").evaluate("e=>getComputedStyle(e).backgroundColor")
     p.close()
 
 

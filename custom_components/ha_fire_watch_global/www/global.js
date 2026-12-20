@@ -293,7 +293,7 @@ class GlobalCard extends HTMLElement {
   for(const key of ['heat','wind','confidence','corridor','rings','showReports','showSmoke'])if(typeof this.settings[key]==='boolean')this[key]=this.settings[key];
   if(this.settings.hidden?.includes(this.view))this.view='overview';}
  connectedCallback(){
-  this.watcher=setInterval(()=>{if(!document.hidden&&this.offsetWidth&&this.stamp!==this.themeStamp())this.draw()},1000);
+  this.watcher=setInterval(()=>{if(this.stamp&&this.offsetWidth&&!document.hidden&&this.stamp!==this.themeStamp())this.draw()},1000);
   this.resize.observe(this);this.timer=setInterval(()=>this.draw(),30000);
   shore??=fetch(new URL('coast.json',import.meta.url)).then(r=>r.json()).catch(()=>null);
   shore.then(x=>{this.coast=x;this.draw()});this.draw();
@@ -339,7 +339,7 @@ class GlobalCard extends HTMLElement {
   const scroll=root.querySelector('.list')?.scrollTop||0;
   const focus=root.activeElement?.dataset.do;
   if(root.activeElement?.type==='range' && this.dragging)return;
-  if(!d){root.innerHTML=`<style>${css}</style><ha-card><header>Fire Watch Global · Waiting for the selected monitoring place</header></ha-card>`;return}
+  if(!d){this.stamp=null;root.innerHTML=`<style>${css}</style><ha-card><header>Fire Watch Global · Waiting for the selected monitoring place</header></ha-card>`;return}
   this.idPlace=entity.entity_id;
   this.us=this.settings.units==='us'||(!this.settings.units&&(h.config?.unit_system?.length==='mi'||h.config?.unit_system?.temperature==='°F'));
   const now=this.now=Math.floor(Date.now()/1000),live=!this.cursor,t=this.cursor||now,online=h.connected!==false&&entity.state!=='unavailable';
@@ -371,7 +371,7 @@ class GlobalCard extends HTMLElement {
   for(const p of d.points){const i=hours-1-Math.floor((now-p.t)/step);if(i>=0&&i<hours)bars[i]++}
   const b=button;
   const polar=Math.abs(d.location.latitude)+d.radius/110>84;
-  root.innerHTML=`<style>${css}</style><ha-card class="mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.settings.wall?'wall':''}">
+  root.innerHTML=`<style>${css}</style><ha-card class="mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.settings.wall?'wall':''}">
    <header><div class="brand">${icon} Fire Watch Global</div>${h.demo?'<span class="tag">Simulation</span>':''}
    <div class="spacer"></div><span class="pill"><i class="dot" style="--dot:${available?'#17bc99':'#f7a437'}"></i>${status}</span>
    <select aria-label="Place">${options(all,this.idPlace)}</select>${this.requestFullscreen?b('full','⛶','Toggle fullscreen'):''}</header>${navigation(this)}

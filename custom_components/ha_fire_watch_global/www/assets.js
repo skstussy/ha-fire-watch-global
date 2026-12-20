@@ -41,7 +41,7 @@ article .eyebrow{margin:0 0 14px}.dual .row,.atlas .row,.horizon .row{flex-wrap:
 .hourly i{width:83%;background:linear-gradient(var(--signal),color-mix(in srgb,var(--signal) 40%,transparent));border-radius:4px 4px 2px 2px}
 .earth{position:static;display:block;width:100%;height:clamp(250px,49cqw,620px);margin:12px 0;border-radius:12px;cursor:crosshair}.atlas .tabs,.fwi{display:flex;flex-wrap:wrap;gap:7px}
 .atlas .tabs button{min-height:36px;font-size:13px}
-.atlas [aria-pressed=true]{border-color:#28ae99;background:#10bb9a20}.atlas small{display:block;margin-top:8px}
+.atlas [aria-pressed=true]{border-color:var(--aqua);background:var(--sea)}.atlas small{display:block;margin-top:8px}
 .fwi{border-top:1px solid var(--hair);margin-top:14px;padding-top:14px;justify-content:space-between}.fwi>div{flex:1;min-width:160px}.fwi .tabs{margin:10px 0}.fwi img{width:146px;align-self:center;background:#fff}
 .provider{padding:12px 0;border-top:1px solid var(--hair)}.provider span{font-size:12px}
 .stats,.brand,nav,.strip{overflow-wrap:anywhere}.view-air .body,.view-system .body,.scope-wide .body,.view-air #evidence,.view-system #evidence,.scope-wide #evidence,.scope-wide #inspector,.view-air #inspector,.view-system #inspector,.view-system #health{display:none}
@@ -71,9 +71,9 @@ nav button{font-size:10px;letter-spacing:-.2px}nav svg{height:16px}.hourly{grid-
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin:14px 16px;overflow-wrap:anywhere}
 .incident{background:linear-gradient(145deg,#ff7e3412,transparent 65%)}.incident h2{letter-spacing:-.3px;line-height:1.25;margin:12px 0 3px}
 .incident button,.tools button{font-size:13px}.incident button{margin-top:8px}.journal{max-height:300px;overflow:auto}
-.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}.tools input{background:var(--sub);border:1px solid var(--hair);border-radius:8px;padding:9px;min-width:0;flex:1 1 175px}.tools input::placeholder{color:var(--muted)}.tools [aria-pressed=true],.view-house [aria-pressed=true]{border-color:#229b91;background:#22b3a120}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}.tools input{background:var(--sub);border:1px solid var(--hair);border-radius:8px;padding:9px;min-width:0;flex:1 1 175px}.tools input::placeholder{color:var(--muted)}.tools [aria-pressed=true],.view-house [aria-pressed=true],.view-alerts [aria-pressed=true]{border-color:var(--aqua);background:var(--sea)}
 .map .agencyPin{position:absolute;transform:translate(-50%,-50%);z-index:2;border:2px solid #ffebe4!important;background:#d73a48!important;font-size:16px!important;border-radius:9px;padding:2px;min-height:29px;width:29px;box-shadow:0 2px 8px #0006}
-.preview{background:#14384a;color:white;border-radius:13px;margin-top:12px;padding:14px}.preview small{color:#67e6d1}.hist{height:94px;display:flex;align-items:flex-end;gap:3px;margin:13px 0}.hist i{flex:1;border-radius:4px 4px 1px 1px}
+.preview{background:var(--sea);border:1px solid var(--hair);color:var(--ink);border-radius:13px;margin-top:12px;padding:14px}.preview small{color:var(--aqua)}.hist{height:94px;display:flex;align-items:flex-end;gap:3px;margin:13px 0}.hist i{flex:1;border-radius:4px 4px 1px 1px}
 .view-timeline .dual{align-items:start}.view-house .row{flex-wrap:wrap}.view-house .forecast{height:96px}.view-house .strip,.view-incidents .strip{margin-bottom:12px}
 nav button{min-width:0}
 @container(max-width:975px){nav button{font-size:12px;gap:4px;flex-direction:column}}
@@ -82,7 +82,7 @@ nav button{min-width:0}
 }
 
 section.horizon{padding:18px;border:1px solid var(--hair);border-radius:16px}section.horizon h2{font-size:clamp(19px,3cqw,27px);margin:8px 0}.vector{display:flex;align-items:center;gap:9px;color:var(--aqua);margin-top:12px;font-weight:650}
-.vector svg{transition:transform .45s ease}.mode-contrast .vector svg{transition:none}
+.vector svg{transition:transform .45s ease}.no-animation .vector svg,.mode-contrast .vector svg{transition:none}
 @media(prefers-reduced-motion:reduce){.vector svg{transition:none}}
 /* Resolve the same theme palette for HTML, SVG and both canvas renderers. */
 .mode-light{--card-background-color:#fff;--ha-card-background:#fff;--primary-text-color:#162f41;--secondary-text-color:#506577;--primary-color:#087d77;color-scheme:light}
