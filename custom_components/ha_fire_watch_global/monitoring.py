@@ -73,6 +73,7 @@ def context(data, points, now):
             "day": n,
             "count": max(b["count"], old.get("count", 0)),
             "sites": sites[:500],
+            "hours": old.get("hours", []),
             "partial": bool(
                 old.get("partial")
                 or len(sites) > 500
@@ -94,7 +95,14 @@ def profile(data):
         for cell in entry["sites"]:
             site_days[cell] = site_days.get(cell, 0) + 1
     return {
-        "days": [{k: v for k, v in row.items() if k != "sites"} for row in days],
+        "days": [
+            {
+                "day": row["day"],
+                "count": row["count"],
+                "partial": row["partial"] or len(row.get("hours", [])) < 24,
+            }
+            for row in days
+        ],
         "repeat": {k: v for k, v in site_days.items() if v >= 3},
     }
 

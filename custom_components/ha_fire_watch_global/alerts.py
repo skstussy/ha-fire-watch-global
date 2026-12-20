@@ -36,11 +36,10 @@ def record(rt, now, kind, status):
 
 async def deliver(rt, message, signature, now, alarm=False):
     opts = rt.opt
-    failed = False
-    called = False
-    for target in opts.get("phones", []):
+
+    async def send(target):
         if not target.startswith("mobile_app_"):
-            continue
+            return None
         key = (target, signature)
         sent = vars(rt.client).setdefault("sent", {})
         for k in list(sent):
@@ -48,9 +47,8 @@ async def deliver(rt, message, signature, now, alarm=False):
                 del sent[k]
         if key in sent and 0 <= now - sent[key] < (30 if alarm else 300):
             record(rt, now, "Duplicate", "Suppressed")
-            continue
+            return None
         sent[key] = now
-        called = True
         try:
             async with asyncio.timeout(15):
                 await rt.hass.services.async_call(
@@ -58,17 +56,23 @@ async def deliver(rt, message, signature, now, alarm=False):
                 )
             record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
         except Exception:  # noqa: BLE001
-            failed = True
             sent.pop(key, None)
             record(rt, now, "Detector" if alarm else "Advisory", "Service error")
-    if called:
+            return False
+        return True
+
+    results = await asyncio.gather(
+        *(send(target) for target in dict.fromkeys(opts.get("phones", [])))
+    )
+    failed = False in results
+    if failed or True in results:
         rt.data["delivery"] = "Service error" if failed else "Service called"
 
 
 async def detector(rt, event):
     before = event.data.get("old_state")
     after = event.data.get("new_state")
-    now = int(time())
+    now = time()
     if not before or not after or before.state != "off" or after.state != "on":
         return
     if after.entity_id not in rt.opt.get("alarms", []) or after.attributes.get(

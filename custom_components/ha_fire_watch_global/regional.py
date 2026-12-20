@@ -256,6 +256,10 @@ def regional(data, previous, payload, now):
     """Never promote a nearby pixel or disappearance into an official status."""
     lat, lon = data["location"]["latitude"], data["location"]["longitude"]
     seen = set()
+    # Persist minimal status separately from the bounded map list.
+    ledger = {
+        uid: rec for uid, rec in data.get("ledger", {}).items() if 0 <= now - rec["seen"] <= 7 * DAY
+    }
     reports = {}
     bounds = {}
     signals = set()
@@ -274,10 +278,11 @@ def regional(data, previous, payload, now):
             if (
                 item["out"]
                 and uid not in previous
+                and uid not in ledger
                 and (not item["date"] or now - item["date"] > 7 * DAY)
             ):
                 continue
-            old = previous.get(uid)
+            old = previous.get(uid) or ledger.get(uid)
             prior = old and old["status"]
             reports[uid] = {
                 **item,
@@ -294,6 +299,7 @@ def regional(data, previous, payload, now):
                 signals.add("revised")
             elif not old and agency in data.get("baselines", []) and not item["out"]:
                 signals.add("official")
+            ledger[uid] = {k: reports[uid][k] for k in ("seen", "status", "out", "level")}
             seen.add(uid)
     for uid, old in previous.items():
         if uid not in seen and now - old["seen"] <= 7 * DAY:
@@ -301,8 +307,7 @@ def regional(data, previous, payload, now):
     data["baselines"] = sorted(set(data.get("baselines", [])) | active)
     ordered = sorted(reports.values(), key=lambda r: (r["missing"], r["out"], r["km"]))
     data["reports_limited"] = len(ordered) > 100 or any(x.get("partial") for x in payload.values())
-    if data["reports_limited"]:
-        signals.discard("official")
+    data["ledger"] = ledger
     data["reports"] = ordered[:100]
     return signals
 
@@ -310,6 +315,7 @@ def regional(data, previous, payload, now):
 def associate(data, now):
     for r in data.get("reports", []):
         r["matches"] = []
+        r["match_until"] = {}
         if r["missing"] or r["out"] or now - r["seen"] > 10800:
             continue
         x, y = r["point"]
@@ -323,3 +329,12 @@ def associate(data, now):
                 and geo(y, x, p["lat"], p["lon"])[0] <= 5
             )
         )[:12]
+        for p in data["points"]:
+            group = p.get("group")
+            if (
+                group in r["matches"]
+                and 0 <= now - p["t"] < DAY
+                and available(data["health"].get(p["source"]), now)
+                and geo(y, x, p["lat"], p["lon"])[0] <= 5
+            ):
+                r["match_until"][group] = max(r["match_until"].get(group, 0), p["t"] + DAY)

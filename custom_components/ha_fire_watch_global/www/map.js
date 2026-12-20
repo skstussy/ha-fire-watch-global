@@ -92,7 +92,7 @@ export function plot(card, points, weather, tone) {
    c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=1.8;c.stroke()
   };
   if(card.showSmoke&&card.usable('NOAA')){
-   for(const p of card.d.plumes||[])if(card.now-p.t<86400)outline(p.ring,'#d0a4ff88','#ad84ff35')
+   for(const p of card.plumes)outline(p.ring,'#d0a4ff88','#ad84ff35')
   }
   if(card.showReports)for(const r of card.d.reports||[]){
    if(r.missing||r.out||!card.usable(r.agency))continue;

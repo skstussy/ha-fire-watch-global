@@ -208,3 +208,15 @@ def test_regional(browser, width):
     assert p.locator(".hist i").count() == 30
     assert not errors
     p.close()
+
+
+def test_expired_overhead(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global'),d=c.d;d.hms=true;d.health.NOAA={...d.health.MODIS};d.plumes=[{t:c.now-86401,ring:[]}];c.draw()}"""
+    )
+    p.locator('[data-do="view-map"]').click()
+    assert p.get_by_text("NOAA smoke unavailable.", exact=False).is_visible()
+    p.close()

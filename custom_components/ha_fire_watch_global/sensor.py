@@ -42,7 +42,7 @@ class Metric(Place, SensorEntity):
         if self.key == "detections":
             return {
                 "fwg": dict(
-                    {k: v for k, v in self.rt.data.items() if k != "path"},
+                    {k: v for k, v in self.rt.data.items() if k not in ("path", "ledger")},
                     name=self.rt.opt["name"],
                     health=dict(self.rt.data["health"]),
                 )

@@ -39,7 +39,7 @@ function incidentPanel(c){
  <h2>${esc(r.name)}</h2><small>${c.distance(r.km)} ${compass(r.deg)} · ${esc(r.id)}</small>
  <div class="hint ${current&&!r.out?'warn':''}">${r.prior?esc(r.prior)+' → ':''}<b>${esc(r.status)}</b> ${esc(r.level)}</div>
  ${row('Last listed',c.date(r.seen))}${row(r.agency==='BC'?r.out?'Out date':'Ignition date':'Source updated',r.agency==='BC'&&r.date?new Date(r.date*1000).toISOString().slice(0,10):c.date(r.date))}
- ${row('Recent heat groups',current&&!r.out&&c.complete?(r.matches||[]).length:'—')}
+ ${row('Recent heat groups',current&&!r.out&&c.complete?(r.matches||[]).filter(k=>r.match_until?.[k]>c.now).length:'—')}
  ${current&&!r.out?button('report-'+i,'Locate on map ↗','Locate agency point'):'<small>Check agency guidance for current information.</small>'}</article>`
  }).join('')}</section>
  <div class="strip"><small>NSW RFS Current Incidents information by NSW Rural Fire Service · <a href="https://creativecommons.org/licenses/by/3.0/au/">CC BY 3.0 AU</a>. Contains information licensed under the <a href="https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61">Open Government Licence – British Columbia</a>. US data from NIFC WFIGS. Filtered and simplified for display.</small></div>`;
@@ -66,7 +66,7 @@ function homePanel(c,air,online){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small></div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.3.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.3.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Recent activity · last 40</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -109,7 +109,7 @@ function mapTools(c){
  return `<div class="tools"><input type="search" aria-label="Search this map" placeholder="Find a report, feed or group" maxlength="80"/>
  ${button('find','Find','Locate matching record')}${button('save','Save view','Save position on this browser')}${button('recall','Restore','Restore saved view')}
  ${button('reports','Agency','Agency markers and simplified boundaries',c.showReports)}${button('plumes','Smoke','NOAA overhead smoke',c.showSmoke)}</div>
- <small>${esc(c.message)} ◆ Agency point · coral outline published perimeter · violet NOAA smoke overhead · amber estimated wind sector. ${c.d.hms?c.usable('NOAA')&&c.d.plumes?.length?'NOAA HMS · latest analysis '+c.date(Math.max(...c.d.plumes.map(r=>r.t))):'NOAA smoke unavailable.':'NOAA layer off in settings.'}</small>`
+ <small>${esc(c.message)} ◆ Agency point · coral outline published perimeter · violet NOAA smoke overhead · amber estimated wind sector. ${c.d.hms?c.usable('NOAA')&&c.plumes.length?'NOAA HMS · latest analysis '+c.date(Math.max(...c.plumes.map(r=>r.t))):'NOAA smoke unavailable.':'NOAA layer off in settings.'}</small>`
 }
 
 paths.splice(2,0,'M12 3 2 21h20z M12 10v4 M12 17v1');
@@ -257,7 +257,7 @@ class GlobalCard extends HTMLElement {
   const aligned=live&&weather&&weather.wind_speed_10m>=(d.wind_min??5)&&points.some(p=>now-p.t<=21600&&p.km<=100&&Math.abs((p.deg-weather.wind_direction_10m+540)%360-180)<=(d.angle??30));
   const available=complete&&!d.limited;
   const status=!online?'Disconnected':!d.updated?'Starting':!available?'Limited coverage':'Feeds current';
-  this.usable=k=>good(k)&&!d.health[k].error;this.complete=complete;
+  this.plumes=(d.plumes||[]).filter(p=>now>=p.t&&now-p.t<86400);this.usable=k=>good(k)&&!d.health[k].error;this.complete=complete;
   const errors=Object.keys(d.health).filter(k=>!good(k)||d.health[k].error);
   const wind=v=>this.fmt(this.us?v*.621371:v)+(this.us?' mph':' km/h');
   const pm=air?d.Air.filter(a=>a.t>=air.t).slice(0,24).map(a=>a.pm2_5):[];

@@ -94,6 +94,7 @@ class Watch:
                 self.data.update(
                     reports=[{**r, "missing": True} for r in old.get("reports", [])],
                     baselines=old.get("baselines", []),
+                    ledger=old.get("ledger", {}),
                 )
 
     async def supplemental(self, now):
@@ -236,6 +237,17 @@ class Watch:
             quality["limited"] |= old["limited"]
         health_log[hour] = quality
         self.data["history_health"] = list(health_log.values())
+        for summary in self.days:
+            if summary["day"] == hour // 24:
+                summary["hours"] = sorted(
+                    set(summary.get("hours", []))
+                    | (
+                        {hour % 24}
+                        if quality["feeds"] == len(SAT) and not quality["limited"]
+                        else set()
+                    )
+                )
+        self.data["summary"] = profile({"days": self.days})
         self.data["outlook"] = outlook(self.data, now)
         self.data["windows"] = windows(self.data["outlook"])
         self.data["route"] = route_view(self.data, now) if self.data.get("path") else None
@@ -281,6 +293,7 @@ class Watch:
                     "archive": self.data["archive"],
                     "reports": self.data["reports"],
                     "baselines": self.data["baselines"],
+                    "ledger": self.data.get("ledger", {}),
                     "country": self.data["country"],
                     "days": self.days,
                     "journal": self.data["journal"],

@@ -245,3 +245,91 @@ async def test_alarm_dedup():
         event.data["old_state"] = None
         await a.detector(rt, event)
         h.services.async_call.assert_awaited_once()
+
+
+async def test_same_second_detector():
+    after = SimpleNamespace(
+        state="on",
+        last_updated=datetime.fromtimestamp(T + 0.65, UTC),
+        entity_id="binary_sensor.smoke",
+        attributes={"device_class": "smoke"},
+    )
+    rt = SimpleNamespace(
+        opt={"alarms": [after.entity_id], "alarm_notify": True, "quiet_start": 0, "quiet_end": 0},
+        zone=UTC,
+        data={},
+        listeners=[],
+    )
+    event = SimpleNamespace(data={"old_state": SimpleNamespace(state="off"), "new_state": after})
+    with (
+        patch.object(a, "time", side_effect=[T + 0.68, T + 0.4, T + 61]),
+        patch.object(a, "deliver", new_callable=AsyncMock) as send,
+    ):
+        await a.detector(rt, event)
+        send.assert_awaited_once()
+        await a.detector(rt, event)
+        await a.detector(rt, event)
+        send.assert_awaited_once()
+
+
+async def test_independent_phones():
+    import asyncio
+
+    second = asyncio.Event()
+
+    async def call(_, name, *args, **kwargs):
+        if name == "mobile_app_slow":
+            await asyncio.wait_for(second.wait(), 1)
+        else:
+            second.set()
+
+    rt = SimpleNamespace(
+        hass=SimpleNamespace(services=SimpleNamespace(async_call=call)),
+        client=Mock(),
+        data={},
+        opt={"name": "Test", "phones": ["mobile_app_slow", "mobile_app_next"]},
+    )
+    await a.deliver(rt, "test", "test", T)
+    assert rt.data["delivery"] == "Service called" and len(rt.data["journal"]) == 2
+
+
+@pytest.mark.parametrize("count,partial", [(1, True), (101, False)])
+def test_incident_ledger(count, partial):
+    d = {"location": LOC, "radius": 90, "baselines": ["BC"]}
+    row = bc("Being Held")["rows"][0]
+    feed = {
+        "BC": {"rows": [dict(row, id=f"BC:{i}") for i in range(count)]},
+        "BC boundary": {"rows": [], "partial": partial},
+    }
+    assert r.regional(d, {}, feed, T) == {"official"}
+    assert d["reports_limited"]
+    previous = {v["id"]: v for v in d["reports"]}
+    assert not r.regional(d, previous, feed, T + 60)
+    feed["BC"]["rows"].append(dict(row, id="BC:extra"))
+    assert r.regional(d, previous, feed, T + 90) == {"official"}
+
+
+def test_coverage_summary():
+    d = {
+        "days": [],
+        "health": {
+            key: {"at": T, "stamp": T, "interval": 3600, "error": ""}
+            for key in ("MODIS", "NOAA-20", "NOAA-21")
+        },
+        "limited": False,
+    }
+    d["days"] = m.context(d, [{"t": T - r.DAY, "lat": 1, "lon": 1}], T)
+    assert all(row["partial"] for row in m.profile(d)["days"])
+    d["days"][0]["hours"] = list(range(24))
+    assert not m.profile(d)["days"][0]["partial"]
+
+
+def test_match_expiry():
+    report = {"point": [-120, 50], "missing": False, "out": False, "seen": T}
+    d = {
+        "reports": [report],
+        "health": {"MODIS": {"at": T, "stamp": T, "error": "", "interval": 3600}},
+        "points": [{"t": T - r.DAY + 20, "lat": 50, "lon": -120, "source": "MODIS", "group": "a"}],
+    }
+    r.associate(d, T)
+    assert report["match_until"] == {"a": T + 20}

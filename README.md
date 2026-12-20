@@ -13,7 +13,11 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
-## New in v0.3.0
+## New in v0.3.1
+
+Fixes subsecond detector timestamps, notification delays across phones, missing incident alerts during incomplete perimeter downloads or crowded lists, incomplete daily summaries, expired NOAA labels and stale heat matches.
+
+## Previous features
 
 - Two new dashboard views, **Incidents** and **Home safety**, bring the total to seven.
 - Opt in to official reports and published boundaries from NSW RFS, British Columbia and US NIFC. Missing reports never imply extinction.

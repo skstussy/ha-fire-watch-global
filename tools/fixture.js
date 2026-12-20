@@ -20,7 +20,7 @@ function demo(name,lat,lon,zone){
  const point=[lon-.18,lat+.12];
  const agency=name==='Harbour Ridge'?'NSW':'US';
  health[agency]={...health.MODIS};health.Route={...health.MODIS};
- Object.assign(fwg,{authorities:true,retention:7,baselines:[agency],reports:[{name:'Example ridge',id:'Demo 17',agency,point,km:21.4,deg:310,prior:'Reported',status:'Under control',level:'Example only',matches:['coast17'],date:now-2120,seen:now-1100,rings:[[[lon-.28,lat+.16],[lon-.18,lat+.2],[lon-.12,lat+.11],[lon-.23,lat+.08]]]}],
+ Object.assign(fwg,{authorities:true,retention:7,baselines:[agency],reports:[{name:'Example ridge',id:'Demo 17',agency,point,km:21.4,deg:310,prior:'Reported',status:'Under control',level:'Example only',matches:['coast17'],match_until:{coast17:now+20000},date:now-2120,seen:now-1100,rings:[[[lon-.28,lat+.16],[lon-.18,lat+.2],[lon-.12,lat+.11],[lon-.23,lat+.08]]]}],
  room:[{key:'indoor',value:7.2,t:now-160,entity:'sensor.room',unit:'µg/m³'}],
  indoor_log:Array.from({length:72},(_,i)=>[now-(71-i)*900,Math.round(80+22*Math.sin(i/4)+8*Math.cos(i/2))/10]),
  days:[],summary:{days:Array.from({length:30},(_,i)=>({day:Math.floor(now/86400)-29+i,count:Math.floor(10+6*Math.cos(i*.7)+i*.3),partial:i===15})),repeat:{}},
