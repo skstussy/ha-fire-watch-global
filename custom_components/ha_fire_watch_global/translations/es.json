@@ -59,7 +59,10 @@
           "outdoor": "PM2.5 exterior medido",
           "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "wa": "Enlaces de avisos de incendios de Emergency WA",
-          "eonet": "Catálogo de eventos de NASA EONET (complementario)"
+          "eonet": "Catálogo de eventos de NASA EONET (complementario)",
+          "station_speed": "Velocidad del viento local",
+          "station_from": "Dirección de procedencia (°)",
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)"
         }
       }
     },
@@ -70,7 +73,9 @@
       "zone": "Indica una zona IANA válida.",
       "platform": "Revisa los móviles seleccionados y asigna una plataforma por móvil.",
       "requires_models": "Activa los pronósticos.",
-      "duplicate": "Usa sensores distintos."
+      "duplicate": "Usa sensores distintos.",
+      "path": "Usa una ruta local del panel.",
+      "station": "Selecciona ambos sensores de viento."
     }
   },
   "options": {
@@ -132,7 +137,10 @@
           "outdoor": "PM2.5 exterior medido",
           "remind": "Horas entre recordatorios (0 desactivado, requiere avisos oficiales)",
           "wa": "Enlaces de avisos de incendios de Emergency WA",
-          "eonet": "Catálogo de eventos de NASA EONET (complementario)"
+          "eonet": "Catálogo de eventos de NASA EONET (complementario)",
+          "station_speed": "Velocidad del viento local",
+          "station_from": "Dirección de procedencia (°)",
+          "dashboard_path": "Ruta del panel para avisos (ej. /lovelace/fire)"
         }
       }
     },
@@ -143,7 +151,9 @@
       "zone": "Indica una zona IANA válida.",
       "platform": "Revisa los móviles seleccionados y asigna una plataforma por móvil.",
       "requires_models": "Activa los pronósticos.",
-      "duplicate": "Usa sensores distintos."
+      "duplicate": "Usa sensores distintos.",
+      "path": "Usa una ruta local del panel.",
+      "station": "Selecciona ambos sensores de viento."
     }
   },
   "triggers": {
@@ -330,6 +340,33 @@
     "perimeter_change": {
       "name": "Cambio en distancia del perímetro publicado",
       "description": "Cambio en distancia del perímetro publicado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "wind_window": {
+      "name": "Viento alineado con calor reciente",
+      "description": "Viento alineado con calor reciente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "particle_overlap": {
+      "name": "Viento alineado y PM2.5 exterior elevado",
+      "description": "Viento alineado y PM2.5 exterior elevado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "window_shift": {
+      "name": "Cambio de la próxima ventana de viento",
+      "description": "Cambio de la próxima ventana de viento.",
       "fields": {
         "device_id": {
           "name": "Lugar"

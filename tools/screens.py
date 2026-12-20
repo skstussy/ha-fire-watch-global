@@ -30,6 +30,12 @@ with sync_playwright() as p:
                     page.locator(".track input").evaluate(
                         "el=>{el.value=163;el.dispatchEvent(new Event('change'))}"
                     )
+                    page.locator('[data-do="split"]').click()
+                    page.locator(".wipe").evaluate(
+                        "el=>{el.value=51;el.dispatchEvent(new Event('input'))}"
+                    )
+                    page.screenshot(path="docs/compare.png", full_page=True)
+                    page.locator('[data-do="split"]').click()
                 if view == "map":
                     page.locator('[data-do="scope-world"]').click()
                 page.screenshot(path="docs/" + view + ".png", full_page=True)

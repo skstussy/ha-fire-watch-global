@@ -370,3 +370,89 @@ def test_stale_evidence(browser):
     assert "9.6" not in p.locator(".signals").inner_text()
     assert p.locator(".modebar").count() == 0
     p.close()
+
+
+@pytest.mark.parametrize("width", [360, 1180])
+def test_boundary_workbench(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 850})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for()
+
+    def click(key):
+        p.locator(f'[data-do="{key}"]').click(timeout=5000)
+
+    click("view-incidents")
+    assert "archived distances" in p.locator(".case").inner_text()
+    click("watch-0")
+    click("view-sites")
+    click("follow-0-0")
+    click("case-replay")
+    assert "Indoor" in p.locator(".reel").inner_text()
+    click("split")
+    assert p.locator(".comparing .divider").is_visible()
+    assert p.locator(".pin").count() == 0
+    p.locator('[data-side="A"]').select_option(index=1)
+    canvas = p.locator(".map canvas")
+    before = canvas.evaluate("el=>el.toDataURL()")
+    p.locator(".wipe").evaluate("el=>{el.value=76;el.dispatchEvent(new Event('input'))}")
+    assert before != canvas.evaluate("el=>el.toDataURL()")
+    assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    click("split")
+    p.locator(".marks button").first.click()
+    click("view-air")
+    assert "Forecast error" in p.locator("ha-card").inner_text()
+    assert p.locator(".slots .hit").count() == 1
+    click("view-alerts")
+    click("sim-agency")
+    assert "delivery disabled" in p.locator(".routeCards").inner_text()
+    click("view-system")
+    with p.expect_download() as dl:
+        click("redact")
+    text = dl.value.path().read_text()
+    assert "saveFailures" in text and "Harbour" not in text and "sensor." not in text
+    assert not errors
+    p.close()
+
+
+def test_returning_and_missing_readings(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.route(
+        "http://localhost/**", lambda route: route.fulfill(path=preview(), content_type="text/html")
+    )
+    p.goto("http://localhost/")
+    p.locator(".dispatch").wait_for()
+    p.reload()
+    assert "SINCE YOUR LAST VISIT" in p.locator(".dispatch").inner_text().upper()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.measurements={};c.d.archive=[];c.d.history_health=[];c.style.setProperty('--primary-text-color','#9a33ec');c.draw()}"""
+    )
+    assert (
+        p.locator(".dispatch strong").first.evaluate("el=>getComputedStyle(el).color")
+        == "rgb(154, 51, 236)"
+    )
+    p.locator('[data-do="view-timeline"]').click()
+    assert p.locator(".reel").inner_text().count("Gap") >= 4
+    p.close()
+
+
+def test_linked_revision_requires_review(browser):
+    p = browser.new_page()
+    p.route(
+        "http://localhost/**", lambda route: route.fulfill(path=preview(), content_type="text/html")
+    )
+    p.goto("http://localhost/?fwg=abcdef0123456789abcdef01&view=review")
+    p.locator(".dispatch").wait_for()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');const d=c.h.states['sensor.pine'].attributes.fwg;d.reports[0].ref='abcdef0123456789abcdef01';d.watch={'Demo 17':{token:['Reported'],ack:false,name:'Demo'}};c.h.demo=false;c.h.user={is_admin:true};c.draw()}"""
+    )
+    assert p.locator('[data-do="confirmcase"]').is_visible()
+    assert p.locator("header select").input_value() == "sensor.pine"
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.reports[0].ref='revised';c.draw()}"""
+    )
+    assert p.locator('[data-do="confirmcase"]').count() == 0
+    assert "linked revision has changed" in p.locator(".case").inner_text()
+    p.close()

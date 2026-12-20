@@ -1,6 +1,7 @@
 """Optional Companion delivery and previews. High priority is limited to physical alarm edges."""
 
 import asyncio
+import re
 from datetime import datetime
 from time import time
 
@@ -34,7 +35,52 @@ def record(rt, now, kind, status):
     ]
 
 
-async def deliver(rt, message, signature, now, alarm=False, parts=None):
+def valid_path(path):
+    return bool(re.fullmatch(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?", path))
+
+
+def actions(opt, report):
+    path = opt.get("dashboard_path", "")
+    if not path or not valid_path(path) or not report:
+        return []
+    return [
+        {"action": "URI", "title": title, "uri": f"{path}?fwg={report['ref']}&view={key}"}
+        for key, title in [
+            ("incident", "Incident"),
+            ("map", "Map"),
+            ("review", "Review & acknowledge"),
+        ]
+    ]
+
+
+def previews(opt):
+    """Same sound builder as actual delivery. Never expose target IDs or call a service."""
+    rows = []
+    for n, target in enumerate(dict.fromkeys(opt.get("phones", [])), 1):
+        disabled = [
+            k
+            for k in ("advisory", "escalated", "official", "alarm")
+            if target in opt.get("exclude_" + k, [])
+        ]
+        if not opt.get("alarm_notify"):
+            disabled.append("alarm")
+        if not opt.get("agency_alerts"):
+            disabled.append("official")
+        if not opt.get("escalation"):
+            disabled.append("escalated")
+        rows.append(
+            {
+                "number": n,
+                "excluded": sorted(set(disabled)),
+                "links": bool(opt.get("dashboard_path")),
+                "normal": payload(opt, target, "Preview").get("data", {}),
+                "alarm": payload(opt, target, "Preview", True).get("data", {}),
+            }
+        )
+    return rows
+
+
+async def deliver(rt, message, signature, now, alarm=False, parts=None, report=None):
     opts = rt.opt
 
     async def send(target):
@@ -50,7 +96,17 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None):
             )
         )
         if not body:
+            record(rt, now, "Routing", "Excluded by target settings")
             return None
+        packet = payload(opts, target, body, alarm)
+        if (
+            not alarm
+            and parts
+            and parts.get("official")
+            and target not in opts.get("exclude_official", [])
+            and (links := actions(opts, report))
+        ):
+            packet.setdefault("data", {})["actions"] = links
         key = (target, signature, None if alarm else getattr(rt, "place_id", opts["name"]))
         sent = vars(rt.client).setdefault("sent", {})
         for k in list(sent):
@@ -62,9 +118,7 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None):
         sent[key] = now
         try:
             async with asyncio.timeout(15):
-                await rt.hass.services.async_call(
-                    "notify", target, payload(opts, target, body, alarm), blocking=True
-                )
+                await rt.hass.services.async_call("notify", target, packet, blocking=True)
             record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
         except Exception:  # noqa: BLE001
             sent.pop(key, None)
@@ -97,6 +151,16 @@ async def detector(rt, event):
         or not rt.opt.get("alarm_notify")
         or (quiet(rt.opt, now, rt.zone) and not rt.opt.get("override"))
     ):
+        record(
+            rt,
+            int(now),
+            "Detector",
+            "Storage unavailable"
+            if rt.data.get("storage_error")
+            else "Opt-in required"
+            if not rt.opt.get("alarm_notify")
+            else "Detector quiet setting",
+        )
         return
     await deliver(
         rt,

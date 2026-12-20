@@ -13,6 +13,14 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.6.0
+
+Review changes since your last visit, open watched incidents across properties and compare two archived boundaries with a movable map divider. Replay measured particles with wind and satellite heat. Compare local wind with model forecasts, inspect notification decisions and open watched revisions from Companion.
+
+![Archived boundary comparison using simulated reports](docs/compare.png)
+
+See the [manual](docs/MANUAL.md) for local weather station setup, conditional transport windows, forecast verification and notification links.
+
 ## v0.5.1 reliability update
 
 Protect watched reports during feed interruptions and large incidents. Match acknowledgements to the displayed revision, preserve simultaneous reminders and official updates, and distinguish unsupported boundary coverage.

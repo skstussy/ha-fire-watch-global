@@ -6,9 +6,10 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
-from .alerts import deliver, record
+from .alerts import deliver, previews, record
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
+from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
@@ -48,6 +49,9 @@ class Watch:
             retention=self.retention,
             interval=int(opt.get("interval", 60)) * 60,
             watch={},
+            measurements={},
+            predictions=[],
+            simulation=previews(opt),
             paused=0,
             frames=[],
             wa=[],
@@ -112,7 +116,14 @@ class Watch:
             )
             self.data["history_health"] = old.get("history_health", [])
             self.state = old["state"]
+            self.data["predictions"] = old.get("predictions", [])
+            for key in ("outdoor", "indoor"):
+                if self.opt.get(key) and old.get(key) == self.opt[key]:
+                    self.data["measurements"][key] = old.get("measurements", {}).get(key, [])
+            if self.opt.get("outdoor") != old.get("outdoor"):
+                self.state.pop("observed", None)
             self.days = old.get("days", [])
+            self.data["save_failures"] = old.get("save_failures", 0)
             self.data["paused"] = old.get("paused", 0)
             if self.opt.get("indoor") != old.get("indoor"):
                 self.state.pop("extra", None)
@@ -212,6 +223,9 @@ class Watch:
         failed = {k for k, a in self.data["health"].items() if not available(a, now)}
         if (set(self.state.get("failed", [])) - failed) & self.data["health"].keys():
             self.pending.add("recovery")
+        self.data["restored_feeds"] = sorted(
+            (set(self.state.get("failed", [])) - failed) & self.data["health"].keys()
+        )
         for kind in sorted(self.pending):
             record(self, now, kind, "Provider update")
 
@@ -254,6 +268,7 @@ class Watch:
                 for uid, p in value.items():
                     if uid in history and history[uid].get("group"):
                         p["group"] = history[uid]["group"]
+                    p = {**p, "received": history.get(uid, {}).get("received", now)}
                     history[uid] = p
             else:
                 self.data[key] = value or []
@@ -356,6 +371,14 @@ class Watch:
             self.data, self.opt, now, self.state, state, getattr(self.hass, "states", {})
         )
         signals += extra_events(self.data, now, self.state, state, self.opt)
+        last_sample = {k: (v[-1] if v else []) for k, v in self.data["measurements"].items()}
+        signals += inspect_place(
+            self.data, self.opt, getattr(self.hass, "states", {}), now, self.state, state
+        )
+        if any(v and v[-1] != last_sample.get(k) for k, v in self.data["measurements"].items()):
+            self.revision += 1
+        for r in self.data["reports"]:
+            r["ref"] = reference(r, getattr(self, "place_id", ""))
         changed, reminders = review(self.data, self.opt, now)
         if changed:
             signals.append("watch_update")
@@ -366,6 +389,19 @@ class Watch:
             record(self, now, ", ".join(signals), "Automation event")
         local = datetime.fromtimestamp(now, self.zone).hour
         start, end = self.opt["quiet_start"], self.opt["quiet_end"]
+        if signals or reminders or message or not self.state:
+            if not self.state:
+                record(self, now, "Startup", "Establishing baseline")
+            if (local - start) % 24 < (end - start) % 24:
+                record(self, now, "Advisory", "Quiet hours")
+            if not self.opt.get("phones"):
+                record(self, now, "Routing", "Phone delivery off")
+            if (
+                changed or reminders or set(signals) & {"official", "revised", "resolved"}
+            ) and not self.opt.get("agency_alerts"):
+                record(self, now, "Agency", "Phone category off")
+            if any(k in MESSAGES for k in signals) and not self.opt.get("escalation"):
+                record(self, now, "Escalation", "Phone category off")
         parts = {"advisory": message}
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
             parts["escalated"] = " ".join(MESSAGES[s] for s in signals if s in MESSAGES)
@@ -415,13 +451,25 @@ class Watch:
                 if new_ids
                 else (self.identity[0], self.identity[1], tuple(signals), message)
             )
-            await deliver(self, message, signature, now, parts=parts)
+            report = next(
+                (
+                    r
+                    for r in self.data["reports"]
+                    if not r["missing"]
+                    and r["id"] in self.data["watch"]
+                    and self.data["watch"][r["id"]]["at"] == now
+                    and not self.data["watch"][r["id"]]["ack"]
+                ),
+                None,
+            )
+            await deliver(self, message, signature, now, parts=parts, report=report)
 
     async def save(self):
         """Commit alert state and the matching watchlist atomically."""
         try:
             await self.store.async_save(
                 {
+                    "save_failures": self.data.get("save_failures", 0),
                     "history_health": self.data["history_health"],
                     "archive": self.data["archive"],
                     "reports": self.data["reports"],
@@ -432,6 +480,9 @@ class Watch:
                     "days": self.days,
                     "journal": self.data["journal"],
                     "indoor": self.opt.get("indoor"),
+                    "outdoor": self.opt.get("outdoor"),
+                    "predictions": self.data["predictions"],
+                    "measurements": self.data["measurements"],
                     "indoor_log": self.data["indoor_log"],
                     "watch": self.data["watch"],
                     "paused": self.data["paused"],
@@ -443,6 +494,7 @@ class Watch:
                 }
             )
         except Exception:  # noqa: BLE001 - isolate external HA services
+            record(self, int(time()), "Storage", "Save failed · phone delivery suspended")
             self.data["storage_error"] = True
             self.data["save_failures"] = self.data.get("save_failures", 0) + 1
             _LOGGER.warning("Cannot save Fire Watch Global history. Phone delivery suspended")

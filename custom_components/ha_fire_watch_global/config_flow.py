@@ -77,6 +77,11 @@ def schema(hass, old):
             field("wa", False): bool,
             field("eonet", False): bool,
             field("remind", 0): num(0, 24, "h"),
+            optional("station_speed"): selector(
+                {"entity": {"filter": {"domain": "sensor", "device_class": "wind_speed"}}}
+            ),
+            optional("station_from"): selector({"entity": {"filter": {"domain": "sensor"}}}),
+            optional("dashboard_path"): str,
             optional("outdoor"): selector(
                 {"entity": {"filter": {"domain": "sensor", "device_class": "pm25"}}}
             ),
@@ -166,9 +171,27 @@ async def validate(hass, values):
         return {"multi_route": "requires_models"}
     if values.get("multipoint") and not values.get("models"):
         return {"multipoint": "requires_models"}
+    from .alerts import valid_path
+
+    if values.get("dashboard_path") and not valid_path(values["dashboard_path"]):
+        return {"dashboard_path": "path"}
+    if bool(values.get("station_speed")) != bool(values.get("station_from")):
+        return {"base": "station"}
     sensors = [
         values[k]
-        for k in ("indoor", "outdoor", "dust", "co", "co2", "voc", "formaldehyde", "temp", "rh")
+        for k in (
+            "station_speed",
+            "station_from",
+            "indoor",
+            "outdoor",
+            "dust",
+            "co",
+            "co2",
+            "voc",
+            "formaldehyde",
+            "temp",
+            "rh",
+        )
         if values.get(k)
     ]
     if len(set(sensors)) != len(sensors):

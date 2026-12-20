@@ -15,6 +15,8 @@ def compact(data):
         if k
         not in (
             "frames",
+            "measurements",
+            "predictions",
             "edges",
             "edge_feeds",
             "unlinked",
@@ -83,7 +85,12 @@ def layers(hass, connection, msg):
     elif msg["layer"] == "atlas":
         out = {"world": d["world"]}
     else:
-        out = {"points": d["points"], "archive": d["archive"], "frames": d.get("frames", [])}
+        out = {
+            "points": d["points"],
+            "archive": d["archive"],
+            "frames": d.get("frames", []),
+            "measurements": d.get("measurements", {}),
+        }
     connection.send_result(msg["id"], {"revision": rt.revision, "data": out})
 
 

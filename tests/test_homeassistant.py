@@ -95,7 +95,7 @@ async def test_install(tmp_path):
             await edit_watch(hass, conn, {**change_msg, "action": "resume"})
             assert not entry.runtime_data.data["paused"]
             assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
-            assert len(entry.runtime_data.listeners) == 6
+            assert len(entry.runtime_data.listeners) == 8
             from homeassistant.helpers import device_registry as dr
             from homeassistant.helpers.trigger import TriggerConfig
 

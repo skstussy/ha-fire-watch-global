@@ -59,7 +59,10 @@
           "outdoor": "Measured outdoor PM2.5",
           "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "wa": "Emergency WA bushfire warning links",
-          "eonet": "NASA EONET event catalogue (supplementary)"
+          "eonet": "NASA EONET event catalogue (supplementary)",
+          "station_speed": "Local station wind speed",
+          "station_from": "Local wind from (°)",
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)"
         }
       }
     },
@@ -70,7 +73,9 @@
       "country": "Enter a two-letter country code such as ZA or XX.",
       "platform": "Choose a single platform per selected phone.",
       "requires_models": "Enable Open-Meteo forecasts first.",
-      "duplicate": "Select a distinct sensor for each reading."
+      "duplicate": "Select a distinct sensor for each reading.",
+      "path": "Use a local dashboard path without a query string.",
+      "station": "Choose both local wind sensors."
     }
   },
   "options": {
@@ -132,7 +137,10 @@
           "outdoor": "Measured outdoor PM2.5",
           "remind": "Watchlist reminder hours (0 off, requires agency alerts)",
           "wa": "Emergency WA bushfire warning links",
-          "eonet": "NASA EONET event catalogue (supplementary)"
+          "eonet": "NASA EONET event catalogue (supplementary)",
+          "station_speed": "Local station wind speed",
+          "station_from": "Local wind from (°)",
+          "dashboard_path": "Notification dashboard path (e.g. /lovelace/fire)"
         }
       }
     },
@@ -143,7 +151,9 @@
       "country": "Enter a two-letter country code such as ZA or XX.",
       "platform": "Choose a single platform per selected phone.",
       "requires_models": "Enable Open-Meteo forecasts first.",
-      "duplicate": "Select a distinct sensor for each reading."
+      "duplicate": "Select a distinct sensor for each reading.",
+      "path": "Use a local dashboard path without a query string.",
+      "station": "Choose both local wind sensors."
     }
   },
   "triggers": {
@@ -330,6 +340,33 @@
     "perimeter_change": {
       "name": "Published edge distance changed",
       "description": "Published edge distance changed.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "wind_window": {
+      "name": "Wind now aligns with recent heat",
+      "description": "Wind now aligns with recent heat.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "particle_overlap": {
+      "name": "Wind alignment and elevated measured outdoor PM2.5",
+      "description": "Wind alignment and elevated measured outdoor PM2.5.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "window_shift": {
+      "name": "Upcoming wind alignment moved or cleared",
+      "description": "Upcoming wind alignment moved or cleared.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

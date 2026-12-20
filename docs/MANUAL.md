@@ -1,4 +1,43 @@
-# Fire Watch Global 0.5.1 manual
+# Fire Watch Global 0.6.0 manual
+
+## Incident intelligence in 0.6.0
+
+### Start with the overview
+
+The default theme follows Home Assistant. Leave the card theme set to Home Assistant for live changes to fonts, colours and map styling. The overview rearranges the incident summary, readings and map on narrow screens. Wall display increases the size of key figures. Household states stay current during replay.
+
+**Since your last visit** uses a timestamp stored locally for the browser, HA user and place. Reopen the card to start a new visit. Clearing local browser storage resets this view. Heat counts use first local receipt. Agency counts are refresh cycles containing changes, so multiple changes in one poll may count once. The summary uses retained observations, the last 40 journal entries and hourly coverage records. Gaps and retention limits can hide activity. A zero does not establish absence of fire.
+
+**Locations** gathers watchlists from readable places. Open a watched item or choose a report in **Incidents** to review its status, publication details, nearby heat groups, estimated outdoor particles and archived distances. Nearby heat and elevated particles can have unrelated origins. The chart shows available edge samples in receipt order. Check the individual snapshot times in Timeline before comparing.
+
+### Replay or compare
+
+1. Choose **Replay history** in the incident workspace. The map shows retained heat across the place and available published outlines. The selected report determines the incident bookmarks. The first-heat shortcut uses groups currently associated with the report. The indoor peak is for the entire place.
+2. Seek with the time slider or use a bookmark. The replay panel shows archived model wind, hourly feed coverage and the latest recorded indoor and outdoor PM2.5 samples at or before that time, up to 30 minutes old. Each sensor retains the last sample per quarter hour for the configured retention period. Data collected before the upgrade cannot be reconstructed.
+3. With at least two nonempty snapshots, choose **Compare boundaries**. Select A and B by local capture time. Move the divider below the map to compare the blue left and orange right outlines. The source publication time and approximate distance are shown for the selected incident where available. All archived outlines in each frame are drawn. Exit comparison to resume normal playback.
+4. Check for partial coverage and publication gaps. An outline change may reflect survey revisions, mapping quality or different dates. The divider shows published geometry only. A disappearance does not establish resolution.
+
+### Wind and particles
+
+In integration options select both **Local station wind speed** and **Local wind from** or leave both empty. Speed supports km/h, mph, m/s, kn and knots. Direction must be numeric degrees clockwise from north, marked ° or deg. Both reports must be within 15 minutes and at most five minutes apart. The station supplements the model in Atmosphere. It never substitutes for missing forecast hours.
+
+The six-hour transport screen assumes hypothetical emissions now from heat observed within six hours and 100 km. It sums hourly surface wind speed multiplied by the remaining time in each hour, starting at the current minute. A missing hour, insufficient speed or direction outside your configured angle ends the calculation for that observation. The highlighted hour contains the first distance crossing. Counts refer to observations. No terrain, vertical mixing, changing source strength or dispersion model is included. Use these as possible timing windows only.
+
+The supporting signal count gives one point each for model and local wind alignment with heat, modelled PM2.5 at or above the outdoor threshold and measured outdoor PM2.5 at or above that threshold. Missing sources contribute nothing. This is neither a probability nor a smoke identification. Indoor duration sums intervals up to 30 minutes with both readings at or above the indoor threshold. Compare the covered hours before interpreting this number.
+
+Forecast verification freezes the first available model estimate saved at least one hour ahead of its target hour. It compares each retained outdoor quarter-hour reading against the saved forecast for that hour. Mean absolute error is in µg/m³. Changing sensors clears their measurement history. Numbers compare different sampling scales.
+
+[Open-Meteo CAMS](https://open-meteo.com/en/docs/air-quality-api) also offers dust and aerosol optical depth. These are potential context layers with no unique wildfire attribution. [OpenAQ](https://docs.openaq.org/using-the-api/rate-limits) has key-based quotas and source attribution requirements. Station coverage and individual data terms need review before adding a feed. This release uses existing feeds and optional HA stations with no new network requests.
+
+### Notifications and automations
+
+In **Notifications**, choose Heat, Alarm, Wind or Agency to see a fictional message and the requested sound and routing by phone number in the selection order. No notification service runs. The preview cannot verify device permissions or playback. The rolling decision journal includes baseline, quiet hours, category exclusions, snoozes, duplicate suppression, service results and storage errors. Service acceptance is not a delivery receipt. History is bounded and recent entries may be lost before the next successful save.
+
+For optional [Companion actions](https://companion.home-assistant.io/docs/notifications/actionable-notifications/), enter the local path of a view containing the card, for example `/lovelace/fire`. Do not include a host or query string. An eligible watchlist update or reminder can open the incident, its map or a review screen for the first matching report in the batch. Opening a link changes no watch state. An administrator must confirm the displayed revision. Expired, unavailable or mismatched revisions cannot be acknowledged. Existing detector sound and quiet-hour opt-ins remain independent of advisory snoozes.
+
+Two additional entities expose the watchlist count and nearest available published edge in kilometres. The latter is unknown without a usable edge. Three additional visual triggers bring the total to 24. They cover an alignment starting now, a previously forecast alignment moving or clearing within the lead window, and concurrent alignment with elevated measured outdoor PM2.5. A missing model hour cannot clear the forecast baseline.
+
+**System** shows recovery and storage information. Export diagnostics downloads aggregate counts and availability to your browser. It omits names, coordinates, phone and entity IDs, measurements and raw provider responses.
 
 ## What's new in 0.5.1
 
@@ -120,7 +159,7 @@ The notification centre includes three **silent previews**. All examples run ins
 
 To enable alarm-style notifications, first select Companion phones and smoke, gas or carbon monoxide binary sensors. Then explicitly enable physical alarm alerts. Only a fresh off-to-on change of a mapped binary alarm qualifies. Unknown states, restoration, numerical air readings, satellite heat and smoke forecasts cannot request emergency audio. The normal quiet period applies unless the separate physical alarm override is selected. Pick at most one platform for each selected destination.
 
-- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.5.1/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
+- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.6.0/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
 - Android users can opt in to the alarm stream. Configure the sound on the device. A particular sound, critical delivery and interruption of silent mode depend on the OS and settings.
 - Duplicate dispatches for the same physical alarm and destination are suppressed for 30 seconds across places. Identical advisory batches for the same place are suppressed for five minutes while running. The stored satellite IDs also prevent repeats across reloads. Keep phones unselected for a silent deployment.
 

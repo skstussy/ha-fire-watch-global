@@ -35,6 +35,10 @@ class Metric(Place, SensorEntity):
 
     @property
     def native_value(self):
+        if self.key == "watched":
+            return len(self.rt.data["watch"])
+        if self.key == "nearest_edge":
+            return self.rt.data.get("nearest_edge")
         v = self.rt.values[self.key]
         return round(v, 2) if v is not None else None
 
@@ -56,6 +60,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for key, label, icon, unit in [
         ("detections", "Heat detections", "satellite-variant", None),
         ("nearest", "Nearest heat", "map-marker-distance", "km"),
+        ("watched", "Watched incidents", "bookmark-outline", None),
+        ("nearest_edge", "Nearest published boundary", "map-marker-distance", "km"),
         ("wind", "Modelled wind", "weather-windy", "km/h"),
         ("pm25", "Modelled PM2.5", "blur", "µg/m³"),
     ]:

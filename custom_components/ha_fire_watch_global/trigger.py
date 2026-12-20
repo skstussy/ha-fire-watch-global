@@ -52,5 +52,8 @@ async def async_get_triggers(hass):
             "sustained",
             "forecast_turn",
             "perimeter_change",
+            "wind_window",
+            "window_shift",
+            "particle_overlap",
         )
     }

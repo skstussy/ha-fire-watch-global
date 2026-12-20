@@ -29,7 +29,11 @@ function demo(name,lat,lon,zone){
  route:{agree:2,readings:[[base,23,320],[base,12,272],[base,22,318]]},
  windows:[{start:base,end:base+3*3600},{start:base+17*3600,end:base+20*3600}],
  journal:[{t:now-1500,kind:'Example agency update',status:'Simulation'}]});
- fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,shapes:[{id:'Demo 17',rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
+ fwg.threshold=35;fwg.duration={above:2700,covered:68400,threshold:35};
+ fwg.arrivals=[{t:base+3600,count:3}];fwg.station_enabled=true;fwg.station={speed:18,from:320,at:now-80};
+ fwg.verification={n:62,mae:3.7,latest:{t:base,saved:base-86400,sample:now-120,value:9.6,pm:12.2}};
+ fwg.measurements=Object.fromEntries(['indoor','outdoor'].map((k,i)=>[k,Array.from({length:96},(_,j)=>[now-120-(95-j)*900,Math.round(7+i*3+35*Math.exp(-((j-68)**2)/6))])]));
+ fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,interval:3600,shapes:[{id:'Demo 17',published:now-(12-i)*3600-750,edge:21-i*.3,rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
  fwg.turn={angle:124,t:base+3600*15,aligned:true};
  fwg.trend={delta:1.5,rapid:false,sustained:false};fwg.room.push({key:'outdoor',value:9.6,t:now-120,entity:'sensor.garden',unit:'µg/m³'});
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};

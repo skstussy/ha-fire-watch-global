@@ -93,7 +93,27 @@ export function plot(card, points, weather, tone) {
    c.fillStyle=fade;c.fill();
   }
  }
- if(card.cursor&&card.frame&&card.showReports){
+ if(card.pair){
+  const base=c.getImageData(0,0,layer.width,layer.height);
+  card.drawSplit=value=>{
+   c.putImageData(base,0,0);
+   const x=W*value/100;
+   card.pair.forEach((frame,i)=>{
+    c.save();c.beginPath();c.rect(i?x:0,0,i?W-x:x,H);c.clip();
+    for(const shape of frame.shapes)for(const ring of shape.rings){
+     c.beginPath();for(const [lon,lat] of ring)c.lineTo(...pos(lat,lon));c.closePath();
+     c.strokeStyle=i?'#f28543':'#169ed1';c.fillStyle=i?'#f2854340':'#169ed140';c.lineWidth=2.5;c.fill();c.stroke()
+    }
+    c.restore()
+   });
+   c.fillStyle=card.paint[5];c.fillRect(x-1,0,2,H);
+   c.fillStyle='#162b40';c.fillRect(x-26,H*.55-12,52,24);
+   c.fillStyle='white';c.font='bold 12px system-ui';c.fillText('A  |  B',x-16,H*.55+4);
+   c.fillStyle='#14ac96';c.beginPath();c.arc(ox,oy,6,0,Math.PI*2);c.fill()
+  };
+  card.drawSplit(card.wipe??50)
+ }
+ if(!card.pair&&card.cursor&&card.frame&&card.showReports){
   for(const shape of card.frame.shapes)for(const ring of shape.rings){
    c.beginPath();for(const [x,y] of ring)c.lineTo(...pos(y,x));c.closePath();c.strokeStyle='#ed8146';c.setLineDash([5,3]);c.lineWidth=2;c.stroke();c.setLineDash([]);c.fillStyle='#ed814620';c.fill()
   }
