@@ -143,10 +143,15 @@ def archive_edges(d, now):
     snapshots = [s for s in d.get("frames", []) if 0 <= now - s["t"] < d.get("retention", 7) * DAY]
     shapes = []
     size = 0
-    limited = d.get("reports_limited", False) or any(
-        not available(v, now)
-        for k, v in d.get("health", {}).items()
-        if k.split()[0] in ("US", "BC", "NSW", "QLD")
+    supported = any(k.endswith(" boundary") or k in ("NSW", "QLD") for k in d.get("health", {}))
+    limited = (
+        not supported
+        or d.get("reports_limited", False)
+        or any(
+            not available(v, now)
+            for k, v in d.get("health", {}).items()
+            if k.split()[0] in ("US", "BC", "NSW", "QLD")
+        )
     )
     for r in [*d.get("reports", []), *d.get("unlinked", [])]:
         if r.get("missing") or r.get("out") or not r["rings"]:
@@ -156,13 +161,16 @@ def archive_edges(d, now):
             limited = True
             continue
         size += cost
-        shapes.append({"id": r["id"], "rings": r["rings"], "edge": r["edge"]})
+        shapes.append(
+            {"id": r["id"], "rings": r["rings"], "edge": r["edge"], "published": r.get("published")}
+        )
     snapshots.append(
         {
             "t": now,
             "interval": d.get("interval", 10800),
             "size": size,
             "limited": limited,
+            "unsupported": not supported,
             "shapes": shapes,
         }
     )
@@ -237,10 +245,16 @@ def extra_events(d, now, last, state, opt):
     current = {
         r["id"]: r["edge"] for r in d.get("edges", []) if available(d["health"].get(r["feed"]), now)
     }
-    earlier = prev.get("edges", {})
+    times = prev.get("edge_times", {})
+    earlier = {
+        k: v
+        for k, v in prev.get("edges", {}).items()
+        if 0 <= now - times.get(k, now) <= 7 * DAY and not d.get("ledger", {}).get(k, {}).get("out")
+    }
     if any(k in earlier and abs(v - earlier[k]) >= 1 for k, v in current.items()):
         signals.append("perimeter_change")
-    flags["edges"] = current
+    flags["edges"] = {**earlier, **current}
+    flags["edge_times"] = {k: now if k in current else times.get(k, now) for k in flags["edges"]}
     state["extra"] = flags
     return signals
 
@@ -249,7 +263,11 @@ def watch_token(r):
     return [r["status"], r["level"], r["out"], r.get("edge")]
 
 
-def change(d, action, uid, now):
+def revision(r):
+    return [*watch_token(r), r.get("date"), r.get("published")]
+
+
+def change(d, action, uid, now, expected=None):
     watch = d["watch"]
     if action in ("pause", "resume"):
         d["paused"] = now + 3600 if action == "pause" else 0
@@ -264,7 +282,14 @@ def change(d, action, uid, now):
         if len(watch) >= 25:
             raise ValueError
         watch[uid] = {"name": report["name"], "token": watch_token(report), "ack": False, "at": now}
-    elif action == "ack" and uid in watch:
+    elif (
+        action == "ack"
+        and uid in watch
+        and not report["missing"]
+        and expected == revision(report)
+        and available(d["health"].get(report["agency"]), now)
+        and (not report.get("expires") or report["expires"] > now)
+    ):
         watch[uid].update(ack=True, at=now, token=watch_token(report))
     else:
         raise ValueError
@@ -290,7 +315,10 @@ def review(d, opt, now):
         ):
             changes.append(r["name"] + " · " + r["status"])
             tracked.update(ack=False, at=now, token=token)
-        elif delay and not tracked["ack"] and not r["out"] and now - tracked["at"] >= delay:
+        else:
+            if prior[3] is None and token[3] is not None:
+                tracked["token"] = token
+        if delay and not tracked["ack"] and not r["out"] and now - tracked["at"] >= delay:
             tracked["at"] = now
             reminders.append(r["name"])
     return changes, reminders

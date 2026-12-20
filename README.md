@@ -13,6 +13,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## v0.5.1 reliability update
+
+Protect watched reports during feed interruptions and large incidents. Match acknowledgements to the displayed revision, preserve simultaneous reminders and official updates, and distinguish unsupported boundary coverage.
+
 ## New in v0.5.0
 
 Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. Canada beyond BC and European warning services are reference links only.

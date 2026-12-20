@@ -21,6 +21,7 @@ def compact(data):
             "paths",
             "path",
             "ledger",
+            "versions",
             "archive",
             "world",
             "plumes",
@@ -92,6 +93,7 @@ def layers(hass, connection, msg):
         vol.Required("entity_id"): str,
         vol.Required("action"): vol.In(["watch", "remove", "ack", "pause", "resume"]),
         vol.Required("uid"): str,
+        vol.Optional("expected"): list,
     }
 )
 @websocket_api.async_response
@@ -124,7 +126,7 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            change(draft, msg["action"], msg["uid"], int(time()))
+            change(draft, msg["action"], msg["uid"], int(time()), msg.get("expected"))
         except ValueError:
             connection.send_error(msg["id"], "invalid", "Report unavailable or watchlist full")
             return

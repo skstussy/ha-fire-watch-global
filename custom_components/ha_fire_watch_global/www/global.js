@@ -80,7 +80,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small></div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.5.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v0.5.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Recent activity · last 40</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -340,7 +340,7 @@ async function changeWatch(c,op,i){
   if(op==='ack')list[uid].ack=true;
   if(op==='pause'||op==='resume')d.paused=op==='pause'?c.now+3600:0;
  }else{
-  try{await c.h.callWS({type:'ha_fire_watch_global/watch',entity_id:c.idPlace,uid,action:op});c.problem=''}
+  try{await c.h.callWS({type:'ha_fire_watch_global/watch',entity_id:c.idPlace,uid,action:op,...(op==="ack"?{expected:d.reports.filter(r=>r.id===uid).flatMap(r=>[r.status,r.level,r.out,r.edge??null,r.date??null,r.published??null])}:{})});c.problem=''}
   catch{c.problem='Change could not be saved. Check access, connection and storage.'}
  }
  c.draw()
@@ -503,7 +503,7 @@ class GlobalCard extends HTMLElement {
    <div class="mapnote">${this.tiles?attr:live?'24 h · '+this.date(t,false):'Replay · '+this.date(t)}</div>
    </div>
    <div class="legend"><span><i class="key" style="--k:#2ddabb"></i>Station</span><span class="spacer"></span>Confidence ${['Low','Nominal','High'].map((k,i)=>`<span><i class="key" style="--k:${['#ffda72','#ffa34d','#ff6946'][i]}"></i>${k}</span>`).join('')}</div>
-   ${!live?`<div class="frameTime">${this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outline'+(this.frame.shapes.length===1?'':'s')+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
+   ${!live?`<div class="frameTime">${this.frame?.unsupported?"Boundary coverage unsupported":this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outline'+(this.frame.shapes.length===1?'':'s')+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
    <div class="playback"><div class="row"><b>${live?(d.retention||7)+' d':this.date(t)}</b>
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
    <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>hours-1-(now-t)/step?.24:1}"></i>`).join('')}</div>

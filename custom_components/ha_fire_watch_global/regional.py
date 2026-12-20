@@ -300,10 +300,22 @@ def regional(data, previous, payload, now):
     data["edge_feeds"] = [key for key, value in payload.items() if not value.get("partial")]
     signals = set()
     active = {k for k in REGIONS if k in payload}
+    versions = {k: v for k, v in data.get("versions", {}).items() if 0 <= now - v[1] <= 7 * DAY}
+    data["versions"] = versions
     for agency, item in payload.items():
         if agency.endswith("boundary"):
             for poly in item["rows"]:
-                boundary_rows[poly["id"]] = (agency, poly)
+                uid = poly["id"]
+                stamp = poly.get("date") or 0
+                last = versions.get(uid, [0])[0]
+                if stamp < last or stamp > now:
+                    if uid not in boundary_rows:
+                        data["edge_feeds"] = [k for k in data["edge_feeds"] if k != agency]
+                    continue
+                if stamp > last:
+                    bounds[uid] = []
+                versions[uid] = [stamp, now]
+                boundary_rows[uid] = (agency, poly)
                 bounds.setdefault(poly["id"], []).extend(poly["rings"])
     for agency in active:
         for item in sorted(payload[agency]["rows"], key=lambda r: r.get("date") or 0, reverse=True):
@@ -341,6 +353,9 @@ def regional(data, previous, payload, now):
                 "missing": False,
                 "rings": rings,
                 "edge": edge,
+                "published": (item.get("date") if item["rings"] else versions.get(uid, [None])[0])
+                if rings
+                else None,
                 "boundary": agency + " boundary" if rings and not item["rings"] else None,
                 "history": timeline(old, item["status"], item["level"], now),
                 "prior": prior if prior and prior != item["status"] else (old or {}).get("prior"),
@@ -377,8 +392,9 @@ def regional(data, previous, payload, now):
             continue
         entry = {"id": uid, "edge": edge, "feed": feed}
         data["edges"].append(entry)
-        data["unlinked"].append({**entry, "rings": bounds[uid][:6]})
-    data["reports"] = ordered[:100]
+        data["unlinked"].append({**entry, "published": poly.get("date"), "rings": bounds[uid][:6]})
+    watched = data.get("watch", {})
+    data["reports"] = sorted(ordered, key=lambda r: r["id"] not in watched)[:100]
     return signals
 
 

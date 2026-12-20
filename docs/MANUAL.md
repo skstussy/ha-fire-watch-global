@@ -1,4 +1,8 @@
-# Fire Watch Global 0.5.0 manual
+# Fire Watch Global 0.5.1 manual
+
+## What's new in 0.5.1
+
+Protect watched reports during feed interruptions and large incidents. Match acknowledgements to the displayed revision, preserve simultaneous reminders and official updates, and distinguish unsupported boundary coverage.
 
 ## What's new in 0.5.0
 
@@ -116,7 +120,7 @@ The notification centre includes three **silent previews**. All examples run ins
 
 To enable alarm-style notifications, first select Companion phones and smoke, gas or carbon monoxide binary sensors. Then explicitly enable physical alarm alerts. Only a fresh off-to-on change of a mapped binary alarm qualifies. Unknown states, restoration, numerical air readings, satellite heat and smoke forecasts cannot request emergency audio. The normal quiet period applies unless the separate physical alarm override is selected. Pick at most one platform for each selected destination.
 
-- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.5.0/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
+- iOS users must grant [critical alert permissions](https://companion.home-assistant.io/docs/notifications/critical-notifications/). Choose volume and optionally import [FireWatch.wav](https://github.com/skstussy/ha-fire-watch-global/raw/v0.5.1/custom_components/ha_fire_watch_global/www/FireWatch.wav) using the [Companion sound instructions](https://companion.home-assistant.io/docs/notifications/notification-sounds/). The original three-second double pulse is included in the ZIP and integration assets. It is 48 kHz, 32-bit IEEE float. Keep the original filename. Default sound is used unless the import option is enabled.
 - Android users can opt in to the alarm stream. Configure the sound on the device. A particular sound, critical delivery and interruption of silent mode depend on the OS and settings.
 - Duplicate dispatches for the same physical alarm and destination are suppressed for 30 seconds across places. Identical advisory batches for the same place are suppressed for five minutes while running. The stored satellite IDs also prevent repeats across reloads. Keep phones unselected for a silent deployment.
 

@@ -123,12 +123,13 @@ class Watch:
                 if old.get("indoor") == self.opt.get("indoor")
                 else [],
             )
+            if old.get("country") == self.data["country"]:
+                self.data.update(watch=old.get("watch", {}), versions=old.get("versions", {}))
             if self.opt.get("authorities") and old.get("country") == self.data["country"]:
                 self.data.update(
                     reports=[{**r, "missing": True} for r in old.get("reports", [])],
                     baselines=old.get("baselines", []),
                     ledger=old.get("ledger", {}),
-                    watch=old.get("watch", {}),
                     frames=old.get("frames", []),
                 )
 
@@ -188,6 +189,7 @@ class Watch:
         previous = {r["id"]: r for r in self.data["reports"]}
         # Project published boundaries away from the Home Assistant event loop.
         report_data = {k: self.data.get(k) for k in ("location", "radius", "baselines")}
+        report_data.update(watch=self.data["watch"], versions=self.data.get("versions", {}))
         report_data["ledger"] = self.data.get("ledger", {})
         self.pending = await self.hass.async_add_executor_job(
             regional, report_data, previous, agencies, now
@@ -372,15 +374,20 @@ class Watch:
             and (local - start) % 24 >= (end - start) % 24
             and any(k in signals for k in ("official", "revised", "resolved"))
         ):
-            parts["official"] = "Agency report updated. Review the official source."
+            parts["official"] = (
+                "Agency resolution reported. " if "resolved" in signals else ""
+            ) + "Agency report updated. Review the official source."
         if (
             self.opt.get("agency_alerts")
             and (local - start) % 24 >= (end - start) % 24
             and (changed or reminders)
         ):
-            parts["official"] = "Watchlist · " + (
-                "; ".join(changed[:3]) if changed else "Review " + ", ".join(reminders[:3])
-            )
+            lines = [parts.get("official", "")]
+            for label, items in (("Watchlist", changed), ("Review", reminders)):
+                if items:
+                    more = f" (+{len(items) - 3} more)" if len(items) > 3 else ""
+                    lines.append(label + " · " + "; ".join(v[:70] for v in items[:3]) + more)
+            parts["official"] = " ".join(filter(None, lines))
         if now < self.data["paused"]:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
@@ -419,6 +426,7 @@ class Watch:
                     "archive": self.data["archive"],
                     "reports": self.data["reports"],
                     "baselines": self.data["baselines"],
+                    "versions": self.data.get("versions", {}),
                     "ledger": self.data.get("ledger", {}),
                     "country": self.data["country"],
                     "days": self.days,

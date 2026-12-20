@@ -91,7 +91,7 @@ def test_watch_ack_and_reminders():
     d = {"reports": [report], "watch": {}, "health": {"BC": META}}
     e.change(d, "watch", "x", T - 3610)
     assert e.review(d, {"remind": 1}, T) == ([], ["One"])
-    e.change(d, "ack", "x", T)
+    e.change(d, "ack", "x", T, e.revision(report))
     assert e.review(d, {}, T) == ([], [])
     report["missing"] = True
     report["status"] = "B"
