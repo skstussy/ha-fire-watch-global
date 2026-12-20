@@ -1,0 +1,96 @@
+"""Test both the deployed ES modules and self-contained offline artifact."""
+
+import os
+from functools import cache
+
+import pytest
+from playwright.sync_api import sync_playwright
+
+from tools.demo import ROOT, WEB, build
+
+preview = cache(build)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as pw:
+        name = os.environ.get("FWG_BROWSER", "chromium")
+        b = getattr(pw, name).launch(
+            channel="msedge" if name == "chromium" and os.name == "nt" else None
+        )
+        yield b
+        b.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+def test_layout(browser, width):
+    p = browser.new_page(
+        viewport={"width": width, "height": 900}, color_scheme="dark" if width < 400 else "light"
+    )
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".pin").first.wait_for(timeout=5000)
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    assert p.locator(".pin").first.evaluate(
+        "b=>Math.hypot(b.offsetLeft-b.parentNode.clientWidth/2,b.offsetTop-b.parentNode.clientHeight/2)>26"
+    )
+    p.locator('[data-do="rings"]').click()
+    assert p.locator('[data-do="rings"]').get_attribute("aria-pressed") == "false"
+    p.locator(".pin").first.click(force=True)
+    assert p.locator(".chosen").count() == 1
+    p.locator("select").select_option("sensor.pine")
+    assert "Los_Angeles" in p.locator("#evidence").inner_text()
+    p.locator('[data-do="play"]').click()
+    p.wait_for_timeout(610)
+    p.locator('[data-do="play"]').click()
+    assert "replay" in p.locator(".stats").inner_text().lower()
+    p.locator("input").press("ArrowRight")
+    p.locator('[data-do="live"]').click()
+    assert p.locator("input").input_value() == "72"
+    assert not errors
+    p.close()
+
+
+def test_modules(browser):
+    p = browser.new_page()
+    errors = []
+
+    def serve(route):
+        f = route.request.url.split("/")[-1]
+        if not f:
+            route.fulfill(
+                content_type="text/html",
+                body='<fire-watch-global></fire-watch-global><script type="module" src="/global.js"></script>',
+            )
+        elif f in ("global.js", "assets.js", "map.js", "coast.json"):
+            route.fulfill(
+                path=WEB / f,
+                content_type="application/json" if f.endswith("json") else "text/javascript",
+            )
+        else:
+            route.abort()
+
+    p.route("**/*", serve)
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto("http://localhost/")
+    p.evaluate("()=>{const rad=Math.PI/180;" + (ROOT / "tools/fixture.js").read_text() + "}")
+    p.locator(".pin").first.wait_for(timeout=5000)
+    p.evaluate("""()=>{
+ const c=document.querySelector('fire-watch-global');
+ c.d.alarms=['binary_sensor.alarm'];c.h.states['binary_sensor.alarm']={state:'on',last_updated:new Date().toISOString(),attributes:{friendly_name:'<b>Alarm</b>',device_class:'smoke'}};
+ c.draw();
+ }""")
+    p.locator('[data-do="play"]').click()
+    assert "<b>Alarm</b>" in p.locator(".device").inner_text()
+    assert "ALARM" in p.locator(".alert").inner_text()
+    p.locator('[data-do="live"]').click()
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.hass={...c.h,connected:false}}"""
+    )
+    assert "disconnected" in p.locator("header").inner_text().lower()
+    assert p.locator(".pin").count() == 0
+    assert not errors
+    p.close()

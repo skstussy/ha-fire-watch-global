@@ -1,0 +1,107 @@
+"""Visual setup and options."""
+
+from zoneinfo import ZoneInfo
+
+import probatio as vol
+from homeassistant import config_entries
+from homeassistant.core import callback
+from homeassistant.helpers.selector import selector
+
+from .const import DOMAIN
+
+
+def num(low, high, unit):
+    return selector(
+        {"number": {"min": low, "max": high, "step": 1, "mode": "box", "unit_of_measurement": unit}}
+    )
+
+
+def schema(hass, old):
+    def field(k, default):
+        return vol.Required(k, default=old.get(k, default))
+
+    def optional(k):
+        return vol.Optional(k, **({"default": old[k]} if old.get(k) else {}))
+
+    phones = sorted(
+        {x for x in hass.services.async_services().get("notify", {}) if x.startswith("mobile_app_")}
+        | set(old.get("phones", []))
+    )
+    fields = {
+        field("name", hass.config.location_name or "Home"): str,
+        field(
+            "location", {"latitude": hass.config.latitude, "longitude": hass.config.longitude}
+        ): selector({"location": {}}),
+        field("zone", hass.config.time_zone): str,
+        field("radius", 50): num(1, 500, "km"),
+        field("interval", 60): num(60, 180, "min"),
+        field("models", False): bool,
+        optional("alarms"): selector(
+            {
+                "entity": {
+                    "filter": {
+                        "domain": "binary_sensor",
+                        "device_class": ["smoke", "gas", "carbon_monoxide"],
+                    },
+                    "multiple": True,
+                }
+            }
+        ),
+        optional("indoor"): selector(
+            {"entity": {"filter": {"domain": "sensor", "device_class": "pm25"}}}
+        ),
+    }
+    if phones:
+        fields[optional("phones")] = selector(
+            {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
+        )
+    fields.update(
+        {
+            field("sound", False): bool,
+            field("alert_radius", min(old.get("radius", 50), 20)): num(1, 500, "km"),
+            field("quiet_start", 0): num(0, 23, "h"),
+            field("quiet_end", 0): num(0, 23, "h"),
+        }
+    )
+    return vol.Schema(fields)
+
+
+async def validate(hass, values):
+    if not values["name"].strip():
+        return {"name": "name"}
+    if values["alert_radius"] > values["radius"] and values.get("phones"):
+        return {"alert_radius": "radius"}
+    values["alert_radius"] = min(values["radius"], values["alert_radius"])
+    try:
+        await hass.async_add_executor_job(ZoneInfo, values["zone"])
+    except KeyError, ValueError:
+        return {"zone": "zone"}
+    return {}
+
+
+class Flow(config_entries.ConfigFlow, domain=DOMAIN):
+    async def async_step_user(self, user_input=None):
+        errors = await validate(self.hass, user_input) if user_input else {}
+        if user_input and not errors:
+            return self.async_create_entry(title=user_input["name"], data={}, options=user_input)
+        return self.async_show_form(
+            step_id="user", data_schema=schema(self.hass, user_input or {}), errors=errors
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return Options()
+
+
+class Options(config_entries.OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        errors = await validate(self.hass, user_input) if user_input else {}
+        if user_input and not errors:
+            self.hass.config_entries.async_update_entry(self.config_entry, title=user_input["name"])
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema(self.hass, user_input or self.config_entry.options),
+            errors=errors,
+        )

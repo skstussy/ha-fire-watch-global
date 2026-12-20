@@ -1,0 +1,41 @@
+# Fire Watch Global
+
+[![Validate](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml/badge.svg)](https://github.com/skstussy/ha-fire-watch-global/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/skstussy/ha-fire-watch-global)](https://github.com/skstussy/ha-fire-watch-global/releases/latest)
+
+Watch satellite heat near any saved place in Home Assistant. Compare the latest observations with surface wind and modelled particles, then play back up to 72 hours of local history.
+
+**Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
+
+![Desktop card with synthetic observations](docs/dashboard.png)
+
+## Install
+
+1. In HACS, add `https://github.com/skstussy/ha-fire-watch-global` as a custom repository of type **Integration**. Download Fire Watch Global and restart Home Assistant. Requires Core 2026.12.0 or later.
+2. Under **Settings → Devices & services → Add integration**, search for **Fire Watch Global**. Use the Home Assistant location or move the pin, check the time zone and choose a radius. Repeat for other places.
+3. Refresh your browser. In dashboard edit mode add **Fire Watch Global** and choose the place and display units. A wide section or panel view works best. The card registers automatically. No YAML or API key is needed.
+
+Prefer manual installation? Download the ZIP from [Releases](https://github.com/skstussy/ha-fire-watch-global/releases/latest) and copy only `custom_components/ha_fire_watch_global` into the configuration directory's `custom_components` folder. The standalone HTML preview uses synthetic data and can be opened offline.
+
+## What you get
+
+- NASA FIRMS NOAA-20 and NOAA-21 VIIRS plus MODIS. Regional downloads with worldwide fallback, radius filtering, local times, distance, bearing, confidence and radiative power.
+- A theme-aware card with an offline coastal plot, optional street tiles, marker groups, satellite close-ups, source health, a wind direction arrow, fullscreen where supported and an hourly replay slider.
+- Optional Open-Meteo weather and CAMS PM2.5 estimates. A transparent wind alignment check flags possible smoke exposure.
+- Optional local smoke, gas and CO binary sensors and indoor PM2.5. The card keeps household reports visible during replay.
+- Six Home Assistant entities for visual automations. Optional Companion notifications with quiet hours and persistent duplicate suppression. **Phones and forecasts start off.**
+- Separate services, storage and dashboard resources from Fire Watch ZA. Neither integration requires the other.
+
+Read the [manual, data policy and limitations](docs/MANUAL.md) before enabling forecasts or alerts. This release provides global satellite coverage subject to data availability. It does not ingest official incident confirmations, emergency directories or local fire danger warnings.
+
+<img src="docs/mobile.png" alt="Dark theme mobile layout with synthetic observations" width="315">
+
+## Development
+
+Use Python 3.14. Install `requirements-test.txt`, then run `ruff check .`, `ruff format --check .`, `python -m playwright install chromium` and `python -m pytest -q`. On Windows the tests use installed Edge. The Core bootstrap test runs with Home Assistant on Linux. Run `python tools/package.py` to build a manual install ZIP, offline preview and SHA-256 checksums. See [validation](.github/workflows/validate.yml) for exact CI commands.
+
+## Credits
+
+[NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/active_fire/) • [Open-Meteo](https://open-meteo.com/) • [CAMS](https://atmosphere.copernicus.eu/) • [Natural Earth](https://www.naturalearthdata.com/) • [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+[MIT license](LICENSE) for project code. Third-party services and data retain their own terms. Support development on [Ko-fi](https://ko-fi.com/skstussy43571) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU).

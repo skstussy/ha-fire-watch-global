@@ -1,0 +1,74 @@
+"""Install the distributed integration into a bootstrapped Home Assistant Core."""
+
+import shutil
+from pathlib import Path
+from time import time
+from unittest.mock import patch
+
+import pytest
+
+pytest.importorskip("homeassistant")
+
+
+async def test_install(tmp_path):
+    from homeassistant import bootstrap, core, loader
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.ha_fire_watch_global.const import DOMAIN
+    from custom_components.ha_fire_watch_global.providers import Client
+
+    shutil.copytree(Path("custom_components") / DOMAIN, tmp_path / "custom_components" / DOMAIN)
+    hass = core.HomeAssistant(str(tmp_path))
+    loader.async_setup(hass)
+    calls = []
+
+    async def fake(self, key, url, opt):
+        calls.append(key)
+        t = int(time())
+        return {"at": t, "stamp": t, "due": t + 3600, "interval": 3600, "error": ""}, {}
+
+    try:
+        await bootstrap.async_from_config_dict(
+            {
+                "homeassistant": {
+                    "latitude": -33.9,
+                    "longitude": 151.2,
+                    "time_zone": "Australia/Sydney",
+                    "country": "AU",
+                    "unit_system": "metric",
+                },
+                "http": {"server_host": "127.0.0.1"},
+                "frontend": {},
+            },
+            hass,
+        )
+        with patch.object(Client, "fetch", fake):
+            e = hass.config_entries
+            first = await e.flow.async_init(DOMAIN, context={"source": "user"})
+            form = first["data_schema"]({})
+            assert not form.get("phones") and not form["models"]
+            invalid = await e.flow.async_configure(
+                first["flow_id"], form | {"zone": "Invalid/Timezone"}
+            )
+            assert invalid["errors"] == {"zone": "zone"}
+            result = await e.flow.async_configure(first["flow_id"], form)
+            entry = result["result"]
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.state == ConfigEntryState.LOADED
+            await entry.runtime_data.update()
+            assert len(calls) == 3
+            snap = next(s for s in hass.states.async_all("sensor") if s.attributes.get("fwg"))
+            assert snap.state == "0"
+            assert snap.attributes["fwg"]["region"] == "Australia_NewZealand"
+            assert len(entry.runtime_data.listeners) == 6
+            step = await e.options.async_init(entry.entry_id)
+            values = step["data_schema"]({})
+            await e.options.async_configure(step["flow_id"], values | {"radius": 70})
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.options["radius"] == 70
+            assert await e.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            await e.async_remove(entry.entry_id)
+            assert not any(s.attributes.get("fwg") for s in hass.states.async_all())
+    finally:
+        await hass.async_stop(force=True)

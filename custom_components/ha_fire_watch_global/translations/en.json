@@ -1,0 +1,59 @@
+{
+  "title": "Fire Watch Global",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitor a place",
+        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off.",
+        "data": {
+          "name": "Place name",
+          "location": "Monitoring centre",
+          "zone": "Time zone (IANA name)",
+          "radius": "Watch radius",
+          "interval": "Refresh interval",
+          "models": "Use Open-Meteo forecasts (non-commercial use only)",
+          "alarms": "Local smoke, gas or CO alarms",
+          "indoor": "Indoor PM2.5 sensor",
+          "phones": "Companion phones (empty disables alerts)",
+          "sound": "Request standard sound on selected phones",
+          "alert_radius": "New detection alert radius",
+          "quiet_start": "Quiet from (local hour)",
+          "quiet_end": "Quiet until (same hour disables)"
+        }
+      }
+    },
+    "error": {
+      "zone": "Enter a valid IANA zone such as America/Chicago.",
+      "name": "Enter a place name.",
+      "radius": "Alert radius cannot exceed the watch radius."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Monitoring preferences",
+        "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off.",
+        "data": {
+          "name": "Place name",
+          "location": "Monitoring centre",
+          "zone": "Time zone (IANA name)",
+          "radius": "Watch radius",
+          "interval": "Refresh interval",
+          "models": "Use Open-Meteo forecasts (non-commercial use only)",
+          "alarms": "Local smoke, gas or CO alarms",
+          "indoor": "Indoor PM2.5 sensor",
+          "phones": "Companion phones (empty disables alerts)",
+          "sound": "Request standard sound on selected phones",
+          "alert_radius": "New detection alert radius",
+          "quiet_start": "Quiet from (local hour)",
+          "quiet_end": "Quiet until (same hour disables)"
+        }
+      }
+    },
+    "error": {
+      "zone": "Enter a valid IANA zone such as Europe/Paris.",
+      "name": "Enter a place name.",
+      "radius": "Alert radius cannot exceed the watch radius."
+    }
+  }
+}

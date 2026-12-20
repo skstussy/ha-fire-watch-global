@@ -1,0 +1,142 @@
+// Offline north-up plot. Detail tiles load only after a deliberate user click.
+
+export const rad=Math.PI/180, R=6371.0088, wrap=x=>((x+540)%360)-180;
+export function plot(card, points, weather, tone) {
+ const root=card.shadowRoot, box=root.querySelector('.map'), layer=box.querySelector('canvas');
+ const {latitude:lat,longitude:lon}=card.d.location;
+ const W=box.clientWidth,H=box.clientHeight;
+ if(!W||!H)return;
+ const scale=Math.min(devicePixelRatio,2);
+ layer.width=W*scale;layer.height=H*scale;
+ const c=layer.getContext('2d');c.scale(scale,scale);
+ const radius=card.d.radius, polar=Math.abs(lat)+radius/110>84;
+ const zoom=Math.min(17,Math.max(1,Math.floor(Math.log2(Math.min(W,H)*.39*2*Math.PI*R*Math.cos(lat*rad)/(256*radius)))+card.zoom));
+ const world=256*2**zoom, ppm=polar?Math.min(W,H)*.39/radius*2**card.zoom:world/(2*Math.PI*R*Math.cos(lat*rad));
+ const merc=y=>(1-Math.asinh(Math.tan(y*rad))/Math.PI)/2*world;
+ const ox=W/2-card.dx,oy=H/2-card.dy;
+ function pos(a,b){
+  if(polar){
+   const x=wrap(b-lon)*rad,s=Math.sin(a*rad),v=Math.cos(a*rad);
+   const d=R*Math.acos(Math.min(1,Math.max(-1,Math.sin(lat*rad)*s+Math.cos(lat*rad)*v*Math.cos(x))));
+   const bearing=Math.atan2(v*Math.sin(x),Math.cos(lat*rad)*s-Math.sin(lat*rad)*v*Math.cos(x));
+   return [ox+Math.sin(bearing)*d*ppm,oy-Math.cos(bearing)*d*ppm];
+  }
+  return [ox+wrap(b-lon)/360*world,oy+merc(a)-merc(lat)];
+ }
+ const tiles=card.tiles&&!polar;
+ if(tiles){
+  const left=world*(lon+180)/360-ox, top=merc(lat)-oy;
+  const pane=box.querySelector('.tiles');
+  for(let i=Math.floor(left/256);i*256<left+W;i++)for(let j=Math.max(0,Math.floor(top/256));j*256<Math.min(world,top+H);j++){
+   const img=new Image();
+   img.style.cssText=`left:${Math.round(i*256-left)}px;top:${Math.round(j*256-top)}px`;
+   img.referrerPolicy="strict-origin-when-cross-origin";
+   img.onerror=()=>{if(pane.isConnected){card.tiles=false;card.tileError=true;card.draw()}};
+   img.src=`https://tile.openstreetmap.org/${zoom}/${(i+2**zoom)%2**zoom}/${j}.png`;
+   pane.append(img);
+  }
+ }else{
+  const grad=c.createRadialGradient(ox,oy,0,ox,oy,Math.max(W,H)*.75);
+  grad.addColorStop(0,'#173c48');grad.addColorStop(1,'#081a29');c.fillStyle=grad;c.fillRect(0,0,W,H);
+  c.strokeStyle='#a9ede512';c.lineWidth=1;c.beginPath();
+  for(let x=ox%44;x<W;x+=44){c.moveTo(x,0);c.lineTo(x,H)}
+  for(let y=oy%44;y<H;y+=44){c.moveTo(0,y);c.lineTo(W,y)}
+  c.stroke();
+  if(!polar && card.coast){
+   const extent=Math.min(180,Math.max(W+Math.abs(card.dx),H+Math.abs(card.dy))*360/world+6);
+   c.beginPath();
+   for(const [id,lines] of Object.entries(card.coast)){
+    const [i,j]=id.split(',').map(Number);
+    if(Math.abs(wrap(i*5+2.5-lon))>extent||Math.abs(j*5+2.5-lat)>extent)continue;
+    for(const line of lines){
+     let x=line[0],y=line[1],p=pos(y/1000,x/1000);
+     c.moveTo(...p);
+     for(let k=2;k<line.length;k+=2){
+      x+=line[k];y+=line[k+1];
+      const q=pos(y/1000,x/1000);
+      if(Math.abs(p[0]-q[0])>world/2)c.moveTo(...q);else c.lineTo(...q);
+      p=q;
+     }
+    }
+   }
+   c.lineJoin='round';
+   for(const [width,color] of [[16,'#64b9b310'],[6,'#61cfbe24'],[1.4,'#7cc4c4ab']]){
+    c.lineWidth=width;c.strokeStyle=color;c.stroke();
+   }
+  }
+ }
+ // Sample the spherical destination at each bearing.
+ function end(km,deg){
+  const d=km/R,t=deg*rad,f=lat*rad;
+  const y=Math.asin(Math.sin(f)*Math.cos(d)+Math.cos(f)*Math.sin(d)*Math.cos(t));
+  return pos(y/rad,lon+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(f),Math.cos(d)-Math.sin(f)*Math.sin(y))/rad);
+ }
+ if(card.rings){
+  for(const part of [.5,1]){
+   c.beginPath();
+   for(let t=0;t<=360;t+=2)c.lineTo(...end(radius*part,t));
+   c.strokeStyle=tiles?'#006768':part===1?'#58dbcaad':'#80cdc780';c.lineWidth=1.2;c.setLineDash(part===1?[5,4]:[2,5]);c.stroke();c.setLineDash([]);
+   if(part===1){c.fillStyle='#4fe6bd0a';c.fill()}
+  }
+ }
+ if(card.wind&&weather&&weather.wind_speed_10m>=1){
+  c.save();c.translate(ox,oy);c.rotate(weather.wind_direction_10m*rad);
+  const len=Math.min(110,radius*ppm*.83);
+  c.strokeStyle=tiles?'#1066a3':'#9cdfff';c.lineWidth=2;c.beginPath();
+  c.moveTo(0,0);c.lineTo(0,len);c.moveTo(-6,len-9);c.lineTo(0,len);c.lineTo(6,len-9);c.stroke();c.restore();
+ }
+ function circle(r,color){
+  c.fillStyle=color;c.beginPath();c.arc(ox,oy,r,0,Math.PI*2);c.fill();
+ }
+ circle(17,'#5dfcce28');circle(9,'#0d2435');circle(7,'white');circle(5,'#1ad1ac');
+ const bins=[];
+ for(const item of points){
+  let [x,y]=pos(item.lat,item.lon);
+  const separation=Math.hypot(x-ox,y-oy);
+  if(separation<29){
+   const a=item.deg*rad;
+   const px=ox+29*Math.sin(a),py=oy-29*Math.cos(a);
+   c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.strokeStyle=tone(item);c.lineWidth=1;c.stroke();
+   x=px;y=py;
+  }
+  if(x<0||x>W||y<0||y>H)continue;
+  if(item.id===card.chosen){bins.unshift({x,y,item,n:1});continue}
+  let bin=bins.find(b=>b.item.id!==card.chosen&&Math.hypot(b.x-x,b.y-y)<33);
+  if(bin)bin.n++;else bins.push({x,y,item,n:1});
+ }
+ for(const b of bins){
+  const m=document.createElement('button'), p=b.item,chosen=p.id===card.chosen;
+  m.className='pin'+(chosen?' chosen':'');
+  m.style.cssText=`left:${b.x}px;top:${b.y}px;--heat:${tone(p)}`;
+  m.title=`${b.n} × ${p.source} · ${card.distance(p.km)} · ${card.date(p.t)}`;
+  m.setAttribute("aria-label",m.title);
+  m.textContent=b.n>1?b.n:'';
+  m.onclick=()=>{card.chosen=p.id;card.zoom=Math.min(10,card.zoom+(b.n>1?2:1));card.center=p;card.draw()};
+  box.querySelector('.surface').append(m);
+ }
+ card.project=pos;
+ card.scale=ppm;
+ if(card.center){
+  const [x,y]=pos(card.center.lat,card.center.lon);
+  card.center=null;card.dx+=x-W/2;card.dy+=y-H/2;
+  box.querySelectorAll('.pin,.tiles img').forEach(el=>el.remove());
+  return plot(card,points,weather,tone);
+ }
+ let start;
+ box.onpointerdown=e=>{
+  if(e.target!==layer||e.button!==0)return;
+  box.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];
+ };
+ box.onpointermove=e=>{
+  if(!start)return;
+  const dx=e.clientX-start[0],dy=e.clientY-start[1];
+  box.querySelector('.surface').style.transform=`translate(${dx}px,${dy}px)`;
+ };
+ box.onpointerup=e=>{
+  if(!start)return;
+  card.dx=Math.max(-W*4,Math.min(W*4,card.dx+start[0]-e.clientX));
+  card.dy=Math.max(-H*4,Math.min(H*4,card.dy+start[1]-e.clientY));
+  start=null;card.draw();
+ };
+ box.onpointercancel=()=>{start=null;card.draw()};
+}

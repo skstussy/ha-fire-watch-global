@@ -1,0 +1,57 @@
+"""Configure Fire Watch Global independently for each place."""
+
+from datetime import timedelta
+from pathlib import Path
+
+from .const import DOMAIN, VERSION
+from .providers import Client
+from .runtime import Watch
+
+
+def config_schema(config):
+    from homeassistant.helpers import config_validation as cv
+
+    return cv.config_entry_only_config_schema(DOMAIN)(config)
+
+
+CONFIG_SCHEMA = config_schema
+PLATFORMS = ["sensor", "binary_sensor"]
+
+
+async def async_setup(hass, config):
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    root = f"/{DOMAIN}_v{VERSION}"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(root, str(Path(__file__).parent / "www"), True)]
+    )
+    add_extra_js_url(hass, root + "/global.js")
+    hass.data[DOMAIN] = Client(hass, async_get_clientsession(hass))
+    return True
+
+
+def storage(hass, entry):
+    from homeassistant.helpers.storage import Store
+
+    return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True)
+
+
+async def async_setup_entry(hass, entry):
+    from homeassistant.helpers.event import async_track_time_interval
+
+    rt = entry.runtime_data = Watch(hass, hass.data[DOMAIN], storage(hass, entry), entry.options)
+    await rt.restore()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(async_track_time_interval(hass, rt.update, timedelta(minutes=1)))
+    entry.async_create_background_task(hass, rt.update(), "Initial Fire Watch Global refresh")
+    return True
+
+
+async def async_unload_entry(hass, entry):
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass, entry):
+    await storage(hass, entry).async_remove()

@@ -1,0 +1,128 @@
+"""Installation-wide request sharing with per-resource backoff."""
+
+import asyncio
+import json
+from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
+from time import time
+from urllib.parse import urlencode
+
+from .core import FIELDS, SAT, forecast, nearby, parse_csv
+
+
+def urls(area, opt):
+    base = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/"
+    result = {s: f"{base}{path}_{area}_24h.csv" for s, path in SAT.items()}
+    if opt["models"]:
+        loc = opt["location"]
+        for key, origin in (
+            ("Weather", "https://api.open-meteo.com/v1/forecast"),
+            ("Air", "https://air-quality-api.open-meteo.com/v1/air-quality"),
+        ):
+            args = {
+                "latitude": round(loc["latitude"], 2),
+                "longitude": round(loc["longitude"], 2),
+                "hourly": ",".join(FIELDS[key]),
+                "forecast_days": 2,
+                "timeformat": "unixtime",
+                "timezone": "GMT",
+            }
+            if key == "Weather":
+                args["wind_speed_unit"] = "kmh"
+            else:
+                args["domains"] = "cams_global"
+            result[key] = origin + "?" + urlencode(args)
+    return result
+
+
+def retry(header, now):
+    try:
+        return max(0, int(header))
+    except ValueError, TypeError:
+        try:
+            return max(0, int(parsedate_to_datetime(header).timestamp() - now))
+        except ValueError, TypeError, OverflowError, AttributeError:
+            return 0
+
+
+@dataclass
+class Resource:
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    value: object = None
+    at: int = 0
+    stamp: int = 0
+    due: int = 0
+    failures: int = 0
+    error: str = ""
+
+
+class Client:
+    def __init__(self, hass, session):
+        self.hass = hass
+        self.session = session
+        self.cache = {}
+        self.slots = asyncio.Semaphore(3)
+
+    async def read(self, url, key, now):
+        async with (
+            self.slots,
+            asyncio.timeout(55),
+            self.session.get(url, allow_redirects=False) as r,
+        ):
+            if r.status != 200:
+                return None, 0, f"HTTP {r.status}", retry(r.headers.get("Retry-After"), now)
+            raw = bytearray()
+            async for block in r.content.iter_chunked(65536):
+                raw.extend(block)
+                if len(raw) > (32 * 1024 * 1024 if key in SAT else 512 * 1024):
+                    raise ValueError
+            if key in SAT:
+                stamp = int(parsedate_to_datetime(r.headers["Last-Modified"]).timestamp())
+                if stamp > now + 300 or now - stamp > 10800:
+                    return None, 0, "Feed delayed", 0
+                parsed = await self.hass.async_add_executor_job(parse_csv, raw, key)
+                if any(row[0] > now + 300 for row in parsed):
+                    raise ValueError
+                return parsed, stamp, "", 0
+            return forecast(json.loads(raw), key, now), now, "", 0
+
+    async def fetch(self, key, url, opt):
+        now = int(time())
+        self.cache = {
+            k: v for k, v in self.cache.items() if v.lock.locked() or v.due + 10800 >= now
+        }
+        slot = self.cache.setdefault(url, Resource())
+        interval = opt["interval"] * 60
+        async with slot.lock:
+            now = int(time())
+            if now >= slot.due:
+                try:
+                    value, stamp, error, delay = await self.read(url, key, now)
+                except Exception:  # noqa: BLE001 - isolate provider failures and never log URLs
+                    value, stamp, error, delay = None, 0, "Request or validation failed", 0
+                slot.error = error
+                if error:
+                    slot.failures += 1
+                    slot.due = now + max(
+                        3600, delay, min(86400, 3600 * 2 ** min(5, slot.failures - 1))
+                    )
+                else:
+                    slot.value = value
+                    slot.at = now
+                    slot.stamp = stamp
+                    slot.due = now + 3600
+                    slot.failures = 0
+            meta = {
+                "at": slot.at,
+                "stamp": slot.stamp,
+                "interval": interval,
+                "due": max(slot.due, now + interval),
+                "error": slot.error,
+            }
+            value = slot.value
+        if key in SAT:
+            loc = opt["location"]
+            value = await self.hass.async_add_executor_job(
+                nearby, value or [], key, loc["latitude"], loc["longitude"], opt["radius"], now
+            )
+        return meta, value
