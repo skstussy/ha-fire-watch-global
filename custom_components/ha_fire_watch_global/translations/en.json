@@ -79,7 +79,18 @@
           "intelligent": "Enable evidence and zone phone advisories",
           "recovery_alert": "Include provider recovery advisories",
           "cooldown": "Minimum minutes per evidence advisory",
-          "exclude_intelligence": "Exclude these phones from evidence and zone advisories"
+          "exclude_intelligence": "Exclude these phones from evidence and zone advisories",
+          "year": "Keep 365 daily summaries (default 30)",
+          "fwi": "Local forecast sensor with dated FWI values",
+          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
+          "watched_only": "Zone entries only for watched incidents on these phones",
+          "exclude_inner": "Skip inner zone on",
+          "exclude_middle": "Skip middle zone on",
+          "exclude_outer": "Skip outer zone on",
+          "cooldown_inner": "Inner zone cooldown",
+          "cooldown_middle": "Middle zone cooldown",
+          "cooldown_outer": "Outer zone cooldown",
+          "meteoalarm": "Local MeteoAlarm regional warning sensor"
         }
       }
     },
@@ -93,7 +104,7 @@
       "duplicate": "Select a distinct sensor for each reading.",
       "path": "Use a local dashboard path without a query string.",
       "station": "Choose both local wind sensors.",
-      "station_id": "Provide a numeric OpenAQ location and key together.",
+      "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first."
     }
@@ -177,7 +188,18 @@
           "intelligent": "Enable evidence and zone phone advisories",
           "recovery_alert": "Include provider recovery advisories",
           "cooldown": "Minimum minutes per evidence advisory",
-          "exclude_intelligence": "Exclude these phones from evidence and zone advisories"
+          "exclude_intelligence": "Exclude these phones from evidence and zone advisories",
+          "year": "Keep 365 daily summaries (default 30)",
+          "fwi": "Local forecast sensor with dated FWI values",
+          "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
+          "watched_only": "Zone entries only for watched incidents on these phones",
+          "exclude_inner": "Skip inner zone on",
+          "exclude_middle": "Skip middle zone on",
+          "exclude_outer": "Skip outer zone on",
+          "cooldown_inner": "Inner zone cooldown",
+          "cooldown_middle": "Middle zone cooldown",
+          "cooldown_outer": "Outer zone cooldown",
+          "meteoalarm": "Local MeteoAlarm regional warning sensor"
         }
       }
     },
@@ -191,7 +213,7 @@
       "duplicate": "Select a distinct sensor for each reading.",
       "path": "Use a local dashboard path without a query string.",
       "station": "Choose both local wind sensors.",
-      "station_id": "Provide a numeric OpenAQ location and key together.",
+      "station_id": "Provide a key and a numeric station ID or enable station search with a key.",
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first."
     }
@@ -501,6 +523,36 @@
         "device_id": {
           "name": "Monitoring place"
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "detections": {
+        "name": "Heat detections"
+      },
+      "nearest": {
+        "name": "Nearest heat"
+      },
+      "watched": {
+        "name": "Watched incidents"
+      },
+      "nearest_edge": {
+        "name": "Nearest published boundary"
+      },
+      "wind": {
+        "name": "Modelled wind"
+      },
+      "pm25": {
+        "name": "Modelled PM2.5"
+      }
+    },
+    "binary_sensor": {
+      "smoke": {
+        "name": "Possible wind aligned smoke"
+      },
+      "coverage": {
+        "name": "Satellite feeds current"
       }
     }
   }

@@ -36,6 +36,9 @@ function demo(name,lat,lon,zone){
  fwg.arrivals=[{t:base+3600,count:3}];fwg.station_enabled=true;fwg.station={speed:18,from:320,at:now-80};
  fwg.verification={n:62,mae:3.7,latest:{t:base,saved:base-86400,sample:now-120,value:9.6,pm:12.2}};
  fwg.measurements=Object.fromEntries(['indoor','outdoor'].map((k,i)=>[k,Array.from({length:96},(_,j)=>[now-120-(95-j)*900,Math.round(7+i*3+35*Math.exp(-((j-68)**2)/6))])]));
+ fwg.calendar={span:365,week:113,median:78,weeks:8,days:Array.from({length:365},(_,i)=>({day:Math.floor(now/86400)-364+i,count:Math.round(3+16*Math.abs(Math.cos(i*.63))+(i%13===0?22:0)),hours:i%11?24:15,partial:i%11===0||i===364}))};
+ fwg.comparison={indoor:{peak:42,seconds:1200,limit:35,covered:82800},outdoor:{peak:45,seconds:1800,limit:35,covered:83700},pairs:[{t:now-21500,lag:900}]};
+ fwg.control={paired:15,rises:2};fwg.decisions=[{t:now-2700,event:'Demo 17 · Middle',result:'Quiet hours'}];
  fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,interval:3600,shapes:[{id:'Demo 17',published:now-(12-i)*3600-750,edge:21-i*.3,rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
  fwg.turn={angle:124,t:base+3600*15,aligned:true};
  fwg.trend={delta:1.5,rapid:false,sustained:false};fwg.room.push({key:'outdoor',value:9.6,t:now-120,entity:'sensor.garden',unit:'µg/m³'});

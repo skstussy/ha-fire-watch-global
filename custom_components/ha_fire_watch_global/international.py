@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from io import StringIO
 from xml.etree import ElementTree as ET
 
+from .analysis import explicit_time
 from .core import DAY, geo, number
 
 CANADA = (
@@ -22,6 +23,11 @@ def context_urls(opt, now):
     if opt.get("inpe") and -56 <= y <= 14 and -83 <= x <= -32:
         date = datetime.fromtimestamp(now, UTC) - timedelta(days=1)
         result["INPE"] = INPE + date.strftime("focos_diario_%Y%m%d.csv")
+    if opt.get("discover") and opt.get("openaq_key"):
+        result["Discovery"] = (
+            STATIONS.rstrip("/")
+            + f"?coordinates={y:.2f},{x:.2f}&radius={min(25000, int(opt['radius'] * 1000) + 800)}&parameters_id=2&limit=100"
+        )
     station = opt.get("openaq_station")
     if station and opt.get("openaq_key") and str(station).isdigit():
         result["Station"] = STATIONS + str(station)
@@ -173,7 +179,7 @@ def station_report(opt, info, latest, now):
     row = info[0]
     if (
         str(row["id"]) != str(opt["openaq_station"])
-        or row.get("isMobile")
+        or row.get("isMobile") is not False
         or not row.get("licenses")
     ):
         raise ValueError
@@ -195,7 +201,7 @@ def station_report(opt, info, latest, now):
     }
     t, v = max(
         (
-            int(datetime.fromisoformat(s["datetime"]["utc"]).timestamp()),
+            explicit_time(s["datetime"]["utc"]),
             number(s["value"], 0, 10000),
         )
         for s in latest
@@ -223,3 +229,45 @@ def station_report(opt, info, latest, now):
         )[:320],
         "id": row["id"],
     }
+
+
+def discover(opt, rows, now):
+    """Offer nearby fixed PM stations. Latest location timestamp may describe another metric."""
+    places = []
+    for row in rows[:100]:
+        try:
+            stamp = explicit_time(row["datetimeLast"]["utc"])
+            if (
+                row.get("isMobile") is not False
+                or not row["licenses"]
+                or not 0 <= now - stamp <= 7 * DAY
+            ):
+                continue
+            if not any(
+                s["parameter"]["name"] == "pm25"
+                and s["parameter"]["units"] in ("µg/m³", "μg/m³", "ug/m3")
+                for s in row["sensors"]
+            ):
+                continue
+            coords = row["coordinates"]
+            km, _ = geo(
+                opt["location"]["latitude"],
+                opt["location"]["longitude"],
+                number(coords["latitude"], -90, 90),
+                number(coords["longitude"], -180, 180),
+            )
+            if km > min(opt["radius"], 25):
+                continue
+            places.append(
+                {
+                    "name": row["name"][:90],
+                    "id": int(row["id"]),
+                    "km": round(km, 2),
+                    "t": stamp,
+                    "provider": row["provider"]["name"][:90],
+                    "license": ", ".join(l["name"] for l in row["licenses"])[:125],
+                }
+            )
+        except ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError, OSError:
+            continue
+    return sorted(places, key=lambda x: x["km"])[:10]

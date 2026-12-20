@@ -6,13 +6,14 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
-from .alerts import deliver, previews, record
+from .alerts import deliver, previews, record, trace
+from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
 from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
-from .international import local_inpe, station_report
+from .international import discover, local_inpe, station_report
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
 from .regional import REGIONS, associate, hms_url, regional, routes
@@ -55,10 +56,20 @@ class Watch:
             zones=zones(opt),
             labels={},
             screens=[],
+            control_screens=[],
+            extended=bool(opt.get("year")),
+            decisions=[],
+            policy={
+                "cooldown": opt.get("cooldown", 60),
+                "limit": opt["alert_radius"],
+                "intelligent": bool(opt.get("intelligent")),
+                "quiet": [opt["quiet_start"], opt["quiet_end"]],
+            },
             failures={},
             measurements={},
             predictions=[],
             simulation=previews(opt),
+            targets=list(opt.get("phones", [])),
             paused=0,
             frames=[],
             wa=[],
@@ -142,7 +153,12 @@ class Watch:
                     self.data["measurements"][key] = old.get("measurements", {}).get(key, [])
             if self.opt.get("outdoor") != old.get("outdoor"):
                 self.state.pop("observed", None)
-            self.days = old.get("days", [])
+            span = 365 if self.data["extended"] else 30
+            self.days = old.get("days", [])[-span:]
+            self.data["decisions"] = old.get("decisions", [])[-200:]
+            self.data["control_screens"] = (
+                old.get("control_screens", []) if cfg == old.get("command_settings") else []
+            )
             self.data["save_failures"] = old.get("save_failures", 0)
             self.data["paused"] = old.get("paused", 0)
             if self.opt.get("indoor") != old.get("indoor"):
@@ -177,7 +193,7 @@ class Watch:
             else:
                 self.data["health"].pop(key, None)
         stations = {}
-        self.data.update(public_station=None, inpe=None)
+        self.data.update(public_station=None, inpe=None, stations=[])
         agencies = {}
         results = await asyncio.gather(
             *(self.client.fetch(k, u, self.opt) for k, u in endpoints.items()),
@@ -204,6 +220,8 @@ class Watch:
                 continue
             if k in paths:
                 self.data["paths"].append({**paths[k][0], "series": value, "key": k})
+            elif k == "Discovery":
+                self.data["stations"] = discover(self.opt, value, now)
             elif k == "INPE":
                 self.data["inpe"] = await self.hass.async_add_executor_job(
                     local_inpe, self.data, value
@@ -389,7 +407,12 @@ class Watch:
                         else set()
                     )
                 )
-        self.data["summary"] = profile({"days": self.days})
+        self.data["summary"] = profile({"days": self.days[-30:]})
+        self.data["calendar"] = calendar(self.days, now, self.data["extended"])
+        self.data["regional_warning"] = regional_warning(
+            getattr(self.hass, "states", {}), self.opt.get("meteoalarm"), now
+        )
+        self.data["fwi"] = forecast(getattr(self.hass, "states", {}), self.opt.get("fwi"), now)
         self.data["outlook"] = outlook(self.data, now)
         self.data["windows"] = windows(self.data["outlook"])
         self.data["routes"] = [
@@ -427,6 +450,7 @@ class Watch:
         signals += inspect_place(
             self.data, self.opt, getattr(self.hass, "states", {}), now, self.state, state
         )
+        self.data["comparison"] = particles(self.data, self.opt.get("room_limit", 35))
         if any(v and v[-1] != last_sample.get(k) for k, v in self.data["measurements"].items()):
             self.revision += 1
         for r in self.data["reports"]:
@@ -500,6 +524,21 @@ class Watch:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
             parts = {}
+        for item in self.data["entries"]:
+            ident = f"zone:{item['zone']}:{item['uid']}"
+            if not parts.get("intelligence", {}).get(ident):
+                reason = (
+                    "Category off"
+                    if not self.opt.get("intelligent")
+                    else "Phones off"
+                    if not self.opt.get("phones")
+                    else "Snoozed"
+                    if now < self.data["paused"]
+                    else "Quiet hours"
+                )
+                trace(self, now, ident, reason)
+        for r in self.data["unselected"]:
+            trace(self, now, r, "Zone disabled")
         state["hour"] = hour
         state["quality"] = quality
         if (
@@ -517,6 +556,8 @@ class Watch:
         report = targets.get("change") or targets.get("reminder")
         if not await self.save():
             if any(parts.values()) and self.opt.get("phones"):
+                for ident in parts.get("intelligence", {}):
+                    trace(self, now, ident, "Deferred · storage")
                 self.deferred.append((now, parts, report and report["ref"]))
                 self.deferred = self.deferred[-20:]
             return
@@ -548,6 +589,7 @@ class Watch:
                         if still_current(ident, self.data, state, now):
                             parts.setdefault(key, {}).setdefault(ident, "Delayed · " + line)
                         else:
+                            trace(self, now, ident, "Evidence changed")
                             record(self, now, "Deferred", "Evidence changed")
                     continue
                 if value and (key != "official" or not ref or prior):
@@ -596,6 +638,8 @@ class Watch:
                     "ledger": self.data.get("ledger", {}),
                     "country": self.data["country"],
                     "days": self.days,
+                    "decisions": self.data["decisions"],
+                    "control_screens": self.data["control_screens"],
                     "journal": self.data["journal"],
                     "indoor": self.opt.get("indoor"),
                     "outdoor": self.opt.get("outdoor"),

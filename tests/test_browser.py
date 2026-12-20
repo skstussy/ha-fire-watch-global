@@ -543,3 +543,82 @@ def test_partial_and_saved_labels(browser):
     p.locator('[data-cell="1,2"]').select_option("", timeout=4000)
     assert not p.locator('[data-cell="1,2"]').count()
     p.close()
+
+
+@pytest.mark.parametrize("width,lang", [(320, "pt-BR"), (768, "es"), (1280, "en-GB")])
+def test_workspace8(browser, width, lang):
+    p = browser.new_page(viewport={"width": width, "height": 940})
+    errors = []
+    p.on("pageerror", lambda err: errors.append(str(err)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    p.evaluate(
+        """lang=>{const c=document.querySelector('fire-watch-global');c.h.language=lang;c.h.callService=()=>{throw Error("no delivery")};c.style.setProperty('--primary-color','#8347ae');c.draw()}""",
+        lang,
+    )
+
+    def click(name):
+        p.locator(f'[data-do="{name}"]').first.click(timeout=5000)
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1")
+
+    click("view-timeline")
+    assert p.locator(".calendar8 button").count() == 28
+    assert (
+        p.locator(".lab8").evaluate("el=>getComputedStyle(el).getPropertyValue('--accent').trim()")
+        == "#8347ae"
+    )
+    assert {"pt-BR": "Histórico do local", "es": "Archivo del lugar", "en-GB": "Property archive"}[
+        lang
+    ].lower() in p.locator(".lab8").inner_text().lower()
+    click("lab-prev")
+    p.locator(".calendar8 button").first.click()
+    assert "outside detailed replay" in p.locator(".lab8").inner_text()
+    click("lab-today")
+    p.locator(".calendar8 button").nth(26).click()
+    assert p.locator(".rail8 button").count() == 24
+    p.locator(".rail8 button").nth(13).click()
+    click("lab-save")
+    assert p.locator('.lab8 .marks button[data-do^="lab-hour-"]').count() == 1
+    if lang == "en-GB":
+        with p.expect_download(timeout=5000) as file:
+            click("lab-export")
+        report = file.value.path().read_text(encoding="utf8")
+        assert '"coverage"' in report
+        assert all(
+            key not in report
+            for key in ['"lat"', '"lon"', "Harbour Ridge", "sensor.", "mobile_app_"]
+        )
+    click("view-alerts")
+    p.locator('[data-rule="radius"]').fill("25")
+    click("lab-test")
+    assert p.locator(".lab8 .scroll8").count() == 2
+    click("view-air")
+    assert p.locator(".lab8 article").count() == 2
+    click("view-sites")
+    assert p.locator(".place").count() >= 2
+    assert not errors
+    p.close()
+
+
+def test_incident_routing_and_dst(browser):
+    p = browser.new_page(viewport={"width": 390, "height": 900})
+    p.goto(preview().as_uri())
+    p.locator(".ops7").wait_for(timeout=5000)
+    times = p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global');c.d.zone='America/New_York';c.d.simulation=[{number:1,excluded:[],normal:{},alarm:{}}];c.d.watch={demo:{name:'Demo',token:['Reported']}};c.draw();return ['2026-11-01T05:30:00Z','2026-11-01T06:30:00Z'].map(x=>c.date(Date.parse(x)/1000))}"""
+    )
+    assert times[0] != times[1]
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator(".route8 summary").click(timeout=5000)
+    p.locator(".route8 select").select_option("0")
+    p.locator(".route8 input[type=number]").fill("15")
+    p.locator('[data-do="route8-0"]').click()
+    assert p.evaluate("document.querySelector('fire-watch-global').d.watch.demo.route") == {
+        "outermost": 0,
+        "delay": 15,
+        "numbers": [1],
+    }
+    p.locator('[data-do="unroute8-0"]').click()
+    assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    p.close()

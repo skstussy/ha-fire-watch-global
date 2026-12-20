@@ -13,6 +13,14 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 ![Desktop card with synthetic observations](docs/dashboard.png)
 
+## New in v0.8.0
+
+Explore up to 365 daily heat summaries, compare complete weeks, bookmark replay hours and review PM2.5 alongside wind and agency changes. Test rules locally, review delivery decisions and limit watched-incident zone advisories by phone and proximity. Includes HA theme inheritance, Spanish and Brazilian Portuguese controls, a prioritised property view and optional local MeteoAlarm and FWI inputs. Detailed replay remains bounded to seven days. OpenAQ discovery was tested with synthetic responses. No live phone notifications were sent.
+
+![Property archive with simulated observations](docs/history.png)
+
+[Mobile history view](docs/history-mobile.png) · [Setup, privacy and limitations](docs/MANUAL.md)
+
 ## New in v0.7.1
 
 Zone counts include every in-radius report before display limits. Boundary interruptions preserve the previous zone baseline. Independent incident and device cooldowns start on service acceptance. Deferred evidence is rechecked. Includes federal Canadian fallback, stricter INPE dates, incomplete coverage indicators, stale particle and timing corrections and access to all saved heat labels.
@@ -43,7 +51,7 @@ Protect watched reports during feed interruptions and large incidents. Match ack
 
 ## New in v0.5.0
 
-Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. European warnings remain manual links. The optional Canadian national adapter was added in v0.7.0.
+Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained particle trends, outdoor sensors, coverage explorer and themed incident mode. Optional NASA EONET context and Emergency WA warning links remain separate from incident status. European warnings can use an existing HA MeteoAlarm entity. The optional Canadian national adapter was added in v0.7.0.
 
 - Watch an individual agency report, acknowledge updates or snooze built-in advisory messages for one hour. Administrator access is required.
 - Compare observations across 1, 6, 12 and 24 hours. View retained agency boundary snapshots on Timeline. Dashed outlines represent archived shapes only.
@@ -70,7 +78,7 @@ Incident watchlists, archived agency boundaries, 48-hour wind changes, sustained
 - Inspect persistent groups of nearby observations and compare consecutive six-hour windows across reporting satellites.
 - Review up to 48 model hours of possible smoke exposure, compare indoor and outdoor PM2.5, or replay seven days of retained heat and archived wind.
 - Set wind thresholds, optional escalation and visual automation triggers. Check provider latency and country-specific emergency guidance in System.
-- Choose an opening view or wall display in the visual editor. English and Spanish setup and trigger translations are included.
+- Choose an opening view or wall display in the visual editor. English, Spanish and Brazilian Portuguese setup and trigger translations are included.
 
 ![World heat overview with synthetic observations](docs/map.png)
 ![Simulated 24-hour outlook and indoor comparison](docs/air.png)

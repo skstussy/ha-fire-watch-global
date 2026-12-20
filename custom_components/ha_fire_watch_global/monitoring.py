@@ -55,11 +55,15 @@ def indoor_log(data, readings, now):
 def context(data, points, now):
     """Count each observation by its own UTC day. Take maxima to avoid re-counting repeated polls."""
     day = now // DAY
-    summaries = {s["day"]: s for s in data.get("days", []) if day - 29 <= s["day"] <= day}
+    summaries = {
+        s["day"]: s
+        for s in data.get("days", [])
+        if day - (364 if data.get("extended") else 29) <= s["day"] <= day
+    }
     bins = {}
     for p in points:
         n = p["t"] // DAY
-        if not day - 29 <= n <= day or p["t"] > now:
+        if not day - (364 if data.get("extended") else 29) <= n <= day or p["t"] > now:
             continue
         s = bins.setdefault(n, {"day": n, "count": 0, "sites": set()})
         s["count"] += 1
@@ -84,6 +88,9 @@ def context(data, points, now):
                 )
             ),
         }
+    for n, row in summaries.items():
+        if day - n >= 30:
+            row["sites"] = []
     return list(summaries.values())
 
 

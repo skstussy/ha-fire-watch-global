@@ -82,15 +82,46 @@ def previews(opt):
     return rows
 
 
-def advisory(opt, notices, sent, target, now):
+BANDS = ("inner", "middle", "outer")
+
+
+def decision(opt, key, sent, target, now, watch):
+    band = None
+    rule = {}
+    if key.startswith("zone:"):
+        _, idx, uid = key.split(":", 2)
+        band = BANDS[int(idx)]
+        rule = watch.get(uid, {}).get("routing", {}) if isinstance(watch, dict) else {}
+        if rule and target not in rule["phones"]:
+            return "Incident excluded"
+        if int(idx) > rule.get("outermost", 2):
+            return "Outside incident priority"
+        if target in opt.get("exclude_" + band, []):
+            return "Zone excluded"
+        if target in opt.get("watched_only", []) and uid not in watch:
+            return "Unwatched incident"
     if target in opt.get("exclude_intelligence", []):
-        return {}
-    history = sent.get(target, {})
+        return "Category excluded"
+    delay = rule.get("delay") or opt.get("cooldown_" + str(band), opt.get("cooldown", 60))
+    if now - sent.get(target, {}).get(key, 0) < 60 * delay:
+        return "Cooldown"
+    return ""
+
+
+def advisory(opt, notices, sent, target, now, watch=()):
     return {
         key: text
         for key, text in notices.items()
-        if now - history.get(key, 0) >= 60 * opt.get("cooldown", 60)
+        if not decision(opt, key, sent, target, now, watch)
     }
+
+
+def trace(rt, now, key, status, device=0):
+    rows = rt.data.setdefault("decisions", [])
+    rows.append({"t": now, "event": key[:160], "result": status, "device": device})
+    del rows[:-200]
+    if hasattr(rt, "revision"):
+        rt.revision += 1
 
 
 async def deliver(rt, message, signature, now, alarm=False, parts=None, report=None):
@@ -103,8 +134,20 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             return None
         routed = dict(parts or {})
         accepted = {}
+        device = opts.get("phones", []).index(target) + 1
+
+        def outcome(status):
+            for key in accepted:
+                trace(rt, now, key, status, device)
+
         if isinstance(routed.get("intelligence"), dict):
-            accepted = advisory(opts, routed["intelligence"], rt.state["advisories"], target, now)
+            for ident in routed["intelligence"]:
+                why = decision(opts, ident, rt.state["advisories"], target, now, rt.data["watch"])
+                if why:
+                    trace(rt, now, ident, why, device)
+            accepted = advisory(
+                opts, routed["intelligence"], rt.state["advisories"], target, now, rt.data["watch"]
+            )
             routed["intelligence"] = " ".join(accepted.values())
         body = (
             message
@@ -131,16 +174,19 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             if sent[k] < now - 3600:
                 del sent[k]
         if key in sent and 0 <= now - sent[key] < (30 if alarm else 300):
+            outcome("Duplicate")
             record(rt, now, "Duplicate", "Suppressed")
             return None
         sent[key] = now
         try:
             async with asyncio.timeout(15):
                 await rt.hass.services.async_call("notify", target, packet, blocking=True)
+            outcome("Service accepted")
             if accepted:
                 rt.state["advisories"].setdefault(target, {}).update(dict.fromkeys(accepted, now))
             record(rt, now, "Detector" if alarm else "Advisory", "Service accepted")
         except Exception:  # noqa: BLE001
+            outcome("Service error")
             sent.pop(key, None)
             record(rt, now, "Detector" if alarm else "Advisory", "Service error")
             return False
@@ -193,3 +239,37 @@ async def detector(rt, event):
     )
     for cb in list(rt.listeners):
         cb()
+
+
+def route_watch(watch, uid, phones, numbers, outermost, delay):
+    """Resolve ordinal selections to private service IDs so reordering cannot retarget."""
+    if (
+        uid not in watch
+        or type(outermost) is not int
+        or outermost not in range(3)
+        or type(delay) is not int
+        or (delay != 0 and not 5 <= delay <= 1440)
+        or not isinstance(numbers, list)
+        or any(type(n) is not int or not 1 <= n <= len(phones) for n in numbers)
+    ):
+        raise ValueError
+    watch[uid]["routing"] = {
+        "phones": [phones[n - 1] for n in sorted(set(numbers))],
+        "outermost": outermost,
+        "delay": delay,
+    }
+
+
+def visible_watch(data):
+    rows = {}
+    for uid, row in data.get("watch", {}).items():
+        rows[uid] = {k: v for k, v in row.items() if k != "routing"}
+        if rule := row.get("routing"):
+            rows[uid]["route"] = {
+                "numbers": [
+                    n for n, p in enumerate(data.get("targets", []), 1) if p in rule["phones"]
+                ],
+                "outermost": rule["outermost"],
+                "delay": rule["delay"],
+            }
+    return rows

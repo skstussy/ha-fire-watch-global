@@ -5,6 +5,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
+from .alerts import route_watch, visible_watch
 from .const import DOMAIN
 
 
@@ -16,6 +17,8 @@ def compact(data):
         not in (
             "frames",
             "screens",
+            "targets",
+            "watch",
             "measurements",
             "predictions",
             "edges",
@@ -24,8 +27,12 @@ def compact(data):
             "paths",
             "path",
             "ledger",
+            "calendar",
+            "decisions",
+            "control_screens",
             "zone_rows",
             "entries",
+            "unselected",
             "current_flags",
             "crossings",
             "live_zones",
@@ -37,6 +44,7 @@ def compact(data):
             "reports",
         )
     }
+    state["watch"] = visible_watch(data)
     state["points"] = [p for p in data["points"] if p["t"] >= data.get("updated", 0) - 86400]
     state["reports"] = [
         {k: v for k, v in report.items() if k != "rings"} for report in data["reports"]
@@ -95,6 +103,8 @@ def layers(hass, connection, msg):
             "points": d["points"],
             "archive": d["archive"],
             "frames": d.get("frames", []),
+            "calendar": d.get("calendar"),
+            "decisions": d.get("decisions", []),
             "measurements": d.get("measurements", {}),
         }
     connection.send_result(msg["id"], {"revision": rt.revision, "data": out})
@@ -104,8 +114,13 @@ def layers(hass, connection, msg):
     {
         vol.Required("type"): DOMAIN + "/watch",
         vol.Required("entity_id"): str,
-        vol.Required("action"): vol.In(["watch", "remove", "ack", "pause", "resume", "label"]),
+        vol.Required("action"): vol.In(
+            ["watch", "remove", "ack", "pause", "resume", "label", "route", "unroute"]
+        ),
         vol.Required("uid"): str,
+        vol.Optional("numbers"): [int],
+        vol.Optional("outermost"): int,
+        vol.Optional("delay"): int,
         vol.Optional("expected"): list,
         vol.Optional("label"): str,
     }
@@ -140,7 +155,20 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            if msg["action"] == "label":
+            if msg["action"] == "route":
+                route_watch(
+                    draft["watch"],
+                    msg["uid"],
+                    rt.opt.get("phones", []),
+                    msg.get("numbers"),
+                    msg.get("outermost"),
+                    msg.get("delay"),
+                )
+            elif msg["action"] == "unroute":
+                if msg["uid"] not in draft["watch"]:
+                    raise ValueError
+                draft["watch"][msg["uid"]].pop("routing", None)
+            elif msg["action"] == "label":
                 from .command import set_label
 
                 set_label(draft, msg["uid"], msg.get("label", ""))

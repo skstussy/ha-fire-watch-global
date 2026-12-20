@@ -87,7 +87,10 @@ class Client:
         self.slots = asyncio.Semaphore(3)
 
     async def read(self, url, key, now, api_key=None):
-        if api_key and (not url.startswith(STATIONS) or key not in ("Station", "OpenAQ")):
+        if api_key and (
+            not url.startswith(STATIONS.rstrip("/") + "?" if key == "Discovery" else STATIONS)
+            or key not in ("Station", "OpenAQ", "Discovery")
+        ):
             raise ValueError
         async with (
             self.slots,
@@ -123,7 +126,7 @@ class Client:
                 if any(row[0] > now + 300 for row in parsed):
                     raise ValueError
                 return parsed, stamp, "", 0
-            if key in ("Station", "OpenAQ"):
+            if key in ("Station", "OpenAQ", "Discovery"):
                 data = json.loads(raw)["results"]
                 if not isinstance(data, list):
                     raise ValueError
@@ -173,7 +176,7 @@ class Client:
         }
         from hashlib import sha256
 
-        api_key = opt.get("openaq_key") if key in ("Station", "OpenAQ") else None
+        api_key = opt.get("openaq_key") if key in ("Station", "OpenAQ", "Discovery") else None
         cache_key = (url, sha256(api_key.encode()).digest()) if api_key else url
         slot = self.cache.setdefault(cache_key, Resource())
         interval = opt["interval"] * 60
@@ -204,7 +207,9 @@ class Client:
                     slot.value = value
                     slot.at = now
                     slot.stamp = stamp
-                    slot.due = now + (7200 if key == "CA" else 3600)
+                    slot.due = now + (
+                        86400 if key == "Discovery" else 7200 if key == "CA" else 3600
+                    )
                     if key == "INPE":
                         # Prior-day file is completed around midday UTC. Fetch again then.
                         start = now // 86400 * 86400
@@ -232,6 +237,8 @@ class Client:
                 "due": max(slot.due, now + interval),
                 "error": slot.error,
             }
+            if key == "Discovery":
+                meta["context_until"] = slot.at + 86400
             if key == "INPE":
                 meta["context_until"] = min(slot.at // 86400 * 86400 + 86400, slot.due + interval)
             if opt.get("aggregate"):

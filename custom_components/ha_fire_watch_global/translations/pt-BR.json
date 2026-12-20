@@ -1,0 +1,559 @@
+{
+  "title": "Fire Watch Global",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitorar um local",
+        "description": "Uma entrada por local. As coordenadas ficam locais para dados da NASA. Previsões enviam coordenadas arredondadas a 0,01° ao Open-Meteo. Calor e vento não confirmam incêndios. Avisos para celular desativados por padrão.",
+        "data": {
+          "name": "Nome do local",
+          "location": "Centro de monitoramento",
+          "zone": "Fuso horário IANA",
+          "radius": "Raio de monitoramento",
+          "interval": "Intervalo de atualização",
+          "models": "Previsões Open-Meteo (somente uso não comercial)",
+          "alarms": "Alarmes de fumaça, gás ou CO",
+          "indoor": "Sensor interno de PM2,5",
+          "phones": "Celulares (vazio desativa avisos)",
+          "sound": "Solicitar som padrão",
+          "alert_radius": "Raio para novas detecções",
+          "quiet_start": "Início do silêncio (hora local)",
+          "quiet_end": "Fim do silêncio (mesma hora desativa)",
+          "world": "Visão mundial de calor (arquivos grandes)",
+          "country": "País (ISO, duas letras ou XX)",
+          "escalation": "Avisar sobre proximidade, atividade e previsão",
+          "inner": "Raio interno",
+          "activity": "Limite de detecções em seis horas",
+          "lead": "Antecedência das previsões",
+          "particles": "Limite de PM2,5 previsto",
+          "wind_min": "Velocidade mínima do vento",
+          "angle": "Ângulo máximo do vento",
+          "authorities": "Relatórios oficiais e perímetros (área aproximada para EUA e Colúmbia Britânica)",
+          "agency_alerts": "Enviar atualizações oficiais",
+          "hms": "Análise de fumaça NOAA na América do Norte",
+          "multipoint": "Comparar ventos na rota (três pontos arredondados enviados ao Open-Meteo)",
+          "retention": "Retenção da reprodução",
+          "dust": "PM10 interno",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura",
+          "rh": "Umidade relativa",
+          "voc": "Compostos orgânicos voláteis",
+          "formaldehyde": "Formaldeído (HCHO)",
+          "alarm_notify": "Avisar sobre novos disparos de alarmes físicos",
+          "custom_sound": "Usar FireWatch.wav importado no iOS",
+          "override": "Permitir alarmes físicos durante o silêncio",
+          "volume": "Volume crítico no iOS",
+          "ios": "Alertas críticos no iOS (podem ignorar o silêncio)",
+          "android": "Canal de alarme Android",
+          "multi_route": "Comparar até três grupos (consultas adicionais)",
+          "nws": "Avisos meteorológicos NWS nos EUA (coordenadas arredondadas a 0,01°)",
+          "room_limit": "Limite de PM2,5 interno",
+          "batteries": "Baterias dos detectores",
+          "muted": "Excluir células recorrentes dos avisos de calor e vento",
+          "exclude_alarm": "Excluir alarmes físicos nestes celulares",
+          "exclude_advisory": "Excluir calor e vento nestes celulares",
+          "exclude_official": "Excluir avisos oficiais nestes celulares",
+          "exclude_escalated": "Excluir alertas adicionais nestes celulares",
+          "standard_only": "Não solicitar som padrão nestes celulares",
+          "outdoor": "PM2,5 externo medido",
+          "remind": "Lembrete da lista em horas (0 desativa, exige avisos oficiais)",
+          "wa": "Avisos de incêndio da Austrália Ocidental",
+          "eonet": "Catálogo complementar NASA EONET",
+          "station_speed": "Estação local, velocidade do vento",
+          "station_from": "Estação local, direção de origem (°)",
+          "dashboard_path": "Caminho do painel (ex. /lovelace/fire)",
+          "national": "Canadá, registros federais de incêndios ativos",
+          "south_au": "Austrália Meridional, incêndios CFS",
+          "cross_border": "Incluir órgãos dos EUA e Canadá na fronteira",
+          "inpe": "América do Sul, INPE GOES-19 do dia UTC anterior",
+          "aerosols": "Incluir poeira e profundidade óptica de aerossóis",
+          "openaq_key": "Chave opcional da API OpenAQ",
+          "openaq_station": "ID da estação fixa de PM2,5 OpenAQ",
+          "zone_inner": "Raio da zona interna (km)",
+          "zone_middle": "Raio da zona intermediária (km)",
+          "notify_inner": "Avisar ao entrar na zona interna",
+          "notify_middle": "Avisar ao entrar na zona intermediária",
+          "notify_outer": "Avisar ao entrar na zona externa",
+          "edge_threshold": "Limite de distância do perímetro (km)",
+          "intelligent": "Ativar avisos de evidências e zonas",
+          "recovery_alert": "Avisar quando uma fonte voltar",
+          "cooldown": "Intervalo mínimo entre avisos de evidência",
+          "exclude_intelligence": "Excluir avisos de evidência e zonas nestes celulares",
+          "year": "Manter 365 resumos diários (padrão 30)",
+          "fwi": "Sensor local de previsão FWI com datas",
+          "discover": "Buscar estações OpenAQ diariamente (compartilha coordenadas arredondadas e exige chave)",
+          "watched_only": "Apenas entradas de incidentes monitorados nestes celulares",
+          "exclude_inner": "Excluir zona interna em",
+          "exclude_middle": "Excluir zona intermediária em",
+          "exclude_outer": "Excluir zona externa em",
+          "cooldown_inner": "Intervalo da zona interna",
+          "cooldown_middle": "Intervalo da zona intermediária",
+          "cooldown_outer": "Intervalo da zona externa",
+          "meteoalarm": "Sensor de alertas regionais do MeteoAlarm"
+        }
+      }
+    },
+    "error": {
+      "zone": "Insira um fuso IANA válido.",
+      "name": "Digite o nome do local.",
+      "radius": "O raio de aviso excede o de monitoramento.",
+      "country": "Informe duas letras ou XX.",
+      "platform": "Escolha uma plataforma por celular.",
+      "requires_models": "Ative as previsões do Open-Meteo.",
+      "duplicate": "Use sensores diferentes.",
+      "path": "Use um caminho local sem parâmetros.",
+      "station": "Escolha os dois sensores de vento.",
+      "station_id": "Verifique a chave e o ID da estação ou ative a busca.",
+      "zone_order": "Use raios crescentes dentro da área.",
+      "agency_required": "Ative os relatórios oficiais."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Preferências de monitoramento",
+        "description": "Uma entrada por local. As coordenadas ficam locais para dados da NASA. Previsões enviam coordenadas arredondadas a 0,01° ao Open-Meteo. Calor e vento não confirmam incêndios. Avisos para celular desativados por padrão.",
+        "data": {
+          "name": "Nome do local",
+          "location": "Centro de monitoramento",
+          "zone": "Fuso horário IANA",
+          "radius": "Raio de monitoramento",
+          "interval": "Intervalo de atualização",
+          "models": "Previsões Open-Meteo (somente uso não comercial)",
+          "alarms": "Alarmes de fumaça, gás ou CO",
+          "indoor": "Sensor interno de PM2,5",
+          "phones": "Celulares (vazio desativa avisos)",
+          "sound": "Solicitar som padrão",
+          "alert_radius": "Raio para novas detecções",
+          "quiet_start": "Início do silêncio (hora local)",
+          "quiet_end": "Fim do silêncio (mesma hora desativa)",
+          "world": "Visão mundial de calor (arquivos grandes)",
+          "country": "País (ISO, duas letras ou XX)",
+          "escalation": "Avisar sobre proximidade, atividade e previsão",
+          "inner": "Raio interno",
+          "activity": "Limite de detecções em seis horas",
+          "lead": "Antecedência das previsões",
+          "particles": "Limite de PM2,5 previsto",
+          "wind_min": "Velocidade mínima do vento",
+          "angle": "Ângulo máximo do vento",
+          "authorities": "Relatórios oficiais e perímetros (área aproximada para EUA e Colúmbia Britânica)",
+          "agency_alerts": "Enviar atualizações oficiais",
+          "hms": "Análise de fumaça NOAA na América do Norte",
+          "multipoint": "Comparar ventos na rota (três pontos arredondados enviados ao Open-Meteo)",
+          "retention": "Retenção da reprodução",
+          "dust": "PM10 interno",
+          "co": "Monóxido de carbono",
+          "co2": "Dióxido de carbono",
+          "temp": "Temperatura",
+          "rh": "Umidade relativa",
+          "voc": "Compostos orgânicos voláteis",
+          "formaldehyde": "Formaldeído (HCHO)",
+          "alarm_notify": "Avisar sobre novos disparos de alarmes físicos",
+          "custom_sound": "Usar FireWatch.wav importado no iOS",
+          "override": "Permitir alarmes físicos durante o silêncio",
+          "volume": "Volume crítico no iOS",
+          "ios": "Alertas críticos no iOS (podem ignorar o silêncio)",
+          "android": "Canal de alarme Android",
+          "multi_route": "Comparar até três grupos (consultas adicionais)",
+          "nws": "Avisos meteorológicos NWS nos EUA (coordenadas arredondadas a 0,01°)",
+          "room_limit": "Limite de PM2,5 interno",
+          "batteries": "Baterias dos detectores",
+          "muted": "Excluir células recorrentes dos avisos de calor e vento",
+          "exclude_alarm": "Excluir alarmes físicos nestes celulares",
+          "exclude_advisory": "Excluir calor e vento nestes celulares",
+          "exclude_official": "Excluir avisos oficiais nestes celulares",
+          "exclude_escalated": "Excluir alertas adicionais nestes celulares",
+          "standard_only": "Não solicitar som padrão nestes celulares",
+          "outdoor": "PM2,5 externo medido",
+          "remind": "Lembrete da lista em horas (0 desativa, exige avisos oficiais)",
+          "wa": "Avisos de incêndio da Austrália Ocidental",
+          "eonet": "Catálogo complementar NASA EONET",
+          "station_speed": "Estação local, velocidade do vento",
+          "station_from": "Estação local, direção de origem (°)",
+          "dashboard_path": "Caminho do painel (ex. /lovelace/fire)",
+          "national": "Canadá, registros federais de incêndios ativos",
+          "south_au": "Austrália Meridional, incêndios CFS",
+          "cross_border": "Incluir órgãos dos EUA e Canadá na fronteira",
+          "inpe": "América do Sul, INPE GOES-19 do dia UTC anterior",
+          "aerosols": "Incluir poeira e profundidade óptica de aerossóis",
+          "openaq_key": "Chave opcional da API OpenAQ",
+          "openaq_station": "ID da estação fixa de PM2,5 OpenAQ",
+          "zone_inner": "Raio da zona interna (km)",
+          "zone_middle": "Raio da zona intermediária (km)",
+          "notify_inner": "Avisar ao entrar na zona interna",
+          "notify_middle": "Avisar ao entrar na zona intermediária",
+          "notify_outer": "Avisar ao entrar na zona externa",
+          "edge_threshold": "Limite de distância do perímetro (km)",
+          "intelligent": "Ativar avisos de evidências e zonas",
+          "recovery_alert": "Avisar quando uma fonte voltar",
+          "cooldown": "Intervalo mínimo entre avisos de evidência",
+          "exclude_intelligence": "Excluir avisos de evidência e zonas nestes celulares",
+          "year": "Manter 365 resumos diários (padrão 30)",
+          "fwi": "Sensor local de previsão FWI com datas",
+          "discover": "Buscar estações OpenAQ diariamente (compartilha coordenadas arredondadas e exige chave)",
+          "watched_only": "Apenas entradas de incidentes monitorados nestes celulares",
+          "exclude_inner": "Excluir zona interna em",
+          "exclude_middle": "Excluir zona intermediária em",
+          "exclude_outer": "Excluir zona externa em",
+          "cooldown_inner": "Intervalo da zona interna",
+          "cooldown_middle": "Intervalo da zona intermediária",
+          "cooldown_outer": "Intervalo da zona externa",
+          "meteoalarm": "Sensor de alertas regionais do MeteoAlarm"
+        }
+      }
+    },
+    "error": {
+      "zone": "Insira um fuso IANA válido.",
+      "name": "Digite o nome do local.",
+      "radius": "O raio de aviso excede o de monitoramento.",
+      "country": "Informe duas letras ou XX.",
+      "platform": "Escolha uma plataforma por celular.",
+      "requires_models": "Ative as previsões do Open-Meteo.",
+      "duplicate": "Use sensores diferentes.",
+      "path": "Use um caminho local sem parâmetros.",
+      "station": "Escolha os dois sensores de vento.",
+      "station_id": "Verifique a chave e o ID da estação ou ative a busca.",
+      "zone_order": "Use raios crescentes dentro da área.",
+      "agency_required": "Ative os relatórios oficiais."
+    }
+  },
+  "triggers": {
+    "nearby": {
+      "name": "Nova detecção de calor próxima",
+      "description": "Nova detecção de calor próxima.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "proximity": {
+      "name": "Entrada no raio interno",
+      "description": "Entrada no raio interno.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "activity": {
+      "name": "Aumento de detecções",
+      "description": "Aumento de detecções.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "alignment": {
+      "name": "Vento alinhado",
+      "description": "Vento alinhado.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "outlook": {
+      "name": "Previsão de alinhamento",
+      "description": "Previsão de alinhamento.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "particles": {
+      "name": "Partículas previstas elevadas",
+      "description": "Partículas previstas elevadas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "gap": {
+      "name": "Falha nos dados",
+      "description": "Falha nos dados.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "official": {
+      "name": "Novo relatório oficial",
+      "description": "Novo relatório oficial.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "revised": {
+      "name": "Relatório revisado",
+      "description": "Relatório revisado.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "resolved": {
+      "name": "Resolução oficial",
+      "description": "Resolução oficial.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "recovery": {
+      "name": "Fonte restabelecida",
+      "description": "Fonte restabelecida.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "reversal": {
+      "name": "Inversão do vento",
+      "description": "Inversão do vento.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "edge_near": {
+      "name": "Perímetro próximo",
+      "description": "Perímetro próximo.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "room_rise": {
+      "name": "Aumento de partículas no ambiente",
+      "description": "Aumento de partículas no ambiente.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "detector_lost": {
+      "name": "Detector indisponível",
+      "description": "Detector indisponível.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "coverage": {
+      "name": "Mudança de cobertura",
+      "description": "Mudança de cobertura.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "watch_update": {
+      "name": "Atualização na lista",
+      "description": "Atualização na lista.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "rapid": {
+      "name": "Aumento rápido",
+      "description": "Aumento rápido.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "sustained": {
+      "name": "Elevação persistente",
+      "description": "Elevação persistente.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "forecast_turn": {
+      "name": "Mudança prevista do vento",
+      "description": "Mudança prevista do vento.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "perimeter_change": {
+      "name": "Mudança no perímetro",
+      "description": "Mudança no perímetro.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "wind_window": {
+      "name": "Janela de vento",
+      "description": "Janela de vento.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "particle_overlap": {
+      "name": "Coincidência de partículas",
+      "description": "Coincidência de partículas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "window_shift": {
+      "name": "Mudança da janela de vento",
+      "description": "Mudança da janela de vento.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "zone_entry": {
+      "name": "Entrada na zona",
+      "description": "Entrada na zona.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "edge_crossing": {
+      "name": "Cruzamento do perímetro",
+      "description": "Cruzamento do perímetro.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "evidence_overlap": {
+      "name": "Coincidência de evidências",
+      "description": "Coincidência de evidências.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "outside_high": {
+      "name": "Partículas externas elevadas",
+      "description": "Partículas externas elevadas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "inside_after": {
+      "name": "Aumento interno após elevação externa",
+      "description": "Aumento interno após elevação externa.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "watch_resolved": {
+      "name": "Resolução na lista",
+      "description": "Resolução na lista.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "source_lost": {
+      "name": "Fonte indisponível",
+      "description": "Fonte indisponível.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "source_recovered": {
+      "name": "Fonte recuperada",
+      "description": "Fonte recuperada.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "delivery_failed": {
+      "name": "Falha no serviço de avisos",
+      "description": "Falha no serviço de avisos.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "storage_recovered": {
+      "name": "Armazenamento restabelecido",
+      "description": "Armazenamento restabelecido.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "detections": {
+        "name": "Detecções de calor"
+      },
+      "nearest": {
+        "name": "Calor mais próximo"
+      },
+      "watched": {
+        "name": "Incidentes monitorados"
+      },
+      "nearest_edge": {
+        "name": "Perímetro publicado mais próximo"
+      },
+      "wind": {
+        "name": "Vento modelado"
+      },
+      "pm25": {
+        "name": "PM2,5 modelado"
+      }
+    },
+    "binary_sensor": {
+      "smoke": {
+        "name": "Possível fumaça com vento alinhado"
+      },
+      "coverage": {
+        "name": "Fontes de satélite atualizadas"
+      }
+    }
+  }
+}

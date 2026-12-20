@@ -68,6 +68,10 @@ def schema(hass, old):
     }
     fields.update(
         {
+            field("year", False): bool,
+            optional("meteoalarm"): selector({"entity": {"filter": {"domain": "binary_sensor"}}}),
+            optional("fwi"): selector({"entity": {"filter": {"domain": "sensor"}}}),
+            field("discover", False): bool,
             field("authorities", False): bool,
             **{
                 field(k, False): bool
@@ -164,6 +168,10 @@ def schema(hass, old):
         for platform in (
             "ios",
             "android",
+            "exclude_inner",
+            "exclude_middle",
+            "exclude_outer",
+            "watched_only",
             "exclude_alarm",
             "exclude_official",
             "exclude_escalated",
@@ -174,6 +182,8 @@ def schema(hass, old):
             fields[optional(platform)] = selector(
                 {"select": {"options": phones, "multiple": True, "mode": "dropdown"}}
             )
+        for zone in ("inner", "middle", "outer"):
+            fields[optional("cooldown_" + zone)] = num(5, 1440, "min")
     return vol.Schema(fields)
 
 
@@ -186,7 +196,8 @@ async def validate(hass, values):
     ):
         return {"country": "country"}
     if (
-        bool(values.get("openaq_key")) != bool(values.get("openaq_station"))
+        bool(values.get("openaq_key"))
+        != bool(values.get("openaq_station") or values.get("discover"))
         or not values.get("openaq_station", "1").isdigit()
     ):
         return {"base": "station_id"}

@@ -65,15 +65,23 @@ def performance(d, now):
         for p in d.get("screens", [])
         if now - DAY * d["retention"] <= p["t"] <= now + 2 * DAY and p["saved"] <= now
     }
+    controls = {
+        p["t"]: p
+        for p in d.get("control_screens", [])
+        if now - DAY * d["retention"] <= p["t"] <= now + 2 * DAY and p["saved"] <= now
+    }
     for r in d["outlook"][1:7]:
         if (
-            r["aligned"]
+            r["aligned"] is not None
+            and r["t"] not in controls
+            and r["t"] not in history
             and r["t"] >= now + 3600
             and not d["limited"]
             and all(available(d["health"].get(k), now) for k in SAT)
         ):
-            history.setdefault(r["t"], {"t": r["t"], "saved": now})
+            (history if r["aligned"] else controls).setdefault(r["t"], {"t": r["t"], "saved": now})
     d["screens"] = list(history.values())
+    d["control_screens"] = list(controls.values())
     hours = {}
     for t, v in d["measurements"].get("outdoor", []):
         hours.setdefault(t // 3600 * 3600, []).append(v)
@@ -81,16 +89,20 @@ def performance(d, now):
     def avg(t):
         return sum(hours[t]) / len(hours[t])
 
-    pairs = [
-        avg(t) - avg(t - 3600)
-        for t in history
-        if t + 3600 <= now and len(hours.get(t, [])) >= 2 and len(hours.get(t - 3600, [])) >= 2
-    ]
-    d["coincidence"] = {
-        "eligible": sum(t + 3600 <= now for t in history),
-        "paired": len(pairs),
-        "rises": sum(v >= 10 for v in pairs),
-    }
+    def compare(history):
+        pairs = [
+            avg(t) - avg(t - 3600)
+            for t in history
+            if t + 3600 <= now and len(hours.get(t, [])) >= 2 and len(hours.get(t - 3600, [])) >= 2
+        ]
+        return {
+            "eligible": sum(t + 3600 <= now for t in history),
+            "paired": len(pairs),
+            "rises": sum(v >= 10 for v in pairs),
+        }
+
+    d["coincidence"] = compare(history)
+    d["control"] = compare(controls)
 
 
 def trends(d, now):
@@ -176,6 +188,7 @@ def transitions(d, opt, now, last, state, muted):
     d["zone_counts"] = [0] * 3
     rows = d.get("zone_rows", d["reports"])
     d["entries"] = []
+    d["unselected"] = []
     d["boundary_gap"] = False
     previous_edges = old.get("mapped", {})
     mapped = new["mapped"] = {}
@@ -226,6 +239,8 @@ def transitions(d, opt, now, last, state, muted):
                         "agency": r["agency"],
                     }
                 )
+            else:
+                d["unselected"].append(f"zone:{band}:{uid}")
     retained = set(d["watch"]) | set(d.get("ledger", {})) | {r["id"] for r in rows}
     new["mapped"] = {
         k: True for k in set(previous_edges) | set(mapped) if k in retained and k in new["zones"]

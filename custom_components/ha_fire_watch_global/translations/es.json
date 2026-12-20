@@ -79,7 +79,18 @@
           "intelligent": "Activar avisos de indicios y zonas",
           "recovery_alert": "Incluir avisos de recuperación de fuentes",
           "cooldown": "Minutos entre avisos de indicios",
-          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas"
+          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas",
+          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
+          "fwi": "Sensor local de previsiones FWI fechadas",
+          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
+          "watched_only": "Solo entradas de incidentes seguidos en estos móviles",
+          "exclude_inner": "Excluir zona interior en",
+          "exclude_middle": "Excluir zona intermedia en",
+          "exclude_outer": "Excluir zona exterior en",
+          "cooldown_inner": "Intervalo zona interior",
+          "cooldown_middle": "Intervalo zona intermedia",
+          "cooldown_outer": "Intervalo zona exterior",
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
         }
       }
     },
@@ -93,7 +104,7 @@
       "duplicate": "Usa sensores distintos.",
       "path": "Usa una ruta local del panel.",
       "station": "Selecciona ambos sensores de viento.",
-      "station_id": "Introduce la ubicación numérica y la clave OpenAQ.",
+      "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
       "agency_required": "Activa los informes oficiales."
     }
@@ -177,7 +188,18 @@
           "intelligent": "Activar avisos de indicios y zonas",
           "recovery_alert": "Incluir avisos de recuperación de fuentes",
           "cooldown": "Minutos entre avisos de indicios",
-          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas"
+          "exclude_intelligence": "Excluir estos teléfonos de avisos de indicios y zonas",
+          "year": "Guardar 365 resúmenes diarios (30 por defecto)",
+          "fwi": "Sensor local de previsiones FWI fechadas",
+          "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
+          "watched_only": "Solo entradas de incidentes seguidos en estos móviles",
+          "exclude_inner": "Excluir zona interior en",
+          "exclude_middle": "Excluir zona intermedia en",
+          "exclude_outer": "Excluir zona exterior en",
+          "cooldown_inner": "Intervalo zona interior",
+          "cooldown_middle": "Intervalo zona intermedia",
+          "cooldown_outer": "Intervalo zona exterior",
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
         }
       }
     },
@@ -191,7 +213,7 @@
       "duplicate": "Usa sensores distintos.",
       "path": "Usa una ruta local del panel.",
       "station": "Selecciona ambos sensores de viento.",
-      "station_id": "Introduce la ubicación numérica y la clave OpenAQ.",
+      "station_id": "Indica una clave y un ID numérico o activa la búsqueda con clave.",
       "zone_order": "Ordena las zonas dentro del radio de vigilancia.",
       "agency_required": "Activa los informes oficiales."
     }
@@ -501,6 +523,36 @@
         "device_id": {
           "name": "Lugar"
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "detections": {
+        "name": "Detecciones de calor"
+      },
+      "nearest": {
+        "name": "Calor más cercano"
+      },
+      "watched": {
+        "name": "Incidentes seguidos"
+      },
+      "nearest_edge": {
+        "name": "Perímetro publicado más cercano"
+      },
+      "wind": {
+        "name": "Viento modelado"
+      },
+      "pm25": {
+        "name": "PM2,5 modelado"
+      }
+    },
+    "binary_sensor": {
+      "smoke": {
+        "name": "Posible humo por el viento"
+      },
+      "coverage": {
+        "name": "Fuentes satelitales actualizadas"
       }
     }
   }
