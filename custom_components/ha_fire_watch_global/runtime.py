@@ -665,10 +665,20 @@ class Watch:
             not persist
             and not changed
             and not reminders
+            and not signals
             and self.state == state
             and not self.data.get("storage_error")
         ):
             return
+        support = {
+            "stage_sat": set(state["readiness"]["many"])
+            - set(self.state.get("readiness", {}).get("many", [])),
+            "stage_air": {
+                (v["index"], v["at"])
+                for v in self.data["focus"]["possible"]
+                if v["index"] in self.data["focus"]["pair_indices"]
+            },
+        }
         self.cooldowns(state, now)
         self.state = state
         if self.dispatch:
@@ -691,12 +701,13 @@ class Watch:
                         refs,
                         self.state["ids"].keys() & set(new_ids),
                         set(self.data["inward"]),
+                        support,
                     )
                 )
                 self.deferred = self.deferred[-20:]
             return
         delayed, self.deferred = self.deferred, []
-        for ts, pieces, refs, queued_ids, inward in delayed:
+        for ts, pieces, refs, queued_ids, inward, original in delayed:
             if (
                 not 0 <= now - ts <= 900
                 or (local - start) % 24 < (end - start) % 24
@@ -707,7 +718,20 @@ class Watch:
             for key, value in pieces.items():
                 if key == "intelligence":
                     for ident, line in value.items():
-                        if still_current(ident, self.data, state, now):
+                        if ident in original:
+                            current = (
+                                set(state["readiness"]["many"])
+                                if ident == "stage_sat"
+                                else {(v["index"], v["at"]) for v in self.data["focus"]["possible"]}
+                            )
+                            valid = (
+                                self.opt.get("intelligent")
+                                and self.opt.get(ident)
+                                and bool(original[ident] & current)
+                            )
+                        else:
+                            valid = still_current(ident, self.data, state, now)
+                        if valid:
                             if ident in inward and ident not in self.data["inward"]:
                                 self.data["inward"].append(ident)
                             parts.setdefault(key, {}).setdefault(ident, "Delayed · " + line)

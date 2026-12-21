@@ -1,4 +1,8 @@
-# Fire Watch Global 1.1.0 manual
+# Fire Watch Global 1.1.1 manual
+
+## Updates in 1.1.1
+
+Keep room transitions stable on reconnect, dispatch idle filter expiry, recheck delayed evidence against its original groups or rooms, detect rapid PM2.5 changes inside a quarter hour, retain previous boundaries through gaps, track additional support per group, separate replacement monitor episodes and preserve complete forecast windows.
 
 ## Updates in 1.1.0
 

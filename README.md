@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-11.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.1.1
+
+Keep room transitions stable on reconnect, dispatch idle filter expiry, recheck delayed evidence against its original groups or rooms, detect rapid PM2.5 changes inside a quarter hour, retain previous boundaries through gaps, track additional support per group, separate replacement monitor episodes and preserve complete forecast windows.
+
 ## New in v1.1.0
 
 Investigate heat groups and replay the latest incident with synchronised particle graphs. Review independent room events, local annotations, forecast errors, daily conditions and provider health. Customise the Home Assistant themed overview, animate measured or forecast winds, compare places and use ten new automation triggers. Additional evidence notifications are opt-in.

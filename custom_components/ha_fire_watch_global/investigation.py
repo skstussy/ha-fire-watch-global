@@ -102,7 +102,7 @@ def journal(d, now):
         b["scores"] = {
             k: v
             for k, v in scores.items()
-            if 0 < now - int(k) <= DAY * (90 if d["extended"] else 30)
+            if 0 < now // 3600 * 3600 - int(k) <= DAY * (90 if d["extended"] else 30)
         }
         b["graded"] = now // 3600
     for feed, meta in d["health"].items():
@@ -140,7 +140,9 @@ def journal(d, now):
         if not event:
             token = f"{i}-{t}"
             if token in events:
-                continue
+                # A new monitor may reuse the slot and the same report timestamp.
+
+                token += "-" + uuid4().hex
             active[key] = token
             event = events[token] = {
                 "start": t,
@@ -216,7 +218,13 @@ def refresh(d, opt, now, last, state, expired, signals):
         if r["status"] in ("stale", "last_alarm")
     ]
     edges = {}
+    fresh_groups = set(state["readiness"]["many"]) - set(last.get("readiness", {}).get("many", []))
     matched = []
+    previous_edges = old.get("edges", {})
+    for uid, value in previous_edges.items():
+        life = d.get("lifecycles", {}).get(uid, {})
+        if not life.get("resolved") and 0 <= now - life.get("last", 0) <= d["retention"] * DAY:
+            edges[uid] = value
     for r in d["reports"]:
         if r["id"] not in d["live_zones"] or r["out"]:
             continue
@@ -224,10 +232,13 @@ def refresh(d, opt, now, last, state, expired, signals):
             d["health"].get(r.get("boundary") or r["agency"]), now
         ):
             edges[r["id"]] = r["edge"]
-        if r["id"] in d["watch"] and set(r.get("matches", [])) & set(state["readiness"]["many"]):
+        if r["id"] in d["watch"] and set(r.get("matches", [])) & fresh_groups:
             matched.append(r["id"])
     rapid = old.get("rapid", 0)
-    rows = d["measurements"].get("outdoor", [])
+    readings = d["measurements"].get("outdoor", [])
+    previous = old.get("outside")
+    latest = readings[-1] if readings else None
+    rows = [previous, latest] if previous and latest else []
     if (
         len(rows) >= 2
         and 0 <= now - rows[-1][0] <= 1800
@@ -235,7 +246,7 @@ def refresh(d, opt, now, last, state, expired, signals):
         and rows[-1][1] - rows[-2][1] >= opt.get("rise_delta", 15)
         and any(r["key"] == "outdoor" and r["status"] == "current" for r in rooms)
     ):
-        rapid = max(rapid, rows[-1][0] // 900)
+        rapid = max(rapid, rows[-1][0])
     since = None
     if state["focus"]["attention"] == "priority":
         since = (old.get("since") if 0 <= now - d.get("continuous11", 0) <= 180 else None) or now
@@ -244,9 +255,12 @@ def refresh(d, opt, now, last, state, expired, signals):
         "since": since,
         "held": held,
         "edges": edges,
-        "matched": matched,
         "rapid": rapid,
-        "multi": len(high) >= 2,
+        "outside": latest,
+        "multi": len(high) >= 2
+        or bool(
+            old.get("multi") and len(high) + sum(rooms[i]["key"] != "outdoor" for i in lost) >= 2
+        ),
         "lost": lost,
         "stale": stale,
     }
@@ -285,8 +299,8 @@ def refresh(d, opt, now, last, state, expired, signals):
     ):
         if new := sorted(set(indices) - set(old[key])):
             emit(kind, devices=[data[i]["name"] for i in new])
-    if "multi_satellite" in signals and (extra := sorted(set(matched) - set(old["matched"]))):
-        emit("watch_support", reports=extra)
+    if "multi_satellite" in signals and matched:
+        emit("watch_support", reports=sorted(set(matched)))
     if closer := {k: v for k, v in edges.items() if old["edges"].get(k, v) - v >= 0.1}:
         emit("boundary_closer", distances_km=closer)
     if held and not old["held"]:
