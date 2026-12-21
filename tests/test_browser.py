@@ -1070,3 +1070,64 @@ def test_thirteen_dashboard(browser, width):
         )
     assert not errors
     p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 1440])
+def test_fourteen_history_and_layouts(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.set_default_timeout(6500)
+    p.goto(preview().as_uri())
+    p.locator(".out12").wait_for()
+    p.evaluate("window.c14=document.querySelector('fire-watch-global')")
+
+    def click(k):
+        p.locator(f'[data-do="{k}"]').first.click()
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1"), k
+
+    click("v14-air")
+    assert p.locator(".band14").count() == 3
+    assert p.locator(".leads14 article").count() == 6
+    for bg, fg in [("#040607", "#f0f0f0"), ("#ffffff", "#141414")]:
+        p.evaluate(
+            "([b,f])=>{c14.style.setProperty('--ha-card-background',b);c14.style.setProperty('--primary-text-color',f)}",
+            [bg, fg],
+        )
+        p.wait_for_function(
+            """()=>{const a=c14.shadowRoot.querySelector("ha-card");return c14.stamp===c14.themeStamp()&&getComputedStyle(a.querySelector('.journey14 strong')).color===getComputedStyle(a).color}"""
+        )
+    click("view-house")
+    assert "43 Wh" in p.locator(".journey14").first.inner_text()
+    click("view-alerts")
+    assert "Preview only" in p.locator(".journey14").first.inner_text()
+    click("v14-incidents")
+    click("watch-0")
+    click("view-alerts")
+    p.locator("[data-escalate14]").select_option("15")
+    assert p.evaluate("c14.d.watch['Demo 17'].escalate===15")
+    click("v14-incidents")
+    assert "coast17" in p.locator("ha-card").inner_text()
+    click("view-timeline")
+    click("eleven-back")
+    assert "Forecast · extended" in p.locator(".at14").inner_text()
+    assert "Forecast · earlier" not in p.locator(".at14").inner_text()
+    click("live")
+    click("view-overview")
+    p.evaluate(
+        """()=>{const e=c14.constructor.getConfigElement();document.body.prepend(e);e.hass=c14.h;e.setConfig({});e.addEventListener('config-changed',evt=>window.cfg=evt.detail.config)}"""
+    )
+    p.locator("[data-size14=stats]").select_option("3")
+    p.locator("[data-mobile14='1'][data-step='-1']").click()
+    p.locator("[data-save14=A]").click()
+    p.locator("[data-size14=stats]").select_option("6")
+    p.locator("[data-use14=A]").click()
+    assert p.evaluate("cfg.sizes.stats===3 && cfg.mobileWidgets[0]==='hero10'")
+    p.evaluate("c14.setConfig({...c14.settings,...cfg}); c14.draw()")
+    assert p.locator(".widgets14").evaluate(
+        "(el,k)=>el.firstElementChild.classList.contains(k)", "hero10" if width < 641 else "body"
+    )
+    assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1")
+    assert not errors
+    p.close()

@@ -304,6 +304,8 @@ def change(d, action, uid, now, expected=None):
         token = watch_token(report)
         if token[3] is None:
             token[3] = watch[uid]["token"][3]
+        if watch[uid].get("due"):
+            watch[uid]["due"] = 0
         watch[uid].update(ack=True, at=now, token=token)
     else:
         raise ValueError
@@ -334,14 +336,24 @@ def review(d, opt, now, targets=None):
                 targets.setdefault("change", r)
                 targets.setdefault("changes", []).append(r)
             tracked.update(ack=False, at=now, token=token)
+            if tracked.get("escalate"):
+                tracked["due"] = 0 if r["out"] else now + 60 * tracked["escalate"]
         else:
             if prior[3] is None and token[3] is not None:
                 tracked["token"] = token
         delay = tracked.get("hours", opt.get("remind", 0)) * 3600
-        if delay and not tracked["ack"] and not r["out"] and now - tracked["at"] >= delay:
+        due = tracked.get("due", 0)
+        escalate = bool(due and now >= due)
+        if (
+            (escalate or (delay and now - tracked["at"] >= delay))
+            and not tracked["ack"]
+            and not r["out"]
+        ):
+            if escalate:
+                tracked["due"] = 0
             tracked["at"] = now
             if targets is not None:
                 targets.setdefault("reminder", r)
                 targets.setdefault("reminders", []).append(r)
-            reminders.append(r["name"])
+            reminders.append(("Awaiting acknowledgement · " if escalate else "") + r["name"])
     return changes, reminders

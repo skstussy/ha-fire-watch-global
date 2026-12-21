@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Adapted field subset from ACT Emergency Services Agency incident CAP, CC BY 4.0.
+     Synthetic identifier, time and coordinates. No real incident is represented.
+     https://esa.act.gov.au/be-emergency-ready/warnings-alerts -->
+<EDXLDistribution xmlns="urn:oasis:names:tc:emergency:EDXL:DE:1.0">
+<contentObject><xmlContent><embeddedXMLContent>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+ <identifier>synthetic-a</identifier><sent>2026-05-12T14:25:00+10:00</sent>
+ <status>Actual</status><msgType>Alert</msgType><scope>Public</scope>
+ <info><event>Bushfire</event>
+  <parameter><valueName>IsFire</valueName><value>Yes</value></parameter>
+  <parameter><valueName>IncidentType</valueName><value>GRASS AND BUSH FIRE</value></parameter>
+  <parameter><valueName>ControlStatus</valueName><value/></parameter>
+  <parameter><valueName>ResourceStatus</valueName><value>Units On Route</value></parameter>
+  <area><circle>-35.3,149.1 0.5</circle></area>
+ </info>
+</alert></embeddedXMLContent></xmlContent></contentObject>
+</EDXLDistribution>

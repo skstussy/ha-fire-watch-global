@@ -8,6 +8,11 @@ async def async_get_config_entry_diagnostics(hass, entry):
     d = entry.runtime_data.data
     return {
         "version": VERSION,
+        "monitor_count": len(d.get("evolution", {}).get("channels", [])),
+        "matched_leads": [r[1] for r in d.get("evolution", {}).get("lead", [])],
+        "forecast_changes": len(
+            d.get("book", {}).get("journey", {}).get("display", {}).get("changes", [])
+        ),
         "outlook_complete_hours": d.get("review", {}).get("screen", {}).get("complete", 0),
         "evidence_grade": d.get("insight13", {}).get("quality", {}).get("grade"),
         "matched_hours": [score["n"] for score in d.get("insight13", {}).get("scores", [])],

@@ -27,7 +27,8 @@
           "zone_inner": "Radio de zona interior (km)",
           "zone_middle": "Radio de zona intermedia (km)",
           "edge_threshold": "Umbral de distancia al perímetro (km)",
-          "change_count": "Aumento respecto a las seis horas anteriores"
+          "change_count": "Aumento respecto a las seis horas anteriores",
+          "turn_angle": "Umbral de viento variable"
         }
       },
       "sources": {
@@ -82,7 +83,22 @@
           "purifiers": "Purificadores y ventiladores (hasta seis)",
           "aqi": "ICA del fabricante (solo referencia)",
           "lag_minutes": "Intervalo mínimo entre exterior e interior",
-          "excess_pm": "Margen sobre el pronóstico exterior"
+          "excess_pm": "Margen sobre el pronóstico exterior",
+          "fan_energy": "Energía acumulada del primer ventilador",
+          "reduction": "Objetivo de reducción de PM2.5",
+          "monitor_delta": "Margen entre monitores",
+          "monitor1": "Monitor 1 · nombre",
+          "channels1": "Monitor 1 · canales (hasta 12)",
+          "compare1": "Monitor 1 · grupo (misma sala)",
+          "monitor2": "Monitor 2 · nombre",
+          "channels2": "Monitor 2 · canales (hasta 12)",
+          "compare2": "Monitor 2 · grupo (misma sala)",
+          "monitor3": "Monitor 3 · nombre",
+          "channels3": "Monitor 3 · canales (hasta 12)",
+          "compare3": "Monitor 3 · grupo (misma sala)",
+          "monitor4": "Monitor 4 · nombre",
+          "channels4": "Monitor 4 · canales (hasta 12)",
+          "compare4": "Monitor 4 · grupo (misma sala)"
         }
       },
       "notifications": {
@@ -127,7 +143,10 @@
           "stage_air": "Alertas de evidencia · aumento exterior e interior",
           "rise_delta": "Umbral de aumento exterior",
           "hold_minutes": "Duración de prioridad continua",
-          "group_alerts": "Agrupar avisos por informe seguido"
+          "group_alerts": "Agrupar avisos por informe seguido",
+          "daily14": "Resumen diario en móviles seleccionados",
+          "digest_hour": "Hora local del resumen",
+          "revision14": "Avisar de revisiones"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -160,7 +179,8 @@
       "agency_required": "Activa los informes oficiales.",
       "room_count": "Selecciona hasta ocho habitaciones adicionales.",
       "invalid_date": "Elige una fecha válida.",
-      "purifier_count": "Elige hasta seis ventiladores."
+      "purifier_count": "Elige hasta seis ventiladores.",
+      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos."
     }
   },
   "options": {
@@ -190,7 +210,8 @@
           "zone_inner": "Radio de zona interior (km)",
           "zone_middle": "Radio de zona intermedia (km)",
           "edge_threshold": "Umbral de distancia al perímetro (km)",
-          "change_count": "Aumento respecto a las seis horas anteriores"
+          "change_count": "Aumento respecto a las seis horas anteriores",
+          "turn_angle": "Umbral de viento variable"
         }
       },
       "sources": {
@@ -245,7 +266,22 @@
           "purifiers": "Purificadores y ventiladores (hasta seis)",
           "aqi": "ICA del fabricante (solo referencia)",
           "lag_minutes": "Intervalo mínimo entre exterior e interior",
-          "excess_pm": "Margen sobre el pronóstico exterior"
+          "excess_pm": "Margen sobre el pronóstico exterior",
+          "fan_energy": "Energía acumulada del primer ventilador",
+          "reduction": "Objetivo de reducción de PM2.5",
+          "monitor_delta": "Margen entre monitores",
+          "monitor1": "Monitor 1 · nombre",
+          "channels1": "Monitor 1 · canales (hasta 12)",
+          "compare1": "Monitor 1 · grupo (misma sala)",
+          "monitor2": "Monitor 2 · nombre",
+          "channels2": "Monitor 2 · canales (hasta 12)",
+          "compare2": "Monitor 2 · grupo (misma sala)",
+          "monitor3": "Monitor 3 · nombre",
+          "channels3": "Monitor 3 · canales (hasta 12)",
+          "compare3": "Monitor 3 · grupo (misma sala)",
+          "monitor4": "Monitor 4 · nombre",
+          "channels4": "Monitor 4 · canales (hasta 12)",
+          "compare4": "Monitor 4 · grupo (misma sala)"
         }
       },
       "notifications": {
@@ -290,7 +326,10 @@
           "stage_air": "Alertas de evidencia · aumento exterior e interior",
           "rise_delta": "Umbral de aumento exterior",
           "hold_minutes": "Duración de prioridad continua",
-          "group_alerts": "Agrupar avisos por informe seguido"
+          "group_alerts": "Agrupar avisos por informe seguido",
+          "daily14": "Resumen diario en móviles seleccionados",
+          "digest_hour": "Hora local del resumen",
+          "revision14": "Avisar de revisiones"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -323,7 +362,8 @@
       "agency_required": "Activa los informes oficiales.",
       "room_count": "Selecciona hasta ocho habitaciones adicionales.",
       "invalid_date": "Elige una fecha válida.",
-      "purifier_count": "Elige hasta seis ventiladores."
+      "purifier_count": "Elige hasta seis ventiladores.",
+      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos."
     }
   },
   "triggers": {
@@ -1041,6 +1081,96 @@
     "quality_fell": {
       "name": "Evidencia de pronóstico limitada o no disponible",
       "description": "Evidencia de pronóstico limitada o no disponible.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "period_new": {
+      "name": "Nuevo periodo de alineación",
+      "description": "Nuevo periodo de alineación.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "period_extended": {
+      "name": "Se prolonga la alineación prevista",
+      "description": "Se prolonga la alineación prevista.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "period_withdrawn": {
+      "name": "Alineación retirada, no indica seguridad",
+      "description": "Alineación retirada, no indica seguridad.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "wind_variable": {
+      "name": "Dirección del viento variable",
+      "description": "Dirección del viento variable.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "outside_unusual": {
+      "name": "PM2.5 exterior por encima de lo habitual",
+      "description": "PM2.5 exterior por encima de lo habitual.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "monitors_disagree": {
+      "name": "Monitores difieren en tres muestras",
+      "description": "Monitores difieren en tres muestras.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "slow_return": {
+      "name": "Elevación interior prolongada",
+      "description": "Elevación interior prolongada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "fan_reduction": {
+      "name": "Reducción de partículas observada",
+      "description": "Reducción de partículas observada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "additional_place": {
+      "name": "Incidente también detectado en otro lugar",
+      "description": "Incidente también detectado en otro lugar.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "equipment_degraded": {
+      "name": "Nuevo problema de equipo o batería",
+      "description": "Nuevo problema de equipo o batería.",
       "fields": {
         "device_id": {
           "name": "Lugar"

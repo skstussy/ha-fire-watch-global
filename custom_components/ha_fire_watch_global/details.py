@@ -127,6 +127,7 @@ def layers(hass, connection, msg):
                         "fan_samples",
                         "graded_sample",
                         "graded_models",
+                        "journey",
                     )
                 },
                 "events": {
@@ -137,6 +138,16 @@ def layers(hass, connection, msg):
                     }
                     for k, v in d.get("book", {}).get("events", {}).items()
                 },
+            },
+            "story": {
+                k: d.get("book", {}).get("journey", {}).get(k, [])
+                for k in ("history", "relations", "pair_log")
+            }
+            | {
+                "changes": d.get("book", {})
+                .get("journey", {})
+                .get("display", {})
+                .get("changes", [])
             },
             "traces": [list(r) for r in d.get("room_samples", {}).values()],
             "lifecycles": d.get("lifecycles", {}),
@@ -166,6 +177,7 @@ def layers(hass, connection, msg):
                 "unmask",
                 "snooze30",
                 "reminder",
+                "escalate",
             ]
         ),
         vol.Required("uid"): str,
@@ -213,6 +225,19 @@ async def edit_watch(hass, connection, msg):
 
                 draft.update(book=deepcopy(rt.data["book"]), masks=deepcopy(rt.data["masks"]))
                 modify(draft, msg, int(time()))
+            elif msg["action"] == "escalate":
+                delay = msg.get("delay")
+                if (
+                    type(delay) is not int
+                    or delay not in (0, 15, 30, 60, 120, 360)
+                    or msg["uid"] not in draft["watch"]
+                ):
+                    raise ValueError
+                tracked = draft["watch"][msg["uid"]]
+                tracked.update(
+                    escalate=delay,
+                    due=int(time()) + delay * 60 if delay and not tracked["ack"] else 0,
+                )
             elif msg["action"] == "reminder":
                 if msg["uid"] not in draft["watch"] or msg.get("delay") not in (
                     -1,
@@ -252,13 +277,18 @@ async def edit_watch(hass, connection, msg):
         except ValueError:
             connection.send_error(msg["id"], "invalid", "Report unavailable or watchlist full")
             return
+        changed = rt.data["watch"] != draft["watch"]
+        if changed:
+            from .journey import watch_history
+
+            watch_history(draft, msg["uid"], msg["action"], int(time()))
         old = rt.data
         rt.data = draft
         ok = await rt.save()
         if not ok:
             rt.data = old
             old["storage_error"] = True
-        if ok and msg["action"] in ("annotate", "mask", "unmask"):
+        if ok and (changed or msg["action"] in ("annotate", "mask", "unmask")):
             rt.revision += 1
         for cb in list(rt.listeners):
             cb()

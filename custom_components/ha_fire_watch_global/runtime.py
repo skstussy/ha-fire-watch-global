@@ -16,6 +16,7 @@ from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
 from .international import discover, local_inpe, station_report
 from .investigation import filter_heat, refresh
+from .journey import briefs, summarise, validate
 from .monitoring import context, indoor_log, profile, route_view, snapshot, windows
 from .providers import urls
 from .readiness import assess
@@ -169,6 +170,8 @@ class Watch:
             if old.get("country") == self.data["country"]:
                 self.data["lifecycles"] = old.get("lifecycles", {})
             self.data.update(book=old.get("book", {}), masks=old.get("masks", {}))
+            if old.get("journey_sources") != self.journey_sources():
+                self.data["book"].pop("journey", None)
             if self.opt.get("outdoor") != old.get("outdoor"):
                 for key in ("scores", "graded_models", "graded_sample", "graded"):
                     self.data["book"].pop(key, None)
@@ -564,6 +567,7 @@ class Watch:
             signals,
             self,
         )
+        signals += summarise(self, now, evidence, state)
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
         if signals or events7:
@@ -643,6 +647,9 @@ class Watch:
             if any(k in MESSAGES for k in signals) and not self.opt.get("escalation"):
                 record(self, now, "Escalation", "Phone category off")
         parts = {"advisory": message}
+        summary = briefs(self, now, state, signals, local)
+        if summary and (local - start) % 24 >= (end - start) % 24:
+            parts["advisory"] = " ".join(filter(None, [message, summary]))
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
             parts["escalated"] = " ".join(MESSAGES[s] for s in signals if s in MESSAGES)
         if (
@@ -902,6 +909,25 @@ class Watch:
             )
         ]
 
+    def journey_sources(self):
+        return [
+            self.opt.get(k)
+            for k in (
+                "country",
+                "zone",
+                "indoor",
+                "rooms",
+                "outdoor",
+                "purifiers",
+                "fan_energy",
+                "alarms",
+                "batteries",
+                "models",
+                *(f"channels{i}" for i in range(1, 5)),
+                *(f"compare{i}" for i in range(1, 5)),
+            )
+        ]
+
     async def save(self):
         """Commit alert state and the matching watchlist atomically."""
         try:
@@ -916,6 +942,7 @@ class Watch:
                     "analysis_options": [self.opt.get(k) for k in ("rise_delta", "hold_minutes")],
                     "masks": self.data["masks"],
                     "book": self.data["book"],
+                    "journey_sources": self.journey_sources(),
                     "profile_sources": [
                         self.opt.get(k) for k in ("zone", "indoor", "outdoor", "rooms")
                     ],
@@ -999,6 +1026,7 @@ def validate_history(doc):
         if not isinstance(doc.get(k, {}), dict):
             raise TypeError("Invalid saved collection")
     book = doc.get("book", {})
+    validate(book.get("journey", {}))
     for key in (
         "days",
         "events",
@@ -1020,6 +1048,12 @@ def validate_history(doc):
             and (type(tracked["hours"]) is not int or tracked["hours"] not in (0, 1, 3, 6, 12, 24))
         ):
             raise TypeError("Invalid reminder interval")
+        if (
+            type(tracked.get("escalate", 0)) is not int
+            or tracked.get("escalate", 0) not in (0, 15, 30, 60, 120, 360)
+            or type(tracked.get("due", 0)) is not int
+        ):
+            raise TypeError("Invalid escalation schedule")
     for track in book.get("tracks", {}).values():
         if not isinstance(track, dict) or type(track.get("last")) is not int:
             raise TypeError("Invalid track history")

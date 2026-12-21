@@ -27,7 +27,8 @@
           "zone_inner": "Inner zone radius (km)",
           "zone_middle": "Middle zone radius (km)",
           "edge_threshold": "Boundary crossing distance (km)",
-          "change_count": "Increase over previous six hours"
+          "change_count": "Increase over previous six hours",
+          "turn_angle": "Variable wind threshold"
         }
       },
       "sources": {
@@ -82,7 +83,22 @@
           "purifiers": "Purifiers and fans to observe (up to six)",
           "aqi": "Manufacturer AQI (context only)",
           "lag_minutes": "Minimum outdoor to indoor delay",
-          "excess_pm": "Outdoor forecast exceedance margin"
+          "excess_pm": "Outdoor forecast exceedance margin",
+          "fan_energy": "First fan cumulative energy",
+          "reduction": "Observed PM2.5 reduction target",
+          "monitor_delta": "Monitor disagreement margin",
+          "monitor1": "Monitor 1 · name",
+          "channels1": "Monitor 1 · channels (up to 12)",
+          "compare1": "Monitor 1 · comparison group (same room only)",
+          "monitor2": "Monitor 2 · name",
+          "channels2": "Monitor 2 · channels (up to 12)",
+          "compare2": "Monitor 2 · comparison group (same room only)",
+          "monitor3": "Monitor 3 · name",
+          "channels3": "Monitor 3 · channels (up to 12)",
+          "compare3": "Monitor 3 · comparison group (same room only)",
+          "monitor4": "Monitor 4 · name",
+          "channels4": "Monitor 4 · channels (up to 12)",
+          "compare4": "Monitor 4 · comparison group (same room only)"
         }
       },
       "notifications": {
@@ -127,7 +143,10 @@
           "stage_air": "Evidence alerts · paired indoor and outdoor rise",
           "rise_delta": "Outdoor jump threshold",
           "hold_minutes": "Continuous priority duration",
-          "group_alerts": "Group phone updates by watched report"
+          "group_alerts": "Group phone updates by watched report",
+          "daily14": "Send daily briefing to selected phones",
+          "digest_hour": "Briefing hour at place",
+          "revision14": "Notify forecast revisions"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -160,7 +179,8 @@
       "agency_required": "Enable agency reports first.",
       "room_count": "Select at most eight additional rooms.",
       "invalid_date": "Choose a valid date.",
-      "purifier_count": "Select up to six fans."
+      "purifier_count": "Select up to six fans.",
+      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles."
     }
   },
   "options": {
@@ -190,7 +210,8 @@
           "zone_inner": "Inner zone radius (km)",
           "zone_middle": "Middle zone radius (km)",
           "edge_threshold": "Boundary crossing distance (km)",
-          "change_count": "Increase over previous six hours"
+          "change_count": "Increase over previous six hours",
+          "turn_angle": "Variable wind threshold"
         }
       },
       "sources": {
@@ -245,7 +266,22 @@
           "purifiers": "Purifiers and fans to observe (up to six)",
           "aqi": "Manufacturer AQI (context only)",
           "lag_minutes": "Minimum outdoor to indoor delay",
-          "excess_pm": "Outdoor forecast exceedance margin"
+          "excess_pm": "Outdoor forecast exceedance margin",
+          "fan_energy": "First fan cumulative energy",
+          "reduction": "Observed PM2.5 reduction target",
+          "monitor_delta": "Monitor disagreement margin",
+          "monitor1": "Monitor 1 · name",
+          "channels1": "Monitor 1 · channels (up to 12)",
+          "compare1": "Monitor 1 · comparison group (same room only)",
+          "monitor2": "Monitor 2 · name",
+          "channels2": "Monitor 2 · channels (up to 12)",
+          "compare2": "Monitor 2 · comparison group (same room only)",
+          "monitor3": "Monitor 3 · name",
+          "channels3": "Monitor 3 · channels (up to 12)",
+          "compare3": "Monitor 3 · comparison group (same room only)",
+          "monitor4": "Monitor 4 · name",
+          "channels4": "Monitor 4 · channels (up to 12)",
+          "compare4": "Monitor 4 · comparison group (same room only)"
         }
       },
       "notifications": {
@@ -290,7 +326,10 @@
           "stage_air": "Evidence alerts · paired indoor and outdoor rise",
           "rise_delta": "Outdoor jump threshold",
           "hold_minutes": "Continuous priority duration",
-          "group_alerts": "Group phone updates by watched report"
+          "group_alerts": "Group phone updates by watched report",
+          "daily14": "Send daily briefing to selected phones",
+          "digest_hour": "Briefing hour at place",
+          "revision14": "Notify forecast revisions"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -323,7 +362,8 @@
       "agency_required": "Enable agency reports first.",
       "room_count": "Select at most eight additional rooms.",
       "invalid_date": "Choose a valid date.",
-      "purifier_count": "Select up to six fans."
+      "purifier_count": "Select up to six fans.",
+      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles."
     }
   },
   "triggers": {
@@ -1041,6 +1081,96 @@
     "quality_fell": {
       "name": "Forecast evidence drops to limited or unavailable",
       "description": "Forecast evidence drops to limited or unavailable.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "period_new": {
+      "name": "New conditional alignment window",
+      "description": "New conditional alignment window.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "period_extended": {
+      "name": "Forecast alignment lasts longer",
+      "description": "Forecast alignment lasts longer.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "period_withdrawn": {
+      "name": "Forecast alignment withdrawn, no clearance inferred",
+      "description": "Forecast alignment withdrawn, no clearance inferred.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "wind_variable": {
+      "name": "Forecast wind direction becomes variable",
+      "description": "Forecast wind direction becomes variable.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "outside_unusual": {
+      "name": "Outdoor PM2.5 above seasonal baseline",
+      "description": "Outdoor PM2.5 above seasonal baseline.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "monitors_disagree": {
+      "name": "Comparable monitors disagree for three samples",
+      "description": "Comparable monitors disagree for three samples.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "slow_return": {
+      "name": "Indoor elevation exceeds typical duration",
+      "description": "Indoor elevation exceeds typical duration.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "fan_reduction": {
+      "name": "Observed particle reduction reaches target",
+      "description": "Observed particle reduction reaches target.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "additional_place": {
+      "name": "Known incident also seen at another place",
+      "description": "Known incident also seen at another place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "equipment_degraded": {
+      "name": "New equipment reporting or battery problem",
+      "description": "New equipment reporting or battery problem.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

@@ -1,4 +1,61 @@
-# Fire Watch Global 1.3.1 manual
+# Fire Watch Global 1.4.0 manual
+
+## Updates in 1.4.0
+
+Follow forecast revisions, explore 1–48 hour model accuracy, compare four monitor profiles, investigate household and agency events, and customise the themed dashboard. Adds optional briefings, regional feed checks and 90 visual automation triggers.
+
+### Review forecast revisions
+
+Open **Overview → Forecast** or **Atmosphere → Forecast revisions**. Amber marks the current first window. Teal shows its earlier forecasts on the same time scale. The short code refers to a local window, never an incident. Adjacent periods stay distinct. Overlapping periods keep one identifier through a time shift. After a split only one child inherits the previous identifier. On merge an absorbed period is marked combined. Peak values are hourly model PM2.5 in µg/m³. Horizon roll-off, a source leaving the six-hour screen and interruptions in coverage do not generate withdrawals. The change log holds up to 320 revisions within the selected detailed retention. Alarm automations honour heat filters, so a filtered period may differ from the display.
+
+![Model revision history and wind changes, simulated](atmosphere-14.png)
+
+**Model accuracy** compares the forecast saved at each 1, 3, 6, 12, 24 and 48 hour lead with the mean of available outdoor PM2.5 samples in the completed target hour. The most recent forecast seen from the target lead up to one hour before that cut is used. Missing forecasts stay blank, including the first two days after setup. Late measured samples can revise the comparison. Bars show mean absolute error. Positive bias means the model was higher. Review sample counts before comparing horizons. Scores cover up to 30 days or 90 with extended history. No extra model requests are made.
+
+**Wind shifts** uses the largest turn between successive usable hours in the next six hours, requiring at least two comparisons above the wind speed minimum. Change the threshold in Zones. **Outdoor reference** compares the same local hour on at least five previous dates in the same three-month season (Dec–Feb, Mar–May, Jun–Aug, Sep–Nov). The unusual reading threshold is the median plus the larger of 10 µg/m³ and 50% of the median. It is an observation comparison, independent of smoke origin.
+
+### Map real monitor channels
+
+In the integration options open **Air**. Assign up to four named monitor profiles with up to 12 distinct sensor entities each. Map devices after Home Assistant exposes them. No direct Tuya access or device-specific protocol is assumed. Supported channels include PM2.5, PM10, CO, CO₂, temperature, relative humidity, VOC, formaldehyde, AQI and battery, subject to device class and unit checks. Unrecognised, restored or stale samples remain unavailable. Profiles are for display and diagnostics. Keep the primary outdoor, indoor and room mappings for historical analysis and separate binary detector mappings for alarms.
+
+Enter the same comparison area for two co-located monitors. Each needs one usable PM2.5 channel. Reports must be within five minutes. Both timestamps must advance for a new pair. Three consecutive differences at or over the margin flag disagreement. Six exactly matching pairs with changing values flag possible duplication. This cannot determine which sensor is correct.
+
+**Home safety** includes room recovery medians after three complete comparable events and lag from paired rises. Review individual changes alongside the prior room comparison. Purifier sessions show percentage change after versus before a run, duration, during-run median and outdoor context. A zero starting value is excluded. The optional cumulative Wh or kWh sensor applies only to the first purifier. Estimates need samples within five minutes of both ends, gaps no longer than 30 minutes and no counter resets. Simultaneous equipment, ventilation and indoor sources can affect the numbers. No device control or causal inference is involved.
+
+![Monitor comparison and session history, simulated](house-14.png)
+
+### Reconstruct an incident
+
+Choose a report under **Incidents**. Review the same agency identifier across monitored places, with independent distances, bearings and watch settings. The thread interleaves agency changes, watch edits, acknowledgements and notification service outcomes. The link to an observation group is geographic only. The heat history shows first and latest acquisition, observation age, largest acquisition gap and latest source confidence. Group links use a 3 km threshold between recent observations from up to 100 groups. A separation records a change in proximity. It does not imply fire movement, a merger of fires or extinguishment.
+
+In **Timeline** use the cursor to review the last saved forecast change, equipment transition, notification decision and agency update at or before that time. Map, room graphs and weather follow the cursor. Use availability time to exclude satellite data received later. Live household status is separately labelled. The timeline can only show retained events. Interrupted collection cannot reconstruct missing changes.
+
+### Configure layouts and briefings
+
+In the dashboard visual editor, change desktop widget widths (full, half, third or two thirds) and use the mobile arrows for a separate order. Save and apply layouts A, B or C on each card. These include widget order, sizes, page visibility and navigation order. Save the card in Home Assistant to keep changes. Narrow dashboards stack widgets. The card inherits Home Assistant colours, typography, border, radius and spacing variables and supports live changes and reduced motion.
+
+Under **Notifications** preview the daily briefing. Daily and forecast-change advisories start off. Enable them separately in the integration options. The briefing uses the place's local hour once per date. Startup during the hour, quiet hours, snoozing and excluded profiles can skip a delivery. Forecast notices cover new, earlier, extended or withdrawn conditional alignment. Withdrawal has no clearance meaning. In a watched report choose a one-off follow-up after 15, 30, 60, 120 or 360 minutes without acknowledgement. A material change restarts the timer. Acknowledgement or explicit closure cancels it. This uses the existing agency reminder category, separately from zone routing. It never overrides phone preferences. Service acceptance does not guarantee delivery.
+
+### New automation triggers
+
+| Visual event | Meaning and extra information |
+| --- | --- |
+| `period_new`, `period_extended`, `period_withdrawn` | Conditional alignment changes with local period identifiers. |
+| `wind_variable` | The largest comparable turn crosses the configured angle. |
+| `outside_unusual` | A measured outdoor reading crosses the local reference threshold. |
+| `monitors_disagree` | New sustained discrepancy in one or more comparison pairs. |
+| `slow_return` | An ongoing room event exceeds 1.5 times the typical return duration. |
+| `fan_reduction` | A completed session reaches the selected reduction after the 30-minute post-run window. |
+| `additional_place` | An agency record already observed here also appears at another current place. |
+| `equipment_degraded` | A monitored input first becomes unavailable, stale or degraded. |
+
+**System → Automation checks** shows recent transitions. Restart and evaluation gaps over three minutes establish a baseline. Diagnostics include counts without monitor names or individual readings. Changing channel assignments or comparison areas resets the related local analysis history.
+
+### Regional checks for 1.4
+
+[ACT Emergency Services Agency](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) publishes CAP dispatch records. A sampled bushfire entry gave a resource response and no control status. A dispatch, cancellation or missing bulletin cannot establish incident confirmation or resolution. The disabled feed has a [sanitised schema sample](../tests/fixtures/act_dispatch.xml) adapted from ACT ESA under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with synthetic time, identity and location. Run `python tools/feed_review.py` offline. Updates and cancellations in tests are synthetic. The [Tasmania Fire Service](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) statewide XML endpoint returned HTTP 410 during review. [TasALERT](https://alert.tas.gov.au/about-app) restricts reuse. Both regions remain manual references. No extra feed is polled.
+
+**Validation scope** includes a 180-day accelerated score-retention scenario, ten simulated places across time zones, mocked notification targets, interrupted feeds, paired monitors, replay and desktop/mobile theme changes. These tests do not validate physical sensor accuracy or actual Companion delivery.
 
 ## Updates in 1.3.1
 
@@ -265,7 +322,7 @@ There are now 41 visual triggers. The seven additions cover a new multi-satellit
 **System** shows a selectable country atlas and source performance. Country shading represents possible integration coverage. Check the status of your actual feeds and their last successful observation. Usable checks count local assessments of available data, including cached observations. The atlas and reference directory make no background requests.
 
 - The [MeteoAlarm API portal](https://api.meteoalarm.org/) documents MeteoGate and API-key access. Global retains the optional local Home Assistant warning bridge. No direct authenticated stream was tested.
-- [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) requires a feed request. [Tasmania Fire Service RSS](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) includes attribution, update and disclaimer requirements. Geolocation completeness remains unverified. The [Northern Territory incident map](https://pfes.nt.gov.au/fire-and-rescue-service/fire-incident-map) can be delayed. All three remain manual references.
+- [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) requires a feed request. [Tasmania Fire Service RSS](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) includes attribution, update and disclaimer requirements. The statewide XML endpoint returned HTTP 410 during the 1.4 review. The [Northern Territory incident map](https://pfes.nt.gov.au/fire-and-rescue-service/fire-incident-map) can be delayed. All three remain manual references.
 - [Fire and Emergency New Zealand](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) provides a limited recent report list. [IPMA](https://api.ipma.pt/) publishes municipal danger forecasts in Portugal. Neither was added as a confirmed incident feed.
 - [INPE open data](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) remains optional historical satellite context. [AFIS](https://www.afis.co.za/afisapi/) is an account-based reference. Global operates independently of Fire Watch ZA.
 

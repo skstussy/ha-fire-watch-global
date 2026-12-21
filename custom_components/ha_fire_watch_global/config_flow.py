@@ -223,6 +223,25 @@ def schema(hass, old):
             )
         for zone in ("inner", "middle", "outer"):
             fields[optional("cooldown_" + zone)] = num(5, 1440, "min")
+    for i in range(1, 5):
+        fields[optional(f"monitor{i}")] = str
+        fields[optional(f"channels{i}")] = selector(
+            {"entity": {"filter": {"domain": "sensor"}, "multiple": True}}
+        )
+        fields[optional(f"compare{i}")] = str
+    fields.update(
+        {
+            optional("fan_energy"): selector(
+                {"entity": {"filter": {"domain": "sensor", "device_class": "energy"}}}
+            ),
+            field("monitor_delta", 10): num(1, 500, "µg/m³"),
+            field("turn_angle", 60): num(15, 180, "°"),
+            field("reduction", 25): num(1, 100, "%"),
+            field("daily14", False): bool,
+            field("digest_hour", 8): num(0, 23, "h"),
+            field("revision14", False): bool,
+        }
+    )
     return vol.Schema(fields)
 
 
@@ -292,6 +311,17 @@ async def validate(hass, values):
         )
         if values.get(k)
     ]
+    assigned = set()
+    for i in range(1, 5):
+        key = f"channels{i}"
+        channels = values.get(key, [])
+        if (
+            len(channels) > 12
+            or assigned.intersection(channels)
+            or len(set(channels)) != len(channels)
+        ):
+            return {key: "profile_channels"}
+        assigned.update(channels)
     if len(values.get("purifiers", [])) > 6:
         return {"base": "purifier_count"}
     if len(values.get("rooms", [])) > 8:
@@ -321,6 +351,10 @@ FIELDS = {
     "air": "purifiers station_speed station_from indoor outdoor rooms room_limit aqi lag_minutes excess_pm dust co co2 voc formaldehyde temp rh",
     "display": "dashboard_path retention layout year",
 }
+FIELDS["air"] += " monitor_delta reduction fan_energy " + " ".join(
+    f"monitor{i} channels{i} compare{i}" for i in range(1, 5)
+)
+FIELDS["zones"] += " turn_angle"
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}
 
 

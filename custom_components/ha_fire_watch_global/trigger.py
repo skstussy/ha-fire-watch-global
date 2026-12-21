@@ -113,5 +113,15 @@ async def async_get_triggers(hass):
             "detector_gap",
             "shared_report",
             "quality_fell",
+            "period_new",
+            "period_extended",
+            "period_withdrawn",
+            "wind_variable",
+            "outside_unusual",
+            "monitors_disagree",
+            "slow_return",
+            "fan_reduction",
+            "additional_place",
+            "equipment_degraded",
         )
     }

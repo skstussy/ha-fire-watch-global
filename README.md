@@ -11,9 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.3 overview with simulated observations](docs/global-13.png)
+![Global 1.4 overview with simulated observations](docs/global-14.png)
 
-[Mobile preview](docs/mobile-13.png) · [Getting started with 1.3](docs/MANUAL.md#start-with-the-48-hour-outlook) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+[Mobile preview](docs/mobile-14.png) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.4.0
+
+Follow forecast revisions, explore 1–48 hour model accuracy, compare four monitor profiles, investigate household and agency events, and customise the themed dashboard. Adds optional briefings, regional feed checks and 90 visual automation triggers.
+
+Daily briefings, forecast notifications and one-off follow-ups are opt-in. Use the [manual](docs/MANUAL.md#new-automation-triggers) to review thresholds and the [regional feed checks](docs/MANUAL.md#regional-checks-for-14) for coverage limits. The downloadable preview uses simulated data.
 
 ## New in v1.3.1
 
