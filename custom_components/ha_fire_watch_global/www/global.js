@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.6.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.6.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -322,7 +322,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.6.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.6.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1512,7 +1512,7 @@ function field16(c){
  const d=c.d,l=d.lens;if(!l||c.cursor||c.view!=='overview'||c.wall9)return '';
  const live=current10(c),window16=live&&current8(d.health.Weather,c.online,c.now)&&l.arrival,f=d.focus,alarm=live&&f.equipment?.some(x=>x.status==='alarm'),r=d.reports.find(a=>!a.out&&!a.missing&&current8(d.health[a.agency],c.online,c.now)&&(!a.expires||a.expires>c.now));
  const pick=!live?'system':alarm?'house':!l.full?'system':r&&f.agency_count?'incidents':window16?'map':'air';
- const page=c.mode16||((c.settings.adaptive16||c.auto16)?pick:'air');
+ const page=alarm?'house':c.mode16||((c.settings.adaptive16||c.auto16)?pick:'air');
  const head={house:'Household',incidents:'Incident',map:'Watch',air:'Everyday',system:'Coverage'}[page];
  const mark=!live?'Last known data':alarm?'Detector alarm':!l.full?'Limited observations':page==='house'?alarm?'Detector alarm':'Equipment review':page==='incidents'?r?.name||'Agency review':window16?'Possible transport':'Wind and satellite review';
  const note=!live?'Check the connection and report times.':alarm?'Check the reporting detector and follow local emergency guidance.':!l.full?'Check missing or delayed sources.':page==='house'?l.rooms.length+' monitored indoor areas · '+(d.evolution.checks||d.evolution.bad).length+' input checks':page==='incidents'?f.agency_count+' agency records · Check the original source.':window16?'Conditional arrival · release assumed now':'No supported arrival window. Check wind and heat coverage.';
@@ -1553,7 +1553,7 @@ function compare16(c){
  const a=l.trend,ok=current10(c);
  return `<section class="deck11 field15"><div class="bar12"><h2>Observation coverage</h2><b class="flag15">${ok&&l.full?esc(a.label):'Limited coverage'}</b></div>
  <div class="cells11">${l.feeds.map(([k,on,t,last,n,delay])=>`<article><b>${esc(k)}</b><strong>${ok&&on?'Reporting':'Check source'}</strong>${row('Feed checked',t?c.date(t):'—')}${row('Latest heat',last?c.date(last):'—')}${row('30 min blocks',n)}${row('Median delay',delay==null?'—':Math.round(delay/60)+' min')}</article>`).join('')}</div>
- <p>Two previous UTC days · ${a.counts.join(' → ')} detections · ${a.hours.join(' / ')} complete hours · ${a.blocks.join(' / ')} acquisition blocks. Only comparable days get directional trends. Heat timestamps indicate observed activity. Actual passes and cloud-free opportunities are unknown.</p>
+ <p>${a.retained===false?'Insufficient history for both UTC days. Counts may be partial. ':''}Two previous UTC days · ${a.counts.join(' → ')} detections · ${a.hours.join(' / ')} complete hours · ${a.blocks.join(' / ')} acquisition blocks. Only comparable days get directional trends. Heat timestamps indicate observed activity. Actual passes and cloud-free opportunities are unknown.</p>
  ${(l.bulletins||[]).map(([source,status,event,end])=>row(esc(source),!ok?'Unavailable':end&&end<=c.now?'Outside validity':esc(status+' '+event))).join('')}</section>`
 }
 
@@ -1584,10 +1584,10 @@ function suggest16(c){
  if(!c.editable)return 'Administrator access required.';
  const groups=new Map(),units={pm25:['µg/m³','μg/m³','ug/m³'],pm10:['µg/m³','μg/m³','ug/m³'],carbon_monoxide:['ppm'],carbon_dioxide:['ppm'],humidity:['%'],temperature:['°C','°F'],volatile_organic_compounds:['µg/m³','μg/m³','mg/m³'],aqi:['','AQI'],battery:['%'],formaldehyde:['µg/m³','μg/m³','mg/m³','ppb','ppm']};
  for(const [id,ent] of Object.entries(c.h.entities||{})){
-  const s=c.h.states[id],attr=s?.attributes,k=/hcho|formaldehyde/i.test(id)?'formaldehyde':attr?.device_class,dev=ent.device_id;
+  const s=c.h.states[id],attr=s?.attributes,k=attr?.device_class||(/hcho|formaldehyde/i.test(id)?'formaldehyde':null),dev=ent.device_id;
   if(!s||!dev||!id.startsWith('sensor.')||!Object.hasOwn(units,k))continue;
   if(!groups.has(dev))groups.set(dev,[]);
-  groups.get(dev).push([k,attr.friendly_name||id,units[k].includes(attr.unit_of_measurement||'')&&Number.isFinite(Number(s.state))&&!attr.restored]);
+  groups.get(dev).push([k,attr.friendly_name||id,units[k].includes(attr.unit_of_measurement||'')&&Number.isFinite(Number(s.state))&&!attr.restored&&Math.abs(c.now-Date.parse(s.last_reported||s.last_updated)/1000)<=(k==='battery'?86400:1800)]);
  }
  return 'In Air options, select a device for an empty profile. Check the suggested units first.'+[...groups].filter(([,rows])=>rows.some(([k])=>!['battery','temperature','humidity'].includes(k))).map(([id,rows])=>`<h3>${esc(c.h.devices?.[id]?.name_by_user||c.h.devices?.[id]?.name||rows[0][1])}</h3>${rows.map(([k,name,valid])=>row(esc(name),valid?esc(k):'Check units or state')).join('')}`).join('')
 }
@@ -2221,8 +2221,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.6.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.6.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.6.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='1.6.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`

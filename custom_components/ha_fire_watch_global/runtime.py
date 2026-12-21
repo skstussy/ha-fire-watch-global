@@ -177,10 +177,15 @@ class Watch:
             if prior_sources != sources:
                 memory = self.data["book"].get("lens", {})
                 if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
-                    for name in ["baseline", "lags", "density", "density_at"]:
+                    memory.pop("service_rooms", None)
+                    if not isinstance(prior_sources, list) or prior_sources[1:2] != sources[1:2]:
+                        memory.pop("density", None)
+                        memory.pop("density_at", None)
+                    for name in ["baseline", "lags"]:
                         memory.pop(name, None)
                 if not isinstance(prior_sources, list) or prior_sources[5:6] != sources[5:6]:
                     memory.pop("service", None)
+                    memory.pop("service_rooms", None)
             if prior_sources != sources:
                 if isinstance(prior_sources, list) and prior_sources[:10] == sources[:10]:
                     log = self.data["book"].get("journey", {})

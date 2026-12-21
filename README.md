@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-16.png) · [Wind and density](docs/wind-16.png) · [Playback](docs/sync-16.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.6.1
+
+Correct the detector shortcut, zone timers, dense wind matching, reconnect handling and room-specific purifier recovery. Match satellite activity by acquisition slot and retention, capture late trends, filter stale or duplicate monitor suggestions and preserve corrected density history.
+
 ## New in v1.6.0
 
 Explore conditional wind transport, satellite coverage and local incident evidence. Review personal air baselines, map recurring heat, simulate routing and replay changes with a themed command centre. Includes 110 visual triggers. New notification rules start off.

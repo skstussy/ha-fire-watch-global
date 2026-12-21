@@ -170,9 +170,9 @@ def test_cap(status, typ, delta, active):
 def test_mapping(kind, unit, valid):
     s = reading(T, 14, kind, unit)
     name = "sensor." + kind
-    assert bool(lens.suggest({name: s}, [name])) == valid
+    assert bool(lens.suggest({name: s}, [name], T)) == valid
     s.state = "unknown"
-    assert not lens.suggest({name: s}, [name])
+    assert not lens.suggest({name: s}, [name], T)
 
 
 def test_holes():

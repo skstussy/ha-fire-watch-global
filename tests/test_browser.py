@@ -1349,3 +1349,17 @@ def test_synced16(browser):
     assert p.locator(".lane16").count() == 6
     assert p.evaluate("!!document.querySelector('fire-watch-global').cursor")
     p.close()
+
+
+@pytest.mark.parametrize("mode", ["air", "map", "incidents", "house", "auto"])
+def test_alarm161(browser, mode):
+    p = browser.new_page(viewport={"width": 390, "height": 810})
+    p.goto(preview().as_uri())
+    p.locator("#mode16").select_option(mode)
+    p.evaluate(
+        """()=>{const c=window.g=document.querySelector('fire-watch-global'); c.d.focus.equipment=[{name:'Mock',kind:'smoke',status:'alarm'}];c.draw()}"""
+    )
+    assert p.locator(".command16 h2").inner_text() == "Detector alarm"
+    p.locator("#open16").click()
+    assert p.evaluate("g.view") == "house"
+    p.close()

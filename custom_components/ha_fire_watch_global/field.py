@@ -193,6 +193,7 @@ def edit_field(d, msg, now):
         log.pop("signature", None)
         return
     zones = log.setdefault("zones", {})
+    mask = zones.get(key, {}).get("limit") == 0
     if msg["action"] == "remove_polygon":
         if key not in zones:
             raise ValueError
@@ -217,8 +218,11 @@ def edit_field(d, msg, now):
         zones[key]["holes"] = valid_holes(
             zones[key]["ring"], msg.get("holes", []), d["location"], d["radius"]
         )
-    d["book"].get("lens", {}).pop("zones", None)
-    log.pop("zone_state", None)
+    for records in (d["book"].get("lens", {}).get("zones", {}), log.get("zone_state", {})):
+        if mask or zones.get(key, {}).get("limit") == 0:
+            records.clear()
+        else:
+            records.pop(key, None)
 
 
 def polygon_counts(zones, points, now):
@@ -733,7 +737,7 @@ def advance(rt, now, evidence, state, events):
         "score": score,
         "complete": complete,
         "bad": bad,
-        "order": current,
+        "order": set(sorted(prior.get("order", set()) | current, key=lambda row: row[2])[-96:]),
         "worse": worse,
         "due": due,
         "date": today,

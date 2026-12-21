@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import datetime
 from math import cos, isfinite, radians
 from statistics import median
+from time import time
 
 from .analysis import explicit_time
 from .core import DAY, SAT, available
@@ -59,7 +60,7 @@ def arrival(d, points, now, full):
     if not full or not available(d["health"].get("Weather"), now):
         return None
     weather = {r["t"]: r for r in d["Weather"]}
-    for p in sorted(points, key=lambda r: (r["km"], -r["t"]))[:80]:
+    for p in sorted(points, key=lambda r: (r["km"], -r["t"])):
         if row := wind_path(p, weather, now, d.get("angle", 30), d.get("wind_min", 5)):
             return row
     return None
@@ -75,10 +76,16 @@ def activity(d, now):
     ]
     rows = [p for p in d["points"] if day - 2 * DAY <= p["t"] < day]
     visits = Counter((p["t"] // DAY, p["sat"], p["t"] // 1800) for p in rows if p.get("sat"))
-    blocks = [Counter(sat for k, sat, _ in visits if k == date // DAY) for date, _ in periods]
+    blocks = [
+        Counter((sat, slot % 48) for k, sat, slot in visits if k == date // DAY)
+        for date, _ in periods
+    ]
     counts = [sum(v for (k, _, _), v in visits.items() if k == date // DAY) for date, _ in periods]
     a, b = counts
-    match = bool(blocks[0] and blocks[0] == blocks[1] and all(n == 24 for _, n in periods))
+    retained = d.get("retention", 7) * DAY >= now - day + 2 * DAY
+    match = bool(
+        retained and blocks[0] and blocks[0] == blocks[1] and all(n == 24 for _, n in periods)
+    )
     label = "Insufficient comparison"
     if match:
         label = (
@@ -88,7 +95,7 @@ def activity(d, now):
             if a - b >= max(2, a * 0.3)
             else "Recurring"
         )
-    elif all(n == 24 for _, n in periods) and bool(a) != bool(b):
+    elif retained and all(n == 24 for _, n in periods) and bool(a) != bool(b):
         label = "Intermittent observations"
     return {
         "label": label,
@@ -97,6 +104,7 @@ def activity(d, now):
         "blocks": [sum(x.values()) for x in blocks],
         "date": day,
         "matched": match,
+        "retained": retained,
     }
 
 
@@ -124,12 +132,22 @@ def density(h, d, now, zone):
     """One maximum per local day and cell. Retain bounded summaries only."""
     log = h.setdefault("density", {})
     today = datetime.fromtimestamp(now, zone).date().toordinal()
-    if h.get("density_at") == [now // 3600, d.get("updated"), len(d["points"])]:
+    signature = [
+        now // 3600,
+        today,
+        d.get("updated"),
+        d["extended"],
+        hash(tuple((p.get("lat"), p.get("lon"), p["t"]) for p in d["points"])),
+    ]
+    if h.get("density_at") == signature:
         return
-    h["density_at"] = [now // 3600, d.get("updated"), len(d["points"])]
+    h["density_at"] = signature
+    # Rebuild the open local day so corrections can move or remove a cell.
+    if not d.get("limited"):
+        log = {k: v for k, v in log.items() if v[0] != today}
     bins = Counter()
     for p in d["points"]:
-        if "lat" in p and "lon" in p and 0 <= now - p["t"] <= DAY:
+        if "lat" in p and "lon" in p and 0 <= now - p["t"] <= DAY + 3600:
             date = datetime.fromtimestamp(p["t"], zone)
             bins[
                 (
@@ -295,6 +313,12 @@ def validate(store):
                     or not all(number(x) for x in row)
                 ):
                     raise TypeError(k)
+    tracked = store.get("service_rooms", {})
+    if not isinstance(tracked, dict) or not all(
+        isinstance(x, list) and all(type(i) is int and 0 <= i < 10 for i in x)
+        for x in tracked.values()
+    ):
+        raise TypeError("service_rooms")
     for k in ("zones", "onsets"):
         if not isinstance(store.get(k, {}), dict) or not all(
             type(v) is int for v in store.get(k, {}).values()
@@ -322,11 +346,13 @@ def service(d, uid, now):
     log = h.setdefault(str(idx), [])
     if log and now - log[-1][0] < DAY:
         raise ValueError
-    low = any(
-        a == idx and base - value >= d["lens"]["loss"]
-        for a, _, base, value, _ in d["studio"]["trends"]
-    )
-    log.append([now, int(low)])
+    low = [
+        room
+        for a, room, base, value, _ in d["studio"]["trends"]
+        if a == idx and base - value >= d["lens"]["loss"]
+    ]
+    d["book"]["lens"].setdefault("service_rooms", {})[str(idx)] = low
+    log.append([now, int(bool(low))])
     del log[:-24]
 
 
@@ -423,11 +449,15 @@ def inspect(rt, now, evidence, events):
         full
         and previous.get("full")
         and trend["label"] == "Increasing"
-        and previous["trend"]["date"] != trend["date"]
+        and (
+            previous["trend"]["date"] != trend["date"] or previous["trend"]["label"] != "Increasing"
+        )
+        and h.get("rise_day") != trend["date"]
     ):
         emit("activity_rising", counts=trend["counts"])
+        h["rise_day"] = trend["date"]
     paired = [(i, t) for i, k, _, t in facts["order"] if k == "Outside first"]
-    track["paired"] = paired
+    track["paired"] = list(dict.fromkeys(previous.get("paired", []) + paired))[-96:]
     if joined := [
         i
         for i, t in paired
@@ -440,8 +470,13 @@ def inspect(rt, now, evidence, events):
         for i in d["focus"]["sustained"]
         if d["room_quality"][i]["key"] != "outdoor" and d["room_quality"][i]["status"] == "current"
     ]
-    track["elevated"] = elevated
-    if len(elevated) >= 2 > len(previous.get("elevated", [])):
+    # Missing measurements cannot establish recovery.
+    unknown = {i for i, r in enumerate(d["room_quality"]) if r["status"] != "current"}
+    track["elevated"] = list(set(elevated) | (unknown & set(previous.get("elevated", []))))
+    track["multi"] = len(elevated) >= 2 or (
+        previous.get("multi", False) and len(track["elevated"]) >= 2
+    )
+    if len(elevated) >= 2 and not previous.get("multi"):
         emit("rooms_elevated", rooms=elevated)
     healthy = {
         f"{m['slot']}.{i + 1}"
@@ -465,6 +500,7 @@ def inspect(rt, now, evidence, events):
         if (
             log
             and log[-1][1]
+            and room in h.get("service_rooms", {}).get(str(idx), [])
             and end > log[-1][0]
             and base - value < loss
             and previous
@@ -476,8 +512,11 @@ def inspect(rt, now, evidence, events):
                 for s in d["evolution"]["sessions"]
             )
         ):
-            emit("service_recovery", fan=idx + 1)
-            log[-1][1] = 0
+            pending = h["service_rooms"][str(idx)]
+            pending.remove(room)
+            if not pending:
+                emit("service_recovery", fan=idx + 1, room=room)
+                log[-1][1] = 0
             break
     names = (
         d["event_fields"].get("polygon_entry", {}).get("zones", [])
@@ -523,10 +562,11 @@ def inspect(rt, now, evidence, events):
     return out
 
 
-def suggest(states, entities):
+def suggest(states, entities, now=None):
     """Suggest at most one current entity per supported measurement."""
     from .monitoring import METRICS
 
+    now = int(time()) if now is None else now
     found = {}
     for eid in sorted(entities):
         state = states.get(eid)
@@ -540,6 +580,9 @@ def suggest(states, entities):
         attr = state.attributes
         kind = attr.get("device_class")
         unit = attr.get("unit_of_measurement")
+        stamp = int((state.last_reported or state.last_updated).timestamp())
+        if not 0 <= now - stamp <= (DAY if kind == "battery" else 1800):
+            continue
         if kind == "battery" and unit == "%":
             found.setdefault("battery", eid)
         for key, (device, units) in METRICS.items():
@@ -547,8 +590,9 @@ def suggest(states, entities):
                 (device and device == kind)
                 or (
                     key == "formaldehyde"
+                    and (not kind or kind == "formaldehyde")
                     and any(x in eid.lower() for x in ("formaldehyde", "hcho"))
                 )
             ):
                 found.setdefault(device or key, eid)
-    return list(found.values())[:12]
+    return list(dict.fromkeys(found.values()))[:12]

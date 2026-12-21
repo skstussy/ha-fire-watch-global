@@ -1,4 +1,8 @@
-# Fire Watch Global 1.6.0 manual
+# Fire Watch Global 1.6.1 manual
+
+## Updates in 1.6.1
+
+Correct the detector shortcut, zone timers, dense wind matching, reconnect handling and room-specific purifier recovery. Match satellite activity by acquisition slot and retention, capture late trends, filter stale or duplicate monitor suggestions and preserve corrected density history.
 
 ## Updates in 1.6.0
 
