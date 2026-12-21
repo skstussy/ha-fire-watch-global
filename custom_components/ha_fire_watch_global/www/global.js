@@ -455,10 +455,16 @@ function bind18(c,root){
    c.scope='local';c.heat=true;c.action('view-map');c.chosen=p.id;c.center=p;c.zoom=2;c.draw();
    requestAnimationFrame(()=>root.querySelector('.map')?.scrollIntoView({block:'center'}))
  };
- const follow=root.getElementById('follow19');
- if(follow&&c.view==='map')follow.ontoggle=()=>{if(follow.open&&!c.followOpen19){c.followOpen19=true;c.draw()}};
- const grid=root.getElementById('grid18');
- if(grid)grid.ontoggle=()=>{if(grid.open&&!c.grid18){c.grid18=true;c.draw()}};
+ // Mouse and keyboard activation populate the panel in the same event.
+ for(const [id,flag] of [['grid18','grid18'],['follow19','followOpen19']]){
+   const panel=root.getElementById(id);
+   if(!panel||c.view!=='map'||c[flag])continue;
+   panel.querySelector('summary').onclick=e=>{
+     e.preventDefault();
+     panel.open=true;c[flag]=true;c.draw();
+     root.getElementById(id)?.querySelector('summary')?.focus({preventScroll:true})
+   };
+ }
  for(const b of root.querySelectorAll('[data-cell18]'))b.onclick=()=>{c.cell18=+b.dataset.cell18;root.getElementById('explain18').textContent=b.getAttribute('aria-label')};
  click('basis18',()=>{c.stop();c.known12=!c.known12;c.draw()});
  click('pin18',()=>{if(!c.editable)return;const t=c.cursor||c.now;memory11(c,'pinned18',[[t,c.now+604800],...saved18(c).filter(a=>a[0]!==t)].slice(0,12));c.draw()});

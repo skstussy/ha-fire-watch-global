@@ -1538,6 +1538,8 @@ def test_home18(browser, width):
                     < p.locator("#opacity10").bounding_box()["y"]
                 )
             p.locator("#grid18 summary").click()
+            p.locator(".cells18 .gap18").first.wait_for(state="visible", timeout=6000)
+            assert p.locator("[data-cell18]").count() == 121
             assert p.locator(".cells18 .gap18").count() > 0
             p.locator("[data-cell18='0']").click()
             assert "Cell 1 " in p.locator("#explain18").inner_text()
