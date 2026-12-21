@@ -306,7 +306,7 @@ def test_unique_triggers():
         for k in (folder / "triggers.yaml").read_text().splitlines()
         if not k.startswith(" ") and k.endswith(":")
     ]
-    assert len(names) == len(set(names)) == 100
+    assert len(names) == len(set(names)) == 110
     for p in (folder / "translations").glob("*.json"):
         assert set(names) == set(json.loads(p.read_text())["triggers"])
 

@@ -1,4 +1,76 @@
-# Fire Watch Global 1.5.1 manual
+# Fire Watch Global 1.6.0 manual
+
+## Updates in 1.6.0
+
+Explore conditional wind transport, satellite coverage and local incident evidence. Review personal air baselines, map recurring heat, simulate routing and replay changes with a themed command centre. Includes 110 visual triggers. New notification rules start off.
+
+### Start with the command centre
+
+The new Overview shows local data quality, a bearing and a 48-hour surface wind chart. Height encodes model speed, and the highlighted intervals indicate possible wind alignment. Selecting an hour opens Live map. Pick Everyday, Watch, Incident, Household or Wall display using the in-card selector. Turn on **Adaptive command centre** in the visual editor to prioritise the summary and shortcut as telemetry changes. It leaves the rest of your workspace intact. Automatic appearance inherits Home Assistant colours and typography. Manual colour modes remain available. Motion controls are user-started and respect reduced motion.
+
+### Interpret possible transport
+
+With optional forecasts enabled, Fire Watch checks up to 80 nearby eligible observations from the last six hours within 100 km. The first supported estimate in distance order is displayed. It assumes a hypothetical release now, then projects successive hourly surface winds at the monitored place onto the direction from that observation. It uses only the remaining part of the current hour. The configured minimum speed and alignment angle apply, with an upper angle limit of 60°. The comparison stops at a missing hour, calm or a turn outside the sector. The window requires both the faster and slower scenarios to reach the place within the available 48 hours.
+
+The ±25% speed variation is an illustrative sensitivity test. The times do not show when smoke was released, observed or guaranteed to arrive. The calculation does not resolve terrain, plume height, emissions or weather along the route. **Never use this estimate to determine whether a place is safe.** Missing data and fewer observations cannot establish that an incident has ended.
+
+In **Live map**, choose Animate wind or select an hour manually. The changing sectors reflect direction, gusts and turns. Now returns to the current forecast. This mode differs from Timeline, which follows archived observations. The historical density selector groups local observations into 0.05° cells. It retains the peak visible count per cell and local day, up to 2,400 cell-days within the 30-day or extended 365-day window. Select a three-month period to isolate seasonal patterns. A cell is neither an incident count nor a fire perimeter.
+
+![Illustrative wind map and historical observations](wind-16.png)
+
+### Compare incidents and observation coverage
+
+- **Incidents** combines the selected agency record, retained heat groups, acquisition span, satellite sources, documented time and geometry matches, and local review history. A joint match uses a representative detection within six hours of the record and inside the published geometry. Review dismissed and manual matches separately. The agency controls its status.
+- **Locations** shows shared current records among visible places, ordered by first recorded time where available. Each row includes distance and place-wide wind alignment. The order reflects collection history. It cannot demonstrate movement of fire or smoke.
+- **System** compares detections on the previous two complete UTC days. Directional trends require 24 usable hours on both days, matching satellites and equal numbers of occupied half-hour acquisition blocks per satellite. A change must reach both two detections and 30% of the earlier count. Other states distinguish recurring activity, intermittent observations and insufficient comparison. Reporting delay compares the acquisition time with first receipt at this installation. These feeds cannot identify every satellite pass or establish clear skies.
+- The **Coverage atlas** distinguishes potential coverage from successful feeds at your selected place. The world map works without a new provider request. Air quality can use local monitors and opt-in model data.
+
+### Connect regional warnings
+
+Under **Sources**, optionally select up to eight existing Home Assistant binary sensors that expose CAP warning fields. Choose sources you trust for your location. An active input needs a fresh report within one hour, an on state, Actual status, Alert or Update type, and valid timezone-aware onset or effective and expiry timestamps. Restored, cancelled, expired and malformed inputs cannot create an active warning. The dashboard shows provider attribution and event type. This bridge reads local entities. It does not authenticate the original publisher or create confirmed wildfire incidents. Existing agency feeds and MeteoAlarm handling remain independent.
+
+The regional review keeps the following sources available for comparison. Direct polling remains gated on licensing and verified update, cancellation and closure semantics.
+
+| Region | Evidence and integration decision |
+| --- | --- |
+| Europe | [Home Assistant MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/) can supply regional warnings. Use the existing dedicated input for forest-fire warnings. |
+| Canada | [Alberta wildfire status](https://open.canada.ca/data/en/dataset/d3231d3f-1a83-4af3-b3d4-8c105f0e4929) lists provincial coverage and licensing. The map alone does not validate a machine-readable closure lifecycle. |
+| Australia | [ACT warning feeds](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) need separation of dispatches, warnings and incident records. |
+| South America | [INPE open data](https://www.terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/index.html) offers observation products at several intervals. Existing previous-day coverage continues. |
+| Southeast Asia | [ASMC hotspot maps](https://asmc.asean.org/asmc-hotspot/) provide satellite context. Keep these distinct from incident records. |
+
+### Configure a monitor and track service
+
+In **Home safety** expand Suggested monitor mappings, then select a Home Assistant device in an empty Air profile in integration options. Automatic mapping runs when saving. It selects one numeric entity per supported channel, checking device class and units. To change the selection later, edit the individual channels. Unsupported, disabled or unavailable channels need review. Room and outdoor measurements are mapped separately. This works with entities already exposed to Home Assistant, without direct pairing or a vendor API. A consumer air monitor cannot replace a dedicated household alarm.
+
+Air response shows the median at this local hour across previous days, for this weekday at the same hour and for this season at the same hour. Each comparison needs five prior days. Indoor timing is the median lag of retained, distinct outside-first episodes. Sources cannot be inferred from lag alone. The household view also shows battery and communication checks, purifier reduction in percentage points per hour and the difference from comparable runs. Select Record filter service and confirm after physical maintenance. One record per fan per 24 hours is allowed. A subsequent comparable session may trigger recovery after a previous decline. Manual service dates remain separate. No switch or purifier is operated.
+
+### Edit zones and rehearse notifications
+
+Use **Live map → Edit** to move a numbered vertex by tapping its replacement position, change colour, draw up to four interior exclusions, or copy an existing zone. Interior rings must lie within their outer polygon without touching or intersecting other rings. GeoJSON Polygon imports and exports support holes. Copies and imports start without phone recipients.
+
+Select recipients for a positive custom zone and set a hold of 0–1,440 minutes. The visual entry trigger fires on crossing. The optional phone advisory waits for the hold, with cancellation on a coverage gap, interruption, edit or drop below threshold. Enable intelligence notices and select the intended phones in Notifications. The two new transport and coverage recovery switches start off. Rehearsal lets you choose a fictional event and local hour, then see target eligibility, sound and exclusion reasons. It never calls a notification service. Actual routing also evaluates cooldowns, duplicates, storage, profile and device policy.
+
+### Replay and new automations
+
+Timeline synchronises heat, agency events, particles, equipment, delivery decisions and automation events to the playback cursor. Select a lane's timestamp to jump to the most recent retained event in that lane. Archived winds and measured PM2.5 use the cursor. Missing intervals remain unknown.
+
+![Synchronised timeline using simulated observations](sync-16.png)
+
+| New visual trigger | Transition |
+| --- | --- |
+| `arrival_soon` | A supported conditional window enters the lead time, initially 120 minutes |
+| `arrival_changed` | The same source's estimated arrival changes by the configured margin, initially 30 minutes |
+| `activity_rising` | Increasing activity on a new comparable UTC day |
+| `coverage_declined` | Satellite coverage becomes incomplete or fewer sources are reporting |
+| `ingress_review` | A new sustained outdoor-first particle comparison merits review |
+| `rooms_elevated` | At least two current indoor measurements show sustained elevation |
+| `channel_restored` | A questionable monitor channel returns to reporting |
+| `service_recovery` | A comparable run recovers following recorded maintenance |
+| `shared_expanded` | Another active place joins an already shared agency record |
+| `zone_coverage_restored` | Satellite reporting recovers for configured custom zones |
+
+Testing includes synthetic inputs for 50 places, accelerated daily summaries over 730 days in eight time zones, browser widths from 320 to 3,840 pixels and mocked notification services. This does not validate handset delivery or any physical sensor model.
 
 ## Updates in 1.5.1
 
@@ -20,7 +92,7 @@ In **Timeline**, choose a time range and use Play to next event to pause on a no
 
 - On **Live map**, enable wind. The shaded sector widens with gusts and the change in direction between successive model hours. Use hourly controls to follow wind changes. Length is capped for display. The sector shows possible directions under surface wind assumptions. It cannot predict a plume boundary, spread, arrival or personal dose.
 - Compare recent satellite heat within 100 km and six hours, conditional wind alignment, model PM2.5, elevated outdoor PM2.5 and paired rises. Each indicator can be unknown. They share inputs, so their count is neither a probability nor a fire classification. A failed input can make a comparison unavailable.
-- In **Atmosphere**, choose a month and day in the exposure calendar. Durations require adjacent checks no more than three minutes apart on the same local day. The day records time aligned, time with at least one indoor elevation, peak current outdoor PM2.5, observed heat and agency counts, monitoring time and gaps. Counts are daily maxima of what was visible at a check. A blank day means no retained summary. Retention is 30 local calendar days, or 365 with extended history. Raw readings have separate limits.
+- In **Atmosphere**, choose a month and day in the exposure calendar. Durations require adjacent checks no more than three minutes apart with usable coverage. Intervals split at local midnight. The day records time aligned, time with at least one indoor elevation, peak current outdoor PM2.5, observed heat and agency counts, monitoring time and gaps. Counts are daily maxima of what was visible at a check. A blank day means no retained summary. Retention is 30 local calendar days, or 365 with extended history. Raw readings have separate limits.
 - Inspect the median one-hour forecast error by local daytime (06:00–18:00), night, three-month period and compass sector. The Air option for adjusted comparison starts off. With 24 matched errors in the forecast wind sector, it subtracts the median error and floors the display at zero. The original model value remains visible and drives existing thresholds.
 
 ### Household, monitors and purifiers

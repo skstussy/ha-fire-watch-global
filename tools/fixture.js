@@ -11,7 +11,7 @@ function demo(name,lat,lon,zone){
  });
  const Air=[11,13,16,16,21,28,24,17,14,9,12,8,8,12,15,19,22,23,26,20,14,11,9,7].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
  const Weather=[{t:base,temperature_2m:27,wind_direction_10m:318,wind_speed_10m:22,wind_gusts_10m:39,relative_humidity_2m:32,precipitation:0}];
- Weather.push(...Array.from({length:47},(_,i)=>({...Weather[0],t:base+(i+1)*3600,wind_direction_10m:(318+i*9)%360})));
+ Weather.push(...Array.from({length:47},(_,i)=>({...Weather[0],t:base+(i+1)*3600,wind_speed_10m:Math.round(18+8*Math.sin(i*.45)+4*Math.cos(i*.73)),wind_direction_10m:(318+i*9)%360})));
  Air.push(...Air.map(s=>({t:s.t+86400,pm2_5:s.pm2_5+4})));
  const outlook=Array.from({length:48},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,wind:Weather[i].wind_direction_10m,speed:Weather[i].wind_speed_10m,aligned:i<3||i>=17&&i<20||i>=33&&i<39}));
  const archive=Array.from({length:165},(_,i)=>({...Weather[0],wind_direction_10m:(318+i*16)%360,t:base-i*3600,pm:Air[i%12].pm2_5}));
@@ -48,7 +48,7 @@ function demo(name,lat,lon,zone){
  fwg.traces=[fwg.room_quality[1].spark];
  fwg.book={events:{'0-1':{start:now-24000,end:now-21200,below:now-20500,peak:43,name:'Living room',wind:320,heat:true}},days:{[Math.floor(now/86400)]:{pm:31,wind:29,agency:1}},scores:Object.fromEntries(Array.from({length:118},(_,j)=>[base-(j+1)*3600,[Math.round(5*Math.cos(j)),j*19%360,3]]))};
  points.forEach((p,i)=>p.received=Math.min(now,p.t+1800+(i%4)*60));
- fwg.review={version:'1.5.1',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:null,complete:48,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
+ fwg.review={version:'1.6.0',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:null,complete:48,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
  fwg.insight13={quality:{grade:2,reasons:['Local wind unverified'],sources:['NOAA-20','NOAA-21','MODIS'].map((key,i)=>({key,healthy:true,count:7+i,latest:now-2800*(i+1)}))},rooms:[{index:0,lag:900,rise:18.2,first:now-24000,recovery:2950},{index:1,lag:1800,rise:9.4,first:now-23100,recovery:2160}],scores:[7,30,90].map((days,i)=>({days,n:days*13,mae:3.5+i,bias:1.7-i})),alarms:3,reporting:3,shared:[]};
  fwg.review.screen.windows=[{start:base,end:base+10800,peak:1,highest:Math.max(...outlook.slice(0,3).map(h=>h.pm)),at:base+7200},{start:base+17*3600,end:base+20*3600,peak:2},{start:base+33*3600,end:base+39*3600,peak:1}];
  fwg.review.devices[0].summary=[{index:0,sessions:[[now-26800,now-21600,-8,-13,null]],delta:-13,runtime:5200}];
@@ -66,6 +66,8 @@ function demo(name,lat,lon,zone){
  fwg.watch={};fwg.frames=Array.from({length:12},(_,i)=>({t:now-(12-i)*3600,interval:3600,shapes:[{id:'Demo 17',published:now-(12-i)*3600-750,edge:21-i*.3,rings:[fwg.reports[0].rings[0].map(([x,y])=>[x+i*.004,y])]}]}));
  fwg.turn={angle:124,t:base+3600*15,aligned:true};
  fwg.trend={delta:1.5,rapid:false,sustained:false};fwg.room.push({key:'outdoor',value:9.6,t:now-120,entity:'sensor.garden',unit:'µg/m³'});
+ fwg.lens={arrival:{start:now+2580,end:now+4260,steps:[[now,318,22],[now+3600,327,23]],km:19.4,deg:318,at:now-3900,source:'NOAA-20'},full:true,trend:{label:'Recurring',hours:[24,24],counts:[18,21],blocks:[4,4]},feeds:['NOAA-20','NOAA-21','MODIS'].map((k,i)=>[k,true,now-400,now-3900-500*i,2,1980+i*30]),rooms:[0,1].map((index,i)=>({index,stats:[[22,6.3+i],[4,null],[8,7.4+i]],lag:1800+600*i,times:4})),devices:[],service:{},bulletins:[],shared:{},arrivalNotice:false,restoreNotice:false};
+ fwg.archive16={trail:[],shared:[],density:Object.fromEntries(points.slice(0,25).map((p,i)=>[i,[1,i%4,p.lon,p.lat,2+i%7]]))};
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');

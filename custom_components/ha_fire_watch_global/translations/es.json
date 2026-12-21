@@ -29,7 +29,9 @@
           "edge_threshold": "Umbral de distancia al perímetro (km)",
           "change_count": "Aumento respecto a las seis horas anteriores",
           "turn_angle": "Umbral de viento variable",
-          "duration15": "Duración diaria de alineación"
+          "duration15": "Duración diaria de alineación",
+          "arrival_lead": "Anticipación del transporte estimado",
+          "revision_min": "Cambio mínimo de la ventana"
         }
       },
       "sources": {
@@ -54,7 +56,8 @@
           "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
           "fwi": "Sensor local de previsiones FWI fechadas",
           "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
+          "bulletins": "Avisos CAP locales (hasta ocho)"
         }
       },
       "equipment": {
@@ -117,7 +120,11 @@
           "note4": "Monitor 4 · nota de calibración",
           "meter4": "Purificador 4 · energía acumulada",
           "meter5": "Purificador 5 · energía acumulada",
-          "meter6": "Purificador 6 · energía acumulada"
+          "meter6": "Purificador 6 · energía acumulada",
+          "discover16_1": "Asignar dispositivo al perfil vacío 1",
+          "discover16_2": "Asignar dispositivo al perfil vacío 2",
+          "discover16_3": "Asignar dispositivo al perfil vacío 3",
+          "discover16_4": "Asignar dispositivo al perfil vacío 4"
         }
       },
       "notifications": {
@@ -168,7 +175,9 @@
           "revision14": "Avisar de revisiones",
           "weekly": "Resumen del lunes",
           "combine15": "Agrupar avisos idénticos entre lugares",
-          "stage15": "Segundo recordatorio (minutos, 0 desactiva)"
+          "stage15": "Segundo recordatorio (minutos, 0 desactiva)",
+          "arrival_notice": "Avisar de posible transporte",
+          "restore_notice": "Avisar al recuperar cobertura"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -202,7 +211,9 @@
       "room_count": "Selecciona hasta ocho habitaciones adicionales.",
       "invalid_date": "Elige una fecha válida.",
       "purifier_count": "Elige hasta seis ventiladores.",
-      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos."
+      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos.",
+      "mapping16": "Borra los canales del perfil y elige un dispositivo compatible.",
+      "cap_limit": "Elige hasta ocho entradas."
     }
   },
   "options": {
@@ -234,7 +245,9 @@
           "edge_threshold": "Umbral de distancia al perímetro (km)",
           "change_count": "Aumento respecto a las seis horas anteriores",
           "turn_angle": "Umbral de viento variable",
-          "duration15": "Duración diaria de alineación"
+          "duration15": "Duración diaria de alineación",
+          "arrival_lead": "Anticipación del transporte estimado",
+          "revision_min": "Cambio mínimo de la ventana"
         }
       },
       "sources": {
@@ -259,7 +272,8 @@
           "openaq_station": "ID de ubicación OpenAQ · estación fija PM2.5",
           "fwi": "Sensor local de previsiones FWI fechadas",
           "discover": "Buscar estaciones OpenAQ a diario (comparte coordenadas redondeadas, requiere clave)",
-          "meteoalarm": "Sensor regional de avisos MeteoAlarm"
+          "meteoalarm": "Sensor regional de avisos MeteoAlarm",
+          "bulletins": "Avisos CAP locales (hasta ocho)"
         }
       },
       "equipment": {
@@ -322,7 +336,11 @@
           "note4": "Monitor 4 · nota de calibración",
           "meter4": "Purificador 4 · energía acumulada",
           "meter5": "Purificador 5 · energía acumulada",
-          "meter6": "Purificador 6 · energía acumulada"
+          "meter6": "Purificador 6 · energía acumulada",
+          "discover16_1": "Asignar dispositivo al perfil vacío 1",
+          "discover16_2": "Asignar dispositivo al perfil vacío 2",
+          "discover16_3": "Asignar dispositivo al perfil vacío 3",
+          "discover16_4": "Asignar dispositivo al perfil vacío 4"
         }
       },
       "notifications": {
@@ -373,7 +391,9 @@
           "revision14": "Avisar de revisiones",
           "weekly": "Resumen del lunes",
           "combine15": "Agrupar avisos idénticos entre lugares",
-          "stage15": "Segundo recordatorio (minutos, 0 desactiva)"
+          "stage15": "Segundo recordatorio (minutos, 0 desactiva)",
+          "arrival_notice": "Avisar de posible transporte",
+          "restore_notice": "Avisar al recuperar cobertura"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -407,7 +427,9 @@
       "room_count": "Selecciona hasta ocho habitaciones adicionales.",
       "invalid_date": "Elige una fecha válida.",
       "purifier_count": "Elige hasta seis ventiladores.",
-      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos."
+      "profile_channels": "Elija hasta doce canales distintos por monitor sin repetirlos.",
+      "mapping16": "Borra los canales del perfil y elige un dispositivo compatible.",
+      "cap_limit": "Elige hasta ocho entradas."
     }
   },
   "triggers": {
@@ -1305,6 +1327,96 @@
     "filter_due": {
       "name": "Revisar mantenimiento del purificador",
       "description": "Revisar mantenimiento del purificador.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "arrival_soon": {
+      "name": "Se acerca la ventana de transporte estimada",
+      "description": "Se acerca la ventana de transporte estimada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "arrival_changed": {
+      "name": "Cambio en la ventana estimada",
+      "description": "Cambio en la ventana estimada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "activity_rising": {
+      "name": "Más observaciones de calor en días comparables",
+      "description": "Más observaciones de calor en días comparables.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "coverage_declined": {
+      "name": "Menor cobertura satelital",
+      "description": "Menor cobertura satelital.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "ingress_review": {
+      "name": "Posible entrada de partículas",
+      "description": "Posible entrada de partículas.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "rooms_elevated": {
+      "name": "Aumento sostenido en varias habitaciones",
+      "description": "Aumento sostenido en varias habitaciones.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "channel_restored": {
+      "name": "Canal del monitor restablecido",
+      "description": "Canal del monitor restablecido.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "service_recovery": {
+      "name": "Recuperación del purificador tras el mantenimiento",
+      "description": "Recuperación del purificador tras el mantenimiento.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "shared_expanded": {
+      "name": "Otro lugar activo comparte el informe",
+      "description": "Otro lugar activo comparte el informe.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "zone_coverage_restored": {
+      "name": "Cobertura de zonas restablecida",
+      "description": "Cobertura de zonas restablecida.",
       "fields": {
         "device_id": {
           "name": "Lugar"

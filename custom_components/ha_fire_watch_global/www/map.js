@@ -102,13 +102,24 @@ export function plot(card, points, weather, tone) {
   }
  }
  if(card.view==='map'&&!card.cursor){
+   if(card.density16){
+    const cells=new Map();
+    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
+      if(card.density16>1&&season!==card.density16-2)continue;
+      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
+    }
+    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
+     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
+    }c.restore()
+   }
    for(const z of [...Object.values(card.d.studio?.zones||{}),card.sketch15].filter(Boolean)){
     const edit=z===card.sketch15;
     c.save();c.beginPath();
     for(const [x,y] of z.ring)c.lineTo(...pos(y,x));
     if(!edit)c.closePath();
-    c.strokeStyle=z.limit?card.paint[5]:card.paint[6];c.lineWidth=2;c.setLineDash(edit?[5,4]:z.limit?[]:[8,3]);c.stroke();
-    c.fillStyle=c.strokeStyle;c.globalAlpha=.13;c.fill();c.globalAlpha=1;
+    for(const ring of z.holes||[]){if(!ring.length)continue;c.moveTo(...pos(ring[0][1],ring[0][0]));for(const [x,y] of ring.slice(1))c.lineTo(...pos(y,x));c.closePath()}
+    c.strokeStyle=z.limit?[card.paint[5],card.paint[6],getComputedStyle(layer).getPropertyValue("--primary-color")||card.paint[5],getComputedStyle(layer).color][z.tone||0]:card.paint[6];c.lineWidth=2;c.setLineDash(edit?[5,4]:z.limit?[]:[8,3]);c.stroke();
+    c.fillStyle=c.strokeStyle;c.globalAlpha=.13;c.fill("evenodd");c.globalAlpha=1;
     if(edit)for(const [x,y] of z.ring){c.beginPath();c.arc(...pos(y,x),4,0,2*Math.PI);c.fill()}
     c.restore()
    }
@@ -144,6 +155,16 @@ export function plot(card, points, weather, tone) {
   }
  }
  if(card.view==='map'&&!card.cursor){
+   if(card.density16){
+    const cells=new Map();
+    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
+      if(card.density16>1&&season!==card.density16-2)continue;
+      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
+    }
+    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
+     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
+    }c.restore()
+   }
   const outline=(ring,ink,fill)=>{
    if(ring.length<3)return;
    c.beginPath();
@@ -172,6 +193,16 @@ export function plot(card, points, weather, tone) {
  }
  c.restore();
  if(card.view==='map'&&!card.cursor){
+   if(card.density16){
+    const cells=new Map();
+    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
+      if(card.density16>1&&season!==card.density16-2)continue;
+      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
+    }
+    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
+     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
+    }c.restore()
+   }
   c.save();
   const colors=[card.paint[5],card.paint[2],card.paint[3]];
   for(const [i,z] of (card.d.zones||[]).entries()){
@@ -291,7 +322,7 @@ export function plot(card, points, weather, tone) {
     a=Math.asin(Math.sin(l)*Math.cos(d)+Math.cos(l)*Math.sin(d)*Math.cos(h))/rad;
     b=wrap(lon+Math.atan2(Math.sin(h)*Math.sin(d)*Math.cos(l),Math.cos(d)-Math.sin(l)*Math.sin(a*rad))/rad)
    }else{a=Math.atan(Math.sinh(Math.PI*(1-2*(merc(lat)+y)/world)))/rad;b=wrap(lon+360*x/world)}
-   if(card.sketch15){if(card.sketch15.ring.length<64)card.sketch15.ring.push([b,a]);card.draw();return}
+   if(card.sketch15){const s=card.sketch15,r=s.hole==null?s.ring:s.holes[s.hole];if(s.vertex!=null){r[s.vertex]=[b,a];s.vertex=null}else if(r.length<64)r.push([b,a]);card.draw();return}
    if(card.line.length===2)card.line=[];
    card.line.push([a,b]);card.message='Select the end point.';
    if(card.line.length===2){

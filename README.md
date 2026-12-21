@@ -11,9 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.5 overview with simulated observations](docs/global-15.png)
+![Global 1.6 overview with simulated observations](docs/global-16.png)
 
-[Mobile preview](docs/mobile-15.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+[Mobile preview](docs/mobile-16.png) · [Wind and density](docs/wind-16.png) · [Playback](docs/sync-16.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.6.0
+
+Explore conditional wind transport, satellite coverage and local incident evidence. Review personal air baselines, map recurring heat, simulate routing and replay changes with a themed command centre. Includes 110 visual triggers. New notification rules start off.
+
+Use [the command centre](docs/MANUAL.md#start-with-the-command-centre) to review [wind assumptions](docs/MANUAL.md#interpret-possible-transport), [local CAP warning inputs](docs/MANUAL.md#connect-regional-warnings), [monitor discovery](docs/MANUAL.md#configure-a-monitor-and-track-service), [custom alert policies](docs/MANUAL.md#edit-zones-and-rehearse-notifications) and [the new triggers](docs/MANUAL.md#replay-and-new-automations). The dashboard follows the selected Home Assistant theme. All screenshots and preview observations are simulated.
 
 ## New in v1.5.1
 

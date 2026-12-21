@@ -1249,3 +1249,103 @@ def test_live_calendar151(browser):
     )
     assert "537 min" in p.locator(".calwrap15").inner_text()
     p.close()
+
+
+@pytest.mark.parametrize(
+    "width", [320, 360, 390, 480, 600, 768, 960, 1024, 1200, 1366, 1600, 1920, 2560, 3440, 3840]
+)
+def test_command16(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    p.set_default_timeout(9500)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator("#mode16").select_option("map")
+    assert p.locator(".bars16 button").count() == 48
+    p.evaluate("window.x16=document.querySelector('fire-watch-global')")
+    p.evaluate(
+        "x16.style.setProperty('--ha-card-background','#342316');x16.style.setProperty('--primary-text-color','#fffdfa');x16.draw()"
+    )
+    assert (
+        p.locator(".command16").evaluate(
+            "el=>getComputedStyle(el).getPropertyValue('--ha-card-background').trim()"
+        )
+        == "#342316"
+    )
+    assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    p.locator("#open16").click()
+    assert p.locator(".flow16 button").count() == 48
+    p.locator('[data-wind16="47"]').click()
+    assert p.evaluate("x16.wind11") == 47
+    p.locator("#windstop16").click()
+    p.locator("#density16").select_option("2")
+    assert p.evaluate("x16.density16===2")
+    assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    assert not errors
+    p.close()
+
+
+def test_wind_timer16(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("map")
+    p.locator("#windplay16").click()
+    p.wait_for_function("document.querySelector('fire-watch-global').wind11>=1", timeout=8000)
+    p.locator("#space15").select_option("house")
+    assert p.evaluate("!document.querySelector('fire-watch-global').clock16")
+    p.close()
+
+
+@pytest.mark.parametrize("kind", ["arrival16", "alarm", "official", "escalated", "restored16"])
+def test_rehearsal16(browser, kind):
+    p = browser.new_page(viewport={"width": 370, "height": 800})
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("overview")
+    p.evaluate(
+        """()=>{window.n16=0;const x=document.querySelector('fire-watch-global');x.h.callService=()=>n16++;x.d.simulation=[{number:1,excluded:[],normal:{},alarm:{}}];x.d.policy={quiet:[20,6],intelligent:true};x.d.lens.override=false}"""
+    )
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator("#drill16").select_option(kind)
+    p.locator("#hour16").select_option("22")
+    text = p.locator("#drill16").locator("xpath=ancestor::section").first.inner_text()
+    assert "no delivery" in text and ("Quiet hours" in text or "Rule off" in text)
+    assert p.evaluate("n16") == 0
+    p.close()
+
+
+def test_edit16(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("map")
+    p.locator("#sketch15").click()
+    p.locator("#zone15").fill("Reserve")
+    p.evaluate(
+        """()=>{const x=document.querySelector('fire-watch-global'),{longitude:a,latitude:b}=x.d.location;x.sketch15.ring=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[a+i*.01,b+j*.01]);x.draw()}"""
+    )
+    p.locator("#tone16").select_option("2")
+    p.locator("#hold16").fill("12")
+    p.locator("#hole16").click()
+    p.evaluate(
+        """()=>{const x=document.querySelector('fire-watch-global'),{longitude:a,latitude:b}=x.d.location;x.sketch15.holes[0]=[[-1,-1],[1,-1],[1,1]].map(([i,j])=>[a+i*.005,b+j*.005]);x.draw()}"""
+    )
+    p.locator("#hole16").click()
+    p.locator("#finish15").click()
+    p.locator("[data-edit16]").last.click()
+    assert p.locator("#tone16").input_value() == "2" and p.locator("#hold16").input_value() == "12"
+    p.locator("#drop16").click()
+    p.locator("#finish15").click()
+    p.locator("[data-copy16]").last.click()
+    p.locator("#finish15").click()
+    assert "Reserve copy" in p.locator(".zones15").inner_text()
+    p.close()
+
+
+def test_synced16(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("timeline")
+    p.locator("[data-jump16]:enabled").first.click()
+    assert p.locator(".lane16").count() == 6
+    assert p.evaluate("!!document.querySelector('fire-watch-global').cursor")
+    p.close()

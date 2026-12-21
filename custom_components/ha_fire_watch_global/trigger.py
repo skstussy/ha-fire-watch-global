@@ -133,5 +133,15 @@ async def async_get_triggers(hass):
             "property_joined",
             "duration_reached",
             "filter_due",
+            "arrival_soon",
+            "arrival_changed",
+            "activity_rising",
+            "coverage_declined",
+            "ingress_review",
+            "rooms_elevated",
+            "channel_restored",
+            "service_recovery",
+            "shared_expanded",
+            "zone_coverage_restored",
         )
     }

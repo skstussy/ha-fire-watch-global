@@ -206,7 +206,14 @@ async def deliver(
                 trace(rt, now, name, reason, device)
 
         if isinstance(routed.get("intelligence"), dict):
-            for ident in routed["intelligence"]:
+            routed["intelligence"] = dict(routed["intelligence"])
+            for ident in list(routed["intelligence"]):
+                if ident.startswith("area16:") and device not in rt.data.get("studio", {}).get(
+                    "zones", {}
+                ).get(ident[7:], {}).get("route", []):
+                    trace(rt, now, ident, "Zone excluded", device)
+                    del routed["intelligence"][ident]
+                    continue
                 why = decision(
                     opts,
                     ident,

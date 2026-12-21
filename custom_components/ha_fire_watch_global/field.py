@@ -111,7 +111,58 @@ def validate_field(h, identity):
     for z in h.get("zones", {}).values():
         require(isinstance(z, dict) and type(z.get("limit")) is int and 0 <= z["limit"] <= 100)
         require(isinstance(identity, list) and len(identity) == 3)
-        valid_zone(z.get("ring"), {"latitude": identity[0], "longitude": identity[1]}, identity[2])
+        location = {"latitude": identity[0], "longitude": identity[1]}
+        valid_zone(z.get("ring"), location, identity[2])
+        validate_policy(z)
+        valid_holes(z["ring"], z.get("holes", []), location, identity[2])
+
+
+def valid_holes(outer, holes, location, radius):
+    if not isinstance(holes, list) or len(holes) > 4:
+        raise ValueError
+    x = location["longitude"]
+
+    def project(r):
+        return [(unwrap(a, x), b) for a, b in r]
+
+    def crosses(a, b):
+        def side(p, q, r):
+            return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+        for p, q in pairwise(a + [a[0]]):
+            for u, v in pairwise(b + [b[0]]):
+                if any(
+                    max(p[i], q[i]) < min(u[i], v[i]) or max(u[i], v[i]) < min(p[i], q[i])
+                    for i in [0, 1]
+                ):
+                    continue
+                if side(p, q, u) * side(p, q, v) <= 0 and side(u, v, p) * side(u, v, q) <= 0:
+                    return True
+        return False
+
+    ring = project(outer)
+    seen = []
+    for inner in holes:
+        h = project(valid_zone(inner, location, radius))
+        if (
+            not inside(*h[0], ring)
+            or crosses(h, ring)
+            or any(inside(*h[0], a) or inside(*a[0], h) or crosses(a, h) for a in seen)
+        ):
+            raise ValueError
+        seen.append(h)
+    return holes
+
+
+def validate_policy(z):
+    if (
+        z.get("tone", 0) not in range(4)
+        or type(z.get("hold", 0)) is not int
+        or not 0 <= z.get("hold", 0) <= 1440
+        or not isinstance(z.get("route", []), list)
+        or not all(type(n) is int and n > 0 for n in z.get("route", []))
+    ):
+        raise ValueError
 
 
 def edit_field(d, msg, now):
@@ -152,25 +203,40 @@ def edit_field(d, msg, now):
         limit = msg.get("delay")
         if type(limit) is not int or not 0 <= limit <= 100:
             raise ValueError
+        route = msg.get("numbers", [])
+        if any(n not in [a.get("history_number") for a in d.get("simulation", [])] for n in route):
+            raise ValueError
+        policy = {"tone": msg.get("tone", 0), "hold": msg.get("hold", 0), "route": route}
+        validate_policy(policy)
         zones[key] = {
+            **policy,
             "ring": valid_zone(msg.get("vertices"), d["location"], d["radius"]),
             "limit": limit,
             "since": now,
         }
+        zones[key]["holes"] = valid_holes(
+            zones[key]["ring"], msg.get("holes", []), d["location"], d["radius"]
+        )
+    d["book"].get("lens", {}).pop("zones", None)
     log.pop("zone_state", None)
 
 
 def polygon_counts(zones, points, now):
     shapes = []
+    inner = {}
     for name, z in zones.items():
         center = z["ring"][0][0]
+        inner[name] = [[(unwrap(a, center), b) for a, b in hole] for hole in z.get("holes", [])]
         shapes.append((name, z["limit"], center, [(unwrap(a, center), b) for a, b in z["ring"]]))
     hits = {name: [] for name, n, *_ in shapes if n}
     for p in points:
         if not 0 <= now - p["t"] <= DAY or "lon" not in p:
             continue
         matches = [
-            (k, n) for k, n, x, ring in shapes if inside(unwrap(p["lon"], x), p["lat"], ring)
+            (k, n)
+            for k, n, x, ring in shapes
+            if inside(unwrap(p["lon"], x), p["lat"], ring)
+            and not any(inside(unwrap(p["lon"], x), p["lat"], h) for h in inner[k])
         ]
         if any(n == 0 for k, n in matches):
             continue

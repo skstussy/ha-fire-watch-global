@@ -244,6 +244,13 @@ def schema(hass, old):
     )
     fields.update(
         {
+            optional("bulletins"): selector(
+                {"entity": {"filter": {"domain": "binary_sensor"}, "multiple": True}}
+            ),
+            field("arrival_lead", 120): num(5, 1440, "min"),
+            field("revision_min", 30): num(10, 360, "min"),
+            field("arrival_notice", False): bool,
+            field("restore_notice", False): bool,
             field("weekly", False): bool,
             field("stage15", 0): num(0, 1440, "min"),
             field("adjust", False): bool,
@@ -271,6 +278,8 @@ def schema(hass, old):
                 {"entity": {"filter": {"domain": "sensor", "device_class": "energy"}}}
             )
         fields[optional(f"filter{i}")] = selector({"date": {}})
+    for i in range(1, 5):
+        fields[optional(f"discover16_{i}")] = selector({"device": {}})
     return vol.Schema(fields)
 
 
@@ -344,6 +353,21 @@ async def validate(hass, values):
         )
         if values.get(k)
     ]
+    if len(values.get("bulletins", [])) > 8:
+        return {"bulletins": "cap_limit"}
+    for i in range(1, 5):
+        if device := values.pop(f"discover16_{i}", None):
+            from homeassistant.helpers import entity_registry as er
+
+            from .lens import suggest
+
+            entities = er.async_entries_for_device(er.async_get(hass), device)
+            channels = suggest(
+                hass.states, [entry.entity_id for entry in entities if not entry.disabled_by]
+            )
+            if not channels or values.get(f"channels{i}"):
+                return {f"discover16_{i}": "mapping16"}
+            values[f"channels{i}"] = channels
     assigned = set()
     for i in range(1, 5):
         key = f"channels{i}"
@@ -388,11 +412,13 @@ FIELDS["air"] += " monitor_delta reduction fan_energy " + " ".join(
     f"monitor{i} channels{i} compare{i}" for i in range(1, 5)
 )
 FIELDS["zones"] += " turn_angle"
+FIELDS["air"] += " " + " ".join(f"discover16_{i}" for i in range(1, 5))
 FIELDS["air"] += " adjust tariff loss " + " ".join(
     [*(f"meter{i}" for i in range(2, 7)), *(f"note{i}" for i in range(1, 5))]
 )
 FIELDS["equipment"] += " " + " ".join(f"filter{i}" for i in range(1, 7))
-FIELDS["zones"] += " duration15"
+FIELDS["zones"] += " duration15 arrival_lead revision_min"
+FIELDS["sources"] += " bulletins"
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}
 
 

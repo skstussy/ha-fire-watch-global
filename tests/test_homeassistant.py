@@ -70,6 +70,7 @@ async def test_install(tmp_path):
                     if page == "notifications":
                         assert not values.get("phones") and not values.get("alarm_notify")
                         assert not any(values.get(k) for k in ("combine15", "stage15", "weekly"))
+                        assert not values["arrival_notice"] and not values["restore_notice"]
                         assert not values["daily14"] and not values["revision14"]
                     result = await configure(
                         result["flow_id"], values | (changes or {}).get(page, {})

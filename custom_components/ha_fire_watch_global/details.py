@@ -129,6 +129,7 @@ def layers(hass, connection, msg):
                         "graded_models",
                         "journey",
                         "field",
+                        "lens",
                     )
                 },
                 "events": {
@@ -139,6 +140,11 @@ def layers(hass, connection, msg):
                     }
                     for k, v in d.get("book", {}).get("events", {}).items()
                 },
+            },
+            "archive16": {
+                k: v
+                for k, v in d.get("book", {}).get("lens", {}).items()
+                if k in ("trail", "shared", "density")
             },
             "log15": {
                 k: v
@@ -186,6 +192,7 @@ def layers(hass, connection, msg):
                 "escalate",
                 "polygon",
                 "remove_polygon",
+                "service16",
                 "associate",
             ]
         ),
@@ -196,6 +203,9 @@ def layers(hass, connection, msg):
         vol.Optional("expected"): list,
         vol.Optional("label"): str,
         vol.Optional("note"): str,
+        vol.Optional("holes"): [[[vol.Coerce(float)]]],
+        vol.Optional("tone"): int,
+        vol.Optional("hold"): int,
         vol.Optional("vertices"): [[vol.Coerce(float)]],
         vol.Optional("area"): [vol.Coerce(float)],
     }
@@ -230,7 +240,13 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            if msg["action"] in ("polygon", "remove_polygon", "associate"):
+            if msg["action"] == "service16":
+                from .lens import service
+
+                draft.update(book=deepcopy(rt.data["book"]), lens=deepcopy(rt.data["lens"]))
+                service(draft, msg["uid"], int(time()))
+                draft["lens"]["service"] = draft["book"]["lens"]["service"]
+            elif msg["action"] in ("polygon", "remove_polygon", "associate"):
                 from .field import associations, edit_field
 
                 draft.update(
@@ -314,7 +330,7 @@ async def edit_watch(hass, connection, msg):
         if ok and (
             changed
             or msg["action"]
-            in ("annotate", "mask", "unmask", "polygon", "remove_polygon", "associate")
+            in ("annotate", "mask", "unmask", "polygon", "remove_polygon", "associate", "service16")
         ):
             rt.revision += 1
         for cb in list(rt.listeners):

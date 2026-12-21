@@ -6,6 +6,7 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
+from . import lens
 from .alerts import decision, deliver, previews, record, trace
 from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
@@ -173,6 +174,13 @@ class Watch:
             self.data.update(book=old.get("book", {}), masks=old.get("masks", {}))
             prior_sources = old.get("journey_sources")
             sources = self.journey_sources()
+            if prior_sources != sources:
+                memory = self.data["book"].get("lens", {})
+                if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
+                    for name in ["baseline", "lags", "density", "density_at"]:
+                        memory.pop(name, None)
+                if not isinstance(prior_sources, list) or prior_sources[5:6] != sources[5:6]:
+                    memory.pop("service", None)
             if prior_sources != sources:
                 if isinstance(prior_sources, list) and prior_sources[:10] == sources[:10]:
                     log = self.data["book"].get("journey", {})
@@ -601,6 +609,7 @@ class Watch:
         )
         signals += summarise(self, now, evidence, state)
         signals += advance(self, now, evidence, state, signals)
+        signals += lens.inspect(self, now, evidence, signals)
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
         if signals or events7:
@@ -716,6 +725,7 @@ class Watch:
             and (local - start) % 24 >= (end - start) % 24
         ):
             parts["intelligence"] = candidates(self.data, events7, self.opt)
+            parts["intelligence"].update(self.notices16)
             if self.opt.get("stage_sat") and "multi_satellite" in signals:
                 parts["intelligence"]["stage_sat"] = (
                     "Multiple satellite sources in a recent heat group. Fire unconfirmed."
@@ -747,6 +757,7 @@ class Watch:
         state["quality"] = quality
         if (
             not persist
+            and not self.notices16
             and not changed
             and not reminders
             and not signals
@@ -819,6 +830,8 @@ class Watch:
                                 and self.opt.get(ident)
                                 and bool(original[ident] & current)
                             )
+                        elif ident.startswith("area16:") or ident in ("arrival16", "restored16"):
+                            valid = False
                         else:
                             valid = still_current(ident, self.data, state, now)
                         if valid:
@@ -1060,6 +1073,7 @@ def validate_history(doc):
             raise TypeError("Invalid saved collection")
     book = doc.get("book", {})
     validate(book.get("journey", {}))
+    lens.validate(book.get("lens", {}))
     validate_field(book.get("field", {}), doc.get("identity"))
     for key in (
         "days",

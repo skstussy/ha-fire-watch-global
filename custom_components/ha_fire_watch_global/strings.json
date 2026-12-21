@@ -29,7 +29,9 @@
           "edge_threshold": "Boundary crossing distance (km)",
           "change_count": "Increase over previous six hours",
           "turn_angle": "Variable wind threshold",
-          "duration15": "Daily alignment duration"
+          "duration15": "Daily alignment duration",
+          "arrival_lead": "Estimated transport lead time",
+          "revision_min": "Minimum transport window change"
         }
       },
       "sources": {
@@ -54,7 +56,8 @@
           "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
           "fwi": "Local forecast sensor with dated FWI values",
           "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+          "meteoalarm": "Local MeteoAlarm regional warning sensor",
+          "bulletins": "Local CAP warning inputs (up to eight)"
         }
       },
       "equipment": {
@@ -117,7 +120,11 @@
           "note4": "Monitor 4 · calibration note",
           "meter4": "Purifier 4 · cumulative energy",
           "meter5": "Purifier 5 · cumulative energy",
-          "meter6": "Purifier 6 · cumulative energy"
+          "meter6": "Purifier 6 · cumulative energy",
+          "discover16_1": "Auto-map a device to empty profile 1",
+          "discover16_2": "Auto-map a device to empty profile 2",
+          "discover16_3": "Auto-map a device to empty profile 3",
+          "discover16_4": "Auto-map a device to empty profile 4"
         }
       },
       "notifications": {
@@ -168,7 +175,9 @@
           "revision14": "Notify forecast revisions",
           "weekly": "Monday summary at briefing hour",
           "combine15": "Group identical agency updates across places",
-          "stage15": "Second follow-up after first (minutes, 0 disables)"
+          "stage15": "Second follow-up after first (minutes, 0 disables)",
+          "arrival_notice": "Notify on conditional transport (intelligence)",
+          "restore_notice": "Notify when satellite reporting resumes (intelligence)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -202,7 +211,9 @@
       "room_count": "Select at most eight additional rooms.",
       "invalid_date": "Choose a valid date.",
       "purifier_count": "Select up to six fans.",
-      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles."
+      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles.",
+      "mapping16": "Clear manual channels for this profile and choose a device with a supported numeric sensor.",
+      "cap_limit": "Choose up to eight inputs."
     }
   },
   "options": {
@@ -234,7 +245,9 @@
           "edge_threshold": "Boundary crossing distance (km)",
           "change_count": "Increase over previous six hours",
           "turn_angle": "Variable wind threshold",
-          "duration15": "Daily alignment duration"
+          "duration15": "Daily alignment duration",
+          "arrival_lead": "Estimated transport lead time",
+          "revision_min": "Minimum transport window change"
         }
       },
       "sources": {
@@ -259,7 +272,8 @@
           "openaq_station": "OpenAQ location ID · fixed PM2.5 station",
           "fwi": "Local forecast sensor with dated FWI values",
           "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
-          "meteoalarm": "Local MeteoAlarm regional warning sensor"
+          "meteoalarm": "Local MeteoAlarm regional warning sensor",
+          "bulletins": "Local CAP warning inputs (up to eight)"
         }
       },
       "equipment": {
@@ -322,7 +336,11 @@
           "note4": "Monitor 4 · calibration note",
           "meter4": "Purifier 4 · cumulative energy",
           "meter5": "Purifier 5 · cumulative energy",
-          "meter6": "Purifier 6 · cumulative energy"
+          "meter6": "Purifier 6 · cumulative energy",
+          "discover16_1": "Auto-map a device to empty profile 1",
+          "discover16_2": "Auto-map a device to empty profile 2",
+          "discover16_3": "Auto-map a device to empty profile 3",
+          "discover16_4": "Auto-map a device to empty profile 4"
         }
       },
       "notifications": {
@@ -373,7 +391,9 @@
           "revision14": "Notify forecast revisions",
           "weekly": "Monday summary at briefing hour",
           "combine15": "Group identical agency updates across places",
-          "stage15": "Second follow-up after first (minutes, 0 disables)"
+          "stage15": "Second follow-up after first (minutes, 0 disables)",
+          "arrival_notice": "Notify on conditional transport (intelligence)",
+          "restore_notice": "Notify when satellite reporting resumes (intelligence)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -407,7 +427,9 @@
       "room_count": "Select at most eight additional rooms.",
       "invalid_date": "Choose a valid date.",
       "purifier_count": "Select up to six fans.",
-      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles."
+      "profile_channels": "Choose up to twelve distinct channels per monitor. Do not repeat a channel across profiles.",
+      "mapping16": "Clear manual channels for this profile and choose a device with a supported numeric sensor.",
+      "cap_limit": "Choose up to eight inputs."
     }
   },
   "triggers": {
@@ -1305,6 +1327,96 @@
     "filter_due": {
       "name": "Purifier service review due",
       "description": "Purifier service review due.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "arrival_soon": {
+      "name": "Conditional transport window approaching",
+      "description": "Conditional transport window approaching.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "arrival_changed": {
+      "name": "Conditional transport window revised",
+      "description": "Conditional transport window revised.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "activity_rising": {
+      "name": "More heat observations on comparable days",
+      "description": "More heat observations on comparable days.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "coverage_declined": {
+      "name": "Satellite reporting deteriorated",
+      "description": "Satellite reporting deteriorated.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "ingress_review": {
+      "name": "Possible particle infiltration to review",
+      "description": "Possible particle infiltration to review.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "rooms_elevated": {
+      "name": "Sustained elevation in multiple rooms",
+      "description": "Sustained elevation in multiple rooms.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "channel_restored": {
+      "name": "Monitor channel reporting restored",
+      "description": "Monitor channel reporting restored.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "service_recovery": {
+      "name": "Purifier reduction recovered after service",
+      "description": "Purifier reduction recovered after service.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "shared_expanded": {
+      "name": "Shared agency report gained another active place",
+      "description": "Shared agency report gained another active place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "zone_coverage_restored": {
+      "name": "Satellite coverage for monitoring zones restored",
+      "description": "Satellite coverage for monitoring zones restored.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"
