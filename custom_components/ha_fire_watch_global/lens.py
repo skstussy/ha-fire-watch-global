@@ -48,6 +48,7 @@ def wind_path(p, weather, now, angle, minimum):
                 "source": p["source"],
                 "km": round(target, 1),
                 "deg": round(p["deg"]),
+                "point": p["id"],
                 "origin": p.get("group") or p["id"],
                 "at": p["t"],
             }
@@ -56,11 +57,15 @@ def wind_path(p, weather, now, angle, minimum):
     return None
 
 
+def rank(p):
+    return p["km"], -p["t"], p["source"], p["id"], p["deg"], p.get("group") or ""
+
+
 def arrival(d, points, now, full):
     if not full or not available(d["health"].get("Weather"), now):
         return None
     weather = {r["t"]: r for r in d["Weather"]}
-    for p in sorted(points, key=lambda r: (r["km"], -r["t"])):
+    for p in sorted(points, key=rank):
         if row := wind_path(p, weather, now, d.get("angle", 30), d.get("wind_min", 5)):
             return row
     return None
@@ -437,13 +442,26 @@ def inspect(rt, now, evidence, events):
             and previous.get("wind")
             and (not same or old["start"] - previous["time"] > notice)
         ):
-            emit("arrival_soon", start=window["start"], end=window["end"])
+            emit(
+                "arrival_soon",
+                ranking="nearest",
+                origin=window["origin"],
+                start=window["start"],
+                end=window["end"],
+            )
         if (
             same
             and max(abs(old[k] - window[k]) for k in ("start", "end"))
             >= opt.get("revision_min", 30) * 60
         ):
-            emit("arrival_changed", before=old["start"], start=window["start"], end=window["end"])
+            emit(
+                "arrival_changed",
+                ranking="nearest",
+                origin=window["origin"],
+                before=old["start"],
+                start=window["start"],
+                end=window["end"],
+            )
     track["wind"] = available(d["health"].get("Weather"), now)
     if (
         full

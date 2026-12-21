@@ -1485,3 +1485,25 @@ def test_trial_inner17(browser):
         "article strong"
     ).all_inner_texts() == ["Quiet hours", "Eligible"]
     p.close()
+
+
+@pytest.mark.parametrize("view", ["map", "timeline"])
+def test_deferred_ha_card(browser, view):
+    p = browser.new_page(viewport={"width": 1280, "height": 740})
+    p.add_init_script("""customElements.define('ha-card',class extends HTMLElement{
+      constructor(){super();this.attachShadow({mode:'open'})}
+      connectedCallback(){queueMicrotask(()=>this.shadowRoot.innerHTML='<slot></slot>')}
+    })""")
+    p.goto(preview().as_uri())
+    p.locator(f'[data-do="view-{view}"]').click()
+    p.locator(".pin").first.wait_for(timeout=5000)
+    m = p.locator(".map canvas").first
+    assert m.evaluate(
+        "c=>c.width>=c.clientWidth && c.getContext('2d').getImageData(5,5,1,1).data[3]>0"
+    )
+    m.evaluate("c=>c.scrollIntoView({block:'center'})")
+    y = p.evaluate("scrollY")
+    p.locator('[data-do="rings"]').click()
+    p.locator(".pin").first.wait_for(timeout=5000)
+    assert y > 0 and abs(p.evaluate("scrollY") - y) < 4
+    p.close()

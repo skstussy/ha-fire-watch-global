@@ -12,10 +12,10 @@ def main():
     demo = build()
     folder = ROOT / "custom_components/ha_fire_watch_global"
     manifest = json.loads((folder / "manifest.json").read_text())
-    assert manifest["version"] == "1.7.0"
+    assert manifest["version"] == "1.7.1"
     assert (folder / "strings.json").read_bytes() == (folder / "translations/en.json").read_bytes()
     assert (folder / "brand/icon.png").read_bytes().startswith(b"\x89PNG")
-    bundle = demo.parent / "fire-watch-global-1.7.0.zip"
+    bundle = demo.parent / "fire-watch-global-1.7.1.zip"
     with ZipFile(bundle, "w") as archive:
         files = [ROOT / f for f in ("LICENSE", "README.md", "docs/MANUAL.md")]
         for p in sorted([*files, *folder.rglob("*")]):

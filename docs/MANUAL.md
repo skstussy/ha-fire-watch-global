@@ -1,4 +1,8 @@
-# Fire Watch Global 1.7.0 manual
+# Fire Watch Global 1.7.1 manual
+
+## Updates in 1.7.1
+
+Repairs map drawing when Home Assistant loads the card asynchronously and preserves scroll position during refresh and playback. Uses unrounded distances and stable ties. The overview, map and arrival triggers follow the nearest aligned group. Wind paths and frozen outdoor comparisons use the earliest conditional start. Lead events include newly qualifying groups and counts. Particle events carry the original source, sample time and current gaps. A rise cannot identify smoke. Fixes late samples, room continuity, satellite-only assessment, monitor hour counts and interrupted fan runs.
 
 ## Updates in 1.7.0
 

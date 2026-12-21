@@ -7,7 +7,7 @@ from statistics import median
 
 from .analysis import explicit_time
 from .core import DAY, available
-from .lens import wind_path
+from .lens import rank, wind_path
 
 LABELS = ("Industrial", "Agricultural", "Other", "Unreviewed")
 
@@ -47,13 +47,13 @@ def paths(d, points, now):
         return []
     met = {r["t"]: r for r in d["Weather"]}
     found = {}
-    for p in points:
+    for p in sorted(points, key=rank):
         k = p.get("group") or p["id"]
-        if k in found and p["km"] >= found[k]["km"]:
+        if k in found:
             continue
         if r := wind_path(p, met, now, d.get("angle", 30), d.get("wind_min", 5)):
             found[k] = r
-    return sorted(found.values(), key=lambda v: (v["start"], v["km"], -v["at"]))
+    return sorted(found.values(), key=lambda v: v["start"])
 
 
 def verify(h, now, windows, outside, enabled):
@@ -73,6 +73,7 @@ def verify(h, now, windows, outside, enabled):
             log.append([start, end, base, pending[4], pending[5]])
             del log[:-60]
             del h["pending"]
+            h.pop("frozen", None)
     if (
         enabled
         and windows
@@ -81,6 +82,7 @@ def verify(h, now, windows, outside, enabled):
         and (not log or now - log[-1][1] >= 3600)
     ):
         r = windows[0]
+        h["frozen"] = {k: r[k] for k in ("origin", "point", "source", "at") if k in r}
         h["pending"] = [r["start"], r["end"], *outside, 0, 0]
     good = [a for a in log if a[3] >= 2]
     return {
@@ -89,6 +91,8 @@ def verify(h, now, windows, outside, enabled):
         "excluded": len(log) - len(good),
         "last": log[-5:],
         "next": h.get("pending"),
+        "ranking": "earliest",
+        "source": h.get("frozen", {}),
     }, rise
 
 
@@ -130,6 +134,7 @@ def channels(d, h, now):
         key = str(m["slot"])
         rec = h.setdefault("meters", {}).setdefault(key, {"start": now, "hours": [], "last": {}})
         rec["hours"] = [x for x in rec["hours"] if 0 <= now // 3600 - x < 168]
+        measured = set()
         changes = []
         flags = []
         ok = 0
@@ -146,6 +151,9 @@ def channels(d, h, now):
             elif v["quality"] != "Reporting" or value is None or not t:
                 flags.append([i, v["quality"]])
             else:
+                if not 0 <= now - t < 7 * DAY:
+                    continue
+                measured.add(t // 3600)
                 ok += 1
                 if old and old[2] == v["unit"] and 0 < t - old[0] <= 900:
                     delta = round(value - old[1], 3)
@@ -155,8 +163,10 @@ def channels(d, h, now):
                         changes.append([channel, delta, v["unit"], t])
                 rec["last"][str(i)] = [t, value, v["unit"]]
         seen.clear()
-        if ok and ok == len(m["values"]) and now // 3600 not in rec["hours"]:
-            rec["hours"].append(now // 3600)
+        if ok and ok == len(m["values"]) and len(measured) == 1:
+            hour = measured.pop()
+            if now // 3600 - hour < 168 and hour not in rec["hours"]:
+                rec["hours"].append(hour)
         if any(x[0] == "pm25" and x[1] >= 5 for x in changes):
             rec["change"] = [now, changes]
         faults.extend(f"{key}.{i + 1} {label}" for i, label in flags)
@@ -183,9 +193,12 @@ def lab(d, h, states, opt, now):
             if sensor and sensor.state == "on" and not sensor.attributes.get("restored")
             else None
         )
-        if type(pct) not in (int, float) or not 0 < pct <= 100:
-            continue
         series = data.setdefault(str(i), [])
+        if type(pct) not in (int, float) or not 0 < pct <= 100:
+            if series and series[-1][1] != 0:
+                series.append([now, 0, now])
+                del series[:-160]
+            continue
         if series and series[-1][1] == pct and 0 <= now - series[-1][2] <= 180:
             series[-1][2] = now
         else:
@@ -199,7 +212,7 @@ def lab(d, h, states, opt, now):
             (
                 pct
                 for start, pct, end in data.get(str(r["fan"]), [])
-                if start <= r["start"] and end >= r["end"] - 90 and end > start
+                if pct and start <= r["start"] and end >= r["end"] and end > start
             ),
             0,
         )
@@ -238,6 +251,8 @@ def evaluate(rt, now, evidence):
         ),
         None,
     )
+    pending = list(h.get("pending", []))
+    frozen = h.get("frozen", {})
     score, rise = verify(h, now, windows, out, True)
     monitors, flags = channels(d, h, now)
     reports = [
@@ -276,12 +291,30 @@ def evaluate(rt, now, evidence):
     gaps = []
     if not lens["full"]:
         gaps.append("Satellite coverage")
-    if not available(d["health"].get("Weather"), now) or not any(
-        r["t"] <= now < r["t"] + 3600
-        and r.get("wind_direction_10m") is not None
-        and r.get("wind_speed_10m") is not None
-        for r in d.get("Weather", [])
+    meta = d["health"].get("Weather")
+    wind_enabled = d.get("models", True)
+    wind_status = (
+        "disabled"
+        if not wind_enabled
+        else "unconfigured"
+        if not meta
+        else "failed"
+        if meta.get("error")
+        else "current"
+        if available(meta, now)
+        else "late"
+    )
+    if wind_enabled and (
+        wind_status != "current"
+        or not any(
+            r["t"] <= now < r["t"] + 3600
+            and r.get("wind_direction_10m") is not None
+            and r.get("wind_speed_10m") is not None
+            for r in d.get("Weather", [])
+        )
     ):
+        if wind_status == "current":
+            wind_status = "late"
         gaps.append("Wind")
     if any(r["status"] != "current" for r in rooms) or issues:
         gaps.append("Household")
@@ -305,6 +338,12 @@ def evaluate(rt, now, evidence):
     current = {
         "t": now,
         "near": lead,
+        "enabled": wind_enabled,
+        "rooms": {
+            i: r["key"]
+            for i, r in enumerate(rooms)
+            if r["status"] == "current" and r.get("value") is not None
+        },
         "above": high,
         "slow": d["evolution"]["late"],
         "weak": weak,
@@ -323,20 +362,47 @@ def evaluate(rt, now, evidence):
             d["event_fields"][key] = {"at": now, "previous": old, "current": value}
             signals.append(key)
 
-    comparable = prior and not gaps and not prior["gaps"]
+    comparable = prior and prior["enabled"] == wind_enabled and not gaps and not prior["gaps"]
     if comparable and len(factors) != len(prior["factors"]):
         emit(
             "assessment_up" if len(factors) > len(prior["factors"]) else "assessment_down",
             prior["factors"],
             factors,
         )
-    if prior and not any(k in gaps + prior["gaps"] for k in ("Satellite coverage", "Wind")):
+    if (
+        prior
+        and wind_enabled
+        and prior["enabled"]
+        and not any(k in gaps + prior["gaps"] for k in ("Satellite coverage", "Wind"))
+    ):
         if len(windows) >= 2 > prior["count"]:
             emit("aligned_sources", prior["count"], len(windows))
         if set(lead) - set(prior["near"]):
-            emit("source_near", prior["near"][:12], lead[:12])
+            added = sorted(set(lead) - set(prior["near"]))
+            emit(
+                "source_near",
+                prior["near"][:12],
+                (added + [x for x in lead if x not in added])[:12],
+            )
+            d["event_fields"]["source_near"].update(
+                added=added,
+                total=len(lead),
+                omitted=max(0, len(lead) - 12),
+                ranking="all qualifying groups",
+            )
     if rise and out:
-        emit("window_rise", score["next"][3], out[1])
+        emit("window_rise", pending[3], out[1])
+        if prior:
+            d["event_fields"]["window_rise"].update(
+                frozen=frozen,
+                start=pending[0],
+                end=pending[1],
+                sample_at=out[0],
+                gaps=gaps,
+                provisional=bool(gaps or not frozen or not wind_enabled),
+                ranking="earliest",
+                attribution="unverified",
+            )
     for key, topic in [
         ("above", "room_above"),
         ("slow", "room_slow"),
@@ -345,7 +411,15 @@ def evaluate(rt, now, evidence):
         ("issues", "readiness_drop"),
     ]:
         if prior and set(current[key]) - set(previous[key]):
-            if key in ("above", "slow") and "Household" in prior["gaps"]:
+            if key in ("above", "slow"):
+                eligible = [
+                    i
+                    for i in current[key]
+                    if i in current["rooms"] and current["rooms"][i] == prior["rooms"].get(i)
+                ]
+                if not set(eligible) - set(previous[key]):
+                    continue
+                emit(topic, previous[key], eligible)
                 continue
             emit(topic, previous[key], current[key])
     if not changes or changes[-1][1:] != [factors, gaps]:
@@ -354,6 +428,7 @@ def evaluate(rt, now, evidence):
         rt.revision += 1
     d["pulse"] = {
         "at": now,
+        "wind_status": wind_status,
         "date": datetime.fromtimestamp(now, rt.zone).date().toordinal(),
         "factors": factors,
         "gaps": gaps,
@@ -390,6 +465,13 @@ def validate(h):
         )
 
     try:
+        frozen = h.get("frozen", {})
+        if not isinstance(frozen, dict) or any(
+            k not in ("origin", "source", "point", "at")
+            or not (number(v) if k == "at" else isinstance(v, str))
+            for k, v in frozen.items()
+        ):
+            raise ValueError
         if not rows(h.get("checks", []), 5, 60) or not rows(
             [h["pending"]] if "pending" in h else [], 6, 1
         ):
