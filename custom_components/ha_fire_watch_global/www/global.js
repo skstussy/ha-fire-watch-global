@@ -1848,13 +1848,26 @@ function widgetOrder12(settings){
  return [...new Set([...preferred.filter(k=>keys.includes(k)),...keys])]
 }
 function arrange12(c,root){
- if(c.view!=='overview'||c.cursor)return;
+ c.grid14?.disconnect();
+ if(c.view!=='overview'||c.cursor||c.theatre10)return;
  const card=root.querySelector('ha-card'),list=widgetOrder12(c.clientWidth<=640&&c.settings.mobileWidgets?.length?{...c.settings,widgets:c.settings.mobileWidgets}:c.settings);
  if(!c.settings.widgets?.length&&!c.settings.mobileWidgets?.length&&!c.settings.sizes)return;
  const items=list.map(k=>card.querySelector(':scope > .'+k)).filter(Boolean);
  const anchor=[...card.children].find(el=>items.includes(el));if(!anchor)return;
  const holder=document.createElement('div');holder.className='widgets14';card.insertBefore(holder,anchor);
- items.forEach(el=>{el.style.order='0';const size=c.settings.sizes?.[list.find(k=>el.classList.contains(k))];if([2,3,4,6].includes(size))el.style.setProperty('--span14',size);holder.append(el)})
+ items.forEach(el=>{
+  const slot=document.createElement('div'),key=list.find(k=>el.classList.contains(k)),size=c.settings.sizes?.[key];
+  slot.dataset.panel14=key;
+  if([2,3,4,6].includes(size))slot.style.setProperty('--span14',size);
+  holder.append(slot);slot.append(el)
+ });
+ // Use intrinsic widget heights so shorter panels can share a column.
+ if(c.settings.sizes&&card.clientWidth>980){
+  const size=el=>{el.style.gridRowEnd='span '+Math.max(1,Math.ceil((el.offsetHeight+6)/4))};
+  holder.style.gridAutoRows='4px';
+  c.grid14=new ResizeObserver(items=>items.forEach(({target})=>size(target)));
+  for(const el of holder.children){size(el);c.grid14.observe(el)}
+ }
 }
 function editor12(e){
  const list=widgetOrder12(e.c);
@@ -1886,7 +1899,7 @@ class GlobalCard extends HTMLElement {
   shore.then(x=>{this.coast=x;this.draw()});this.draw();
  }
  themeStamp(){const s=getComputedStyle(this);return ['--ha-card-background','--card-background-color','--primary-color','--primary-text-color','--secondary-text-color','--accent-color','--ha-font-family-body','--divider-color','--warning-color','--success-color','--ha-card-border-radius','--ha-font-family-heading','--ha-card-border-color','--error-color','--primary-background-color','--ha-button-border-radius','--input-fill-color','--paper-font-body1_-_font-family','--ha-color-primary-50'].map(k=>s.getPropertyValue(k)).join('|')}
- disconnectedCallback(){this.base=null;clearInterval(this.watcher);clearInterval(this.timer);this.resize.disconnect();this.stop()}
+ disconnectedCallback(){this.base=null;clearInterval(this.watcher);clearInterval(this.timer);this.resize.disconnect();this.grid14?.disconnect();this.stop()}
  setConfig(config){this.settings=config;this.idPlace=config.entity;this.reset();this.draw()}
  set hass(h){
   const old=this.h;this.h=h;if(old?.connected!==h.connected)this.pool=null;

@@ -1124,10 +1124,16 @@ def test_fourteen_history_and_layouts(browser, width):
     p.locator("[data-size14=stats]").select_option("6")
     p.locator("[data-use14=A]").click()
     assert p.evaluate("cfg.sizes.stats===3 && cfg.mobileWidgets[0]==='hero10'")
+    p.locator("[data-size14=body]").select_option("2")
+    p.locator("[data-size14=hero10]").select_option("2")
     p.evaluate("c14.setConfig({...c14.settings,...cfg}); c14.draw()")
     assert p.locator(".widgets14").evaluate(
-        "(el,k)=>el.firstElementChild.classList.contains(k)", "hero10" if width < 641 else "body"
+        "(el,k)=>el.firstElementChild.dataset.panel14===k", "hero10" if width < 641 else "body"
     )
     assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1")
+    assert p.locator(".widgets14 .map").evaluate("e=>e.clientWidth>255")
+    assert p.locator(".widgets14 .hero10").evaluate(
+        "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1"
+    )
     assert not errors
     p.close()

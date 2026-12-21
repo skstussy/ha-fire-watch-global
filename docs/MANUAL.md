@@ -34,6 +34,8 @@ In **Timeline** use the cursor to review the last saved forecast change, equipme
 
 In the dashboard visual editor, change desktop widget widths (full, half, third or two thirds) and use the mobile arrows for a separate order. Save and apply layouts A, B or C on each card. These include widget order, sizes, page visibility and navigation order. Save the card in Home Assistant to keep changes. Narrow dashboards stack widgets. The card inherits Home Assistant colours, typography, border, radius and spacing variables and supports live changes and reduced motion.
 
+![Custom three-column layout with simulated observations](layout-14.png)
+
 Under **Notifications** preview the daily briefing. Daily and forecast-change advisories start off. Enable them separately in the integration options. The briefing uses the place's local hour once per date. Startup during the hour, quiet hours, snoozing and excluded profiles can skip a delivery. Forecast notices cover new, earlier, extended or withdrawn conditional alignment. Withdrawal has no clearance meaning. In a watched report choose a one-off follow-up after 15, 30, 60, 120 or 360 minutes without acknowledgement. A material change restarts the timer. Acknowledgement or explicit closure cancels it. This uses the existing agency reminder category, separately from zone routing. It never overrides phone preferences. Service acceptance does not guarantee delivery.
 
 ### New automation triggers

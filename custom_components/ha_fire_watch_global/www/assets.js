@@ -392,7 +392,7 @@ ha-card{--heat12:var(--warning-color,#ee932b);--alert12:var(--error-color,#e4544
 @container(max-width:640px){.pulse13{margin:8px 10px;gap:6px}.pulse13 button{padding:10px;gap:7px;font-size:11px}.pulse13 button svg{width:19px}.pulse13 button small{font-size:10px}.compare12 input{width:100%}.theme12 .compare12{grid-template-columns:1fr}.panel13 .cells11{grid-template-columns:1fr}.theme12 .bars12 button{height:38px}.theme12 .switch13 button{min-height:34px}}
 @container(max-width:400px){.pulse13 button svg{display:none}.switch13 button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.theme12 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.widgets14{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start}.widgets14>*{min-width:0;grid-column:span var(--span14,6);overflow-wrap:anywhere}
+.widgets14{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start}.widgets14>*{container-type:inline-size;min-width:0;grid-column:span var(--span14,6);overflow-wrap:anywhere}
 .journey14,.at14{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .journey14 .cells11,.leads14{margin:12px 0}.journey14 article strong{display:block;font-size:1.45em;letter-spacing:-.03em;margin:6px 0}
 .band14{display:grid;grid-template-columns:145px 1fr auto;align-items:center;gap:14px;padding-block:7px;font-size:12px}
@@ -403,7 +403,7 @@ ha-card{--heat12:var(--warning-color,#ee932b);--alert12:var(--error-color,#e4544
 .leads14 article>div{height:5px;margin:10px 0}.at14{padding:12px;margin-block:12px;background:color-mix(in srgb,var(--aqua) 6%,var(--paper));border-inline-start:3px solid var(--aqua)}
 .theme12 .switch13 [data-do=v14-air]{margin-inline-start:auto;background:color-mix(in srgb,var(--heat12) 12%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--heat12) 42%,transparent)}
 .theme12 .switch13{flex-wrap:wrap}
-@container(max-width:850px){.leads14{grid-template-columns:repeat(3,minmax(0,1fr))}.widgets14>*{grid-column:span 6}}
+@container(max-width:980px){.leads14{grid-template-columns:repeat(3,minmax(0,1fr))}.widgets14>*{grid-column:span 6}}
 @container(max-width:640px){.band14{grid-template-columns:1fr auto;gap:5px}.band14>div{grid-column:1/-1;grid-row:2}.leads14 article{padding:7px}.theme12 .switch13 [data-do=v14-air]{margin:0}.journey14 .cells11{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:355px){.leads14{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
