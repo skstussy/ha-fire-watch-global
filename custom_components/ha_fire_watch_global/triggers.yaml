@@ -878,3 +878,83 @@ zone_coverage_restored:
         device:
           filter:
             - integration: ha_fire_watch_global
+assessment_up:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+assessment_down:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+aligned_sources:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+source_near:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+window_rise:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+room_above:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+room_slow:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+fan_low:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+sensor_conflict:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+readiness_drop:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global

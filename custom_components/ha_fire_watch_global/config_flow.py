@@ -216,6 +216,7 @@ def schema(hass, old):
             "exclude_escalated",
             "exclude_intelligence",
             "exclude_advisory",
+            "night17",
             "standard_only",
         ):
             fields[optional(platform)] = selector(
@@ -280,6 +281,8 @@ def schema(hass, old):
         fields[optional(f"filter{i}")] = selector({"date": {}})
     for i in range(1, 5):
         fields[optional(f"discover16_{i}")] = selector({"device": {}})
+    fields[optional("pass17")] = selector({"entity": {"filter": {"domain": "sensor"}}})
+    fields[field("repeat17", 0)] = num(0, 12, "")
     return vol.Schema(fields)
 
 
@@ -418,7 +421,7 @@ FIELDS["air"] += " adjust tariff loss " + " ".join(
 )
 FIELDS["equipment"] += " " + " ".join(f"filter{i}" for i in range(1, 7))
 FIELDS["zones"] += " duration15 arrival_lead revision_min"
-FIELDS["sources"] += " bulletins"
+FIELDS["sources"] += " bulletins pass17"
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}
 
 

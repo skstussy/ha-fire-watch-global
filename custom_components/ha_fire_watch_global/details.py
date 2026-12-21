@@ -130,6 +130,7 @@ def layers(hass, connection, msg):
                         "journey",
                         "field",
                         "lens",
+                        "review17",
                     )
                 },
                 "events": {
@@ -192,6 +193,7 @@ def layers(hass, connection, msg):
                 "escalate",
                 "polygon",
                 "remove_polygon",
+                "site17",
                 "service16",
                 "associate",
             ]
@@ -240,7 +242,12 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            if msg["action"] == "service16":
+            if msg["action"] == "site17":
+                from .pulse import classify
+
+                draft.update(book=deepcopy(rt.data["book"]), pulse=deepcopy(rt.data["pulse"]))
+                classify(draft, msg["uid"], msg.get("label"))
+            elif msg["action"] == "service16":
                 from .lens import service
 
                 draft.update(book=deepcopy(rt.data["book"]), lens=deepcopy(rt.data["lens"]))
@@ -330,7 +337,16 @@ async def edit_watch(hass, connection, msg):
         if ok and (
             changed
             or msg["action"]
-            in ("annotate", "mask", "unmask", "polygon", "remove_polygon", "associate", "service16")
+            in (
+                "annotate",
+                "mask",
+                "unmask",
+                "polygon",
+                "remove_polygon",
+                "associate",
+                "service16",
+                "site17",
+            )
         ):
             rt.revision += 1
         for cb in list(rt.listeners):
@@ -342,7 +358,11 @@ async def edit_watch(hass, connection, msg):
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): DOMAIN + "/simulate", vol.Required("entity_id"): str}
+    {
+        vol.Required("type"): DOMAIN + "/simulate",
+        vol.Required("entity_id"): str,
+        vol.Optional("trial17"): vol.In(["day", "night"]),
+    }
 )
 @callback
 def simulate(hass, connection, msg):
@@ -364,7 +384,17 @@ def simulate(hass, connection, msg):
     if not rt or row.unique_id != f"{entry.entry_id}_detections":
         connection.send_error(msg["id"], "not_found", "Place unavailable")
         return
+    options, devices = rt.opt, rt.device_numbers
+    if mode := msg.get("trial17"):
+        options = {
+            **rt.opt,
+            "intelligent": True,
+            "notify_inner": True,
+            "night17": list(rt.opt.get("phones") or ["trial"]) if mode == "night" else [],
+            "phones": list(rt.opt.get("phones") or ["trial"]),
+        }
+        devices = {**devices, "trial": 0}
     connection.send_result(
         msg["id"],
-        replay(rt.data["route_log"], rt.opt, rt.data["watch"], rt.zone, rt.device_numbers),
+        replay(rt.data["route_log"], options, rt.data["watch"], rt.zone, devices),
     )

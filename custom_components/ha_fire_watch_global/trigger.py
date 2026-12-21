@@ -143,5 +143,15 @@ async def async_get_triggers(hass):
             "service_recovery",
             "shared_expanded",
             "zone_coverage_restored",
+            "assessment_up",
+            "assessment_down",
+            "aligned_sources",
+            "source_near",
+            "window_rise",
+            "room_above",
+            "room_slow",
+            "fan_low",
+            "sensor_conflict",
+            "readiness_drop",
         )
     }

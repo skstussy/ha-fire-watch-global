@@ -337,6 +337,7 @@ def review(d, opt, now, targets=None):
                 targets.setdefault("change", r)
                 targets.setdefault("changes", []).append(r)
             tracked.update(ack=False, at=now, token=token)
+            tracked.pop("repeated", None)
             tracked.pop("second", None)
             if tracked.get("escalate"):
                 tracked["due"] = 0 if r["out"] else now + 60 * tracked["escalate"]
@@ -351,6 +352,10 @@ def review(d, opt, now, targets=None):
             and not tracked["ack"]
             and not r["out"]
         ):
+            if not escalate and opt.get("repeat17"):
+                if tracked.get("repeated", 0) >= opt["repeat17"]:
+                    continue
+                tracked["repeated"] = tracked.get("repeated", 0) + 1
             if escalate:
                 follow = opt.get("stage15", 0)
                 if follow and not tracked.get("second"):

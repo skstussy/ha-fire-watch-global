@@ -6,7 +6,7 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
-from . import lens
+from . import lens, pulse
 from .alerts import decision, deliver, previews, record, trace
 from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
@@ -175,6 +175,19 @@ class Watch:
             prior_sources = old.get("journey_sources")
             sources = self.journey_sources()
             if prior_sources != sources:
+                review17 = self.data["book"].get("review17", {})
+                if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
+                    for key in ("pending", "checks", "log"):
+                        review17.pop(key, None)
+                if not isinstance(prior_sources, list) or prior_sources[5:6] != sources[5:6]:
+                    review17.pop("speed", None)
+                for i in range(4):
+                    if (
+                        not isinstance(prior_sources, list)
+                        or prior_sources[10 + i : 11 + i] != sources[10 + i : 11 + i]
+                        or prior_sources[14 + i : 15 + i] != sources[14 + i : 15 + i]
+                    ):
+                        review17.get("meters", {}).pop(str(i + 1), None)
                 memory = self.data["book"].get("lens", {})
                 if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
                     memory.pop("service_rooms", None)
@@ -615,6 +628,7 @@ class Watch:
         signals += summarise(self, now, evidence, state)
         signals += advance(self, now, evidence, state, signals)
         signals += lens.inspect(self, now, evidence, signals)
+        signals += pulse.evaluate(self, now, evidence)
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
         if signals or events7:
@@ -739,6 +753,17 @@ class Watch:
                 parts["intelligence"]["stage_air"] = (
                     "Outdoor particles rose before indoor particles. Source unknown."
                 )
+        elif (
+            self.opt.get("intelligent")
+            and self.opt.get("phones")
+            and self.opt.get("night17")
+            and now >= self.data["paused"]
+        ):
+            parts["intelligence"] = {
+                k: v
+                for k, v in candidates(self.data, events7, self.opt).items()
+                if k.startswith("zone:0:")
+            }
         if now < self.data["paused"]:
             if any(parts.values()):
                 record(self, now, "Advisory", "Snoozed")
@@ -1078,6 +1103,7 @@ def validate_history(doc):
             raise TypeError("Invalid saved collection")
     book = doc.get("book", {})
     validate(book.get("journey", {}))
+    pulse.validate(book.get("review17", {}))
     lens.validate(book.get("lens", {}))
     validate_field(book.get("field", {}), doc.get("identity"))
     for key in (
@@ -1102,7 +1128,9 @@ def validate_history(doc):
         ):
             raise TypeError("Invalid reminder interval")
         if (
-            type(tracked.get("escalate", 0)) is not int
+            type(tracked.get("repeated", 0)) is not int
+            or not 0 <= tracked.get("repeated", 0) <= 12
+            or type(tracked.get("escalate", 0)) is not int
             or tracked.get("escalate", 0) not in (0, 15, 30, 60, 120, 360)
             or type(tracked.get("due", 0)) is not int
         ):

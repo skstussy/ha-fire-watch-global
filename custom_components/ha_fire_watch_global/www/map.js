@@ -82,6 +82,26 @@ export function plot(card, points, weather, tone) {
   const y=Math.asin(Math.sin(f)*Math.cos(d)+Math.cos(f)*Math.sin(d)*Math.cos(t));
   return pos(y/rad,lon+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(f),Math.cos(d)-Math.sin(f)*Math.sin(y))/rad);
  }
+ box.querySelector('.flow17')?.remove();
+ if(card.wind&&card.view==='map'&&weather?.wind_speed_10m>0&&Number.isFinite(weather.wind_direction_10m)){
+   const angle=weather.wind_direction_10m+90,dim=Math.hypot(W,H),lines=[];
+   for(let i=-12;i<=12;i++)lines.push(`M${-dim+i%3*27} ${dim*i/24}h${dim*2}`);
+   box.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" class="flow17" style="--rate17:${Math.max(.85,54/Math.max(5,weather.wind_speed_10m))}s"><path transform="translate(${W/2} ${H/2}) rotate(${angle})" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" stroke-dasharray="16 6 3 75" d="${lines.join(' ')}"/></svg>`)
+ }
+ if(card.view==='map'&&!card.cursor&&card.density16){
+   const cells=new Map(),before=new Map(),delta=card.compare17||0,today=card.d.pulse?.date;
+   for(const [day,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
+     if(card.density16>1&&season!==card.density16-2)continue;
+     if(delta&&day!==today&&day!==today-delta)continue;
+     const key=x+','+y,table=delta&&day!==today?before:cells;
+     table.set(key,[x,y,n+(table.get(key)?.[2]||0)])
+   }
+   c.save();c.fillStyle=card.paint[6];c.strokeStyle=card.paint[5];c.lineWidth=2;
+   for(const table of [cells,before])for(const [x,y,n] of table.values()){
+     c.globalAlpha=Math.min(.87,.33+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);
+     if(table===before)c.stroke();else c.fill()
+   }c.restore()
+ }
  if(card.corridor&&card.view==='map'&&weather?.wind_speed_10m>=(card.d.wind_min??5)){
   let count=0;
   for(const p of points){
@@ -102,16 +122,6 @@ export function plot(card, points, weather, tone) {
   }
  }
  if(card.view==='map'&&!card.cursor){
-   if(card.density16){
-    const cells=new Map();
-    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
-      if(card.density16>1&&season!==card.density16-2)continue;
-      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
-    }
-    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
-     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
-    }c.restore()
-   }
    for(const z of [...Object.values(card.d.studio?.zones||{}),card.sketch15].filter(Boolean)){
     const edit=z===card.sketch15;
     c.save();c.beginPath();
@@ -155,16 +165,6 @@ export function plot(card, points, weather, tone) {
   }
  }
  if(card.view==='map'&&!card.cursor){
-   if(card.density16){
-    const cells=new Map();
-    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
-      if(card.density16>1&&season!==card.density16-2)continue;
-      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
-    }
-    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
-     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
-    }c.restore()
-   }
   const outline=(ring,ink,fill)=>{
    if(ring.length<3)return;
    c.beginPath();
@@ -193,16 +193,6 @@ export function plot(card, points, weather, tone) {
  }
  c.restore();
  if(card.view==='map'&&!card.cursor){
-   if(card.density16){
-    const cells=new Map();
-    for(const [,season,x,y,n] of Object.values(card.d.archive16?.density||{})){
-      if(card.density16>1&&season!==card.density16-2)continue;
-      const key=x+','+y;cells.set(key,[x,y,n+(cells.get(key)?.[2]||0)])
-    }
-    c.save();c.fillStyle=card.paint[6];for(const [x,y,n] of cells.values()){
-     c.globalAlpha=Math.min(.75,.22+Math.log2(n)*.08);c.beginPath();c.arc(...pos(y,x),Math.min(28,5+Math.log2(n)*3),0,2*Math.PI);c.fill()
-    }c.restore()
-   }
   c.save();
   const colors=[card.paint[5],card.paint[2],card.paint[3]];
   for(const [i,z] of (card.d.zones||[]).entries()){

@@ -90,6 +90,13 @@ def previews(opt):
         rows.append(
             {
                 "number": n,
+                "night17": target in opt.get("night17", []),
+                "inner17": (
+                    "Rule off"
+                    if not (opt.get("intelligent") and opt.get("notify_inner"))
+                    else decision(opt, "zone:0:fictional", {}, target, 10**10, {}, True)
+                    or "Eligible"
+                ),
                 "excluded": sorted(set(disabled)),
                 "links": bool(opt.get("dashboard_path")),
                 "normal": payload(opt, target, "Preview").get("data", {}),
@@ -100,6 +107,10 @@ def previews(opt):
 
 
 BANDS = ("inner", "middle", "outer")
+
+
+def quiet_block(opt, key, target, night):
+    return night and not (key.startswith("zone:0:") and target in opt.get("night17", []))
 
 
 def decision(opt, key, sent, target, now, watch, inward=False):
@@ -208,6 +219,12 @@ async def deliver(
         if isinstance(routed.get("intelligence"), dict):
             routed["intelligence"] = dict(routed["intelligence"])
             for ident in list(routed["intelligence"]):
+                if opts.get("night17") and quiet_block(
+                    opts, ident, target, quiet(opts, now, rt.zone)
+                ):
+                    trace(rt, now, ident, "Quiet hours", device)
+                    del routed["intelligence"][ident]
+                    continue
                 if ident.startswith("area16:") and device not in rt.data.get("studio", {}).get(
                     "zones", {}
                 ).get(ident[7:], {}).get("route", []):

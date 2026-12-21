@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime
 from statistics import median
 
-from .alerts import allowed, decision, quiet
+from .alerts import allowed, decision, quiet, quiet_block
 from .core import DAY, SAT, available
 from .monitoring import snapshot
 
@@ -321,7 +321,7 @@ def replay(log, opt, watch, zone, devices):
                 else "Zone disabled"
                 if not opt.get(("notify_inner", "notify_middle", "notify_outer")[idx])
                 else "Quiet hours"
-                if quiet(opt, t, zone)
+                if quiet_block(opt, key, target, quiet(opt, t, zone))
                 else "Snoozed"
                 if event["paused"]
                 else decision(opt, key, history, target, t, watch, event.get("inward", False))

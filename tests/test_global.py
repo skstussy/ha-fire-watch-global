@@ -121,7 +121,7 @@ def test_user_interface_keys():
     assert (
         en["config"]["step"]["user"]["data"].keys() == es["config"]["step"]["user"]["data"].keys()
     )
-    assert len(en["triggers"]) == 110 and en["triggers"].keys() == es["triggers"].keys()
+    assert len(en["triggers"]) == 120 and en["triggers"].keys() == es["triggers"].keys()
 
 
 async def test_dispatch_quiet_hours():

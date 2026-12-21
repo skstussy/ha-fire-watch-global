@@ -1,4 +1,74 @@
-# Fire Watch Global 1.6.1 manual
+# Fire Watch Global 1.7.0 manual
+
+## Updates in 1.7.0
+
+Explore the evidence behind each property, compare simultaneous wind paths and review measured particle changes. Includes a theme-aware five-section dashboard, annotated playback, satellite planning, household commissioning, delivery controls and ten new automation triggers. Conditional paths are scenarios only. No new provider credentials required.
+
+## Review a property
+
+Overview, Live map, Atmosphere, Household and Investigation form the primary navigation. Incidents, Locations, Notifications and System provide the detailed records. The footer brings back the five shortcuts on a narrow screen. Use the editor for layout, units, reduced motion and alternative palettes. Automatic mode inherits Home Assistant colours, typography, radius and spacing, including theme changes while open. The interface supports keyboard navigation and text equivalents for key states. No independent WCAG AAA certification is claimed.
+
+1. Open **Overview** and expand the property review. The four shortcuts show eligible heat within six hours, conditional wind paths, current agency context and household checks. A detector alarm takes priority. The review records changes to the set of factors and the gaps affecting them. Counts are descriptive, with no numeric estimate of fire probability. A smaller count cannot establish safety. Automation comparisons require continuous evidence and pause across missing inputs or a restart.
+2. In **Atmosphere**, compare up to eight groups, sorted by earliest conditional arrival. The total includes all matching groups. Each uses a nearby eligible observation and the existing surface-wind assumptions. Repeated samples of a group are not independent sources. A path is hypothetical and does not show verified smoke or fire spread.
+3. With a fresh outdoor PM2.5 sensor, the first available window is stored before comparison. Only later, distinct samples inside those original bounds count. Two samples are required. A rise means at least 5 µg/m³ and at least 25% above the initial reading. These are descriptive software rules, not health limits. A new window waits an hour after the previous end. The last 60 windows are retained, with excluded cases separate. Other particle sources and incomplete sampling can affect agreement. There is no calibration against a known smoke plume.
+4. **Incidents** charts the six densest retained heat groups in two-hour bins. It shows half-hour observation frequency and peak reported fire radiative power (MW) alongside agency changes. These are different timelines. They cannot establish changes in burnt area or containment.
+5. Review up to 20 recurring 0.05° cells observed on at least three dates. Administrators can attach an industrial, agricultural or other interpretation. Labels are visible locally and never mute an alert. Choose Unreviewed to clear one. Up to 100 labels are kept per place.
+6. In **Live map**, enable wind and the scenario layer for moving wind strokes and a widening uncertainty sector. Direction is derived from the selected surface wind. Movement is illustrative and disabled under reduced motion. No smoke concentrations are inferred. Select a date comparison to contrast filled marks today with rings from 1, 7, 30 or 90 days earlier. These are retained local dates, not full periods. The density layer also filters by three-month seasons. Standard retention is 30 days, extended retention 365, capped at 2,400 cell-days. Missing marks can reflect partial coverage.
+7. **System** accepts an optional local satellite schedule sensor under Sources. Supply a current sensor with numeric latitude and longitude attributes within 0.02° of the property, plus a passes list. Each object needs a satellite name and an at timestamp with a UTC offset. For example, `{"satellite":"NOAA-21","at":"2027-01-03T10:20:00Z"}`. The card shows up to eight upcoming entries within 48 hours from a schedule reported in the last day. No orbit is guessed. Compare with [NASA FIRMS tracks](https://firms.modaps.eosdis.nasa.gov/map/) and [NASA staff guidance on satellite tracks](https://forum.earthdata.nasa.gov/viewtopic.php?t=5136). A pass is not a guarantee of clear conditions or timely publication.
+8. In **Locations**, use the shared incident sequence to move between current matching agency IDs, compare distances, local alignment and watch status. Each property retains its own recipients and acknowledgement. Only places visible to the viewer participate. Acknowledging one never changes another.
+
+## Commission and compare household equipment
+
+Choose a device or map individual entities in the integration's Air step. Use **Household → Monitor commissioning** to review the assignment, units, cadence and seven-day report for each of four profiles. Home Assistant must expose real supported entities. No specific Tuya device or channel is assumed. Choose matching comparison areas only for co-located devices.
+
+- An hour counts once when all channels report together. After seven days the report highlights fewer than 144 reporting hours out of the last 168, plus outstanding checks. This measures observed reporting, not continuous uptime or device accuracy.
+- Missing, frozen, unsupported, duplicated and conflicting channels remain visible. The review flags sudden steps within five minutes of at least 100 µg/m³ PM2.5, 1,000 ppm CO₂, 15 displayed temperature units or 35 humidity points. Check actual measurements before interpreting a step.
+- An increase in PM2.5 of at least 5 µg/m³ can record accompanying changes in other mapped channels, including VOC, CO₂, temperature and humidity. Deltas compare individual reports up to 15 minutes apart. They are context, not a cause classifier.
+- Room response ranks paired outdoor-first rises by median lag and completed recoveries by median duration, after three examples each. A high room reading is at least 5 µg/m³ and 50% above its hourly baseline from five or more earlier dates.
+- Purifier comparisons group runs by room and observed fan percentage. Unknown speed includes incomplete observations. The medians measure percentage points of particle reduction per hour and per Wh, with energy gaps shown separately. Occupants and outdoor conditions can affect comparisons. Use the service log below the report. The integration never operates the fan.
+- Check smoke, gas and CO alarm state, batteries, maintenance and environmental inputs separately. Particle readings do not replace an alarm. A reporting status does not test the physical alarm.
+
+## Playback and routing
+
+In **Investigation**, choose a replay step of 5, 15, 30, 60 or 120 minutes, use the speed control and optionally pause at event changes. Set a reference while paused and advance to compare snapshots alongside the synchronised lanes. Open fullscreen using the header control. Up to 24 session bookmarks per property can contain a short annotation. They are held in the card, not written to HA storage. **Export review** saves a local JSON file with events, bookmarks through the selected time and a snapshot of wind, indoor and outdoor PM2.5 and recorded delivery decisions. Missing readings are null. The file can contain names and personal notes. Keep it private.
+
+Under **Notifications**, use the administrator's routing replay to estimate volume before changing settings. Compare current rules with an inner-zone trial with or without a quiet-hours exception. It uses configured recipients or hypothetical device 0 when none exist. Replay applies historical snoozes, current exclusions, watch routing and simulated cooldowns to retained events. It shows up to 200 recent device decisions. The volume counts eligible events, not actual messages. Digest grouping, duplicates, delivery failures and device settings can change the result. No test sends an alert or changes a setting.
+
+In integration options choose specific phones for inner-zone advisories during quiet hours. These standard advisories still require the category, zone and target to be enabled. Existing alarm overrides are separate. A regular reminder limit of 1–12 applies to each watched revision, with 0 preserving the old policy. The limit counts scheduled reminders, including ones suppressed at delivery. The independent two-stage escalation remains separately bounded. Acknowledge the current revision to stop reminders. A material update starts a fresh review.
+
+### Ten additional visual triggers
+
+The 120 triggers include the following new transitions. The new events expose time, previous evidence and current evidence. No new trigger sends a phone notification by default.
+
+| Trigger | Transition |
+|---|---|
+| assessment_up / assessment_down | More or fewer property indicators with continuous coverage |
+| aligned_sources | Two or more heat groups simultaneously match the wind scenario |
+| source_near | A group newly falls inside the configured lead time |
+| window_rise | First qualifying outdoor rise during a stored window, provisional until enough samples arrive |
+| room_above | Room exceeds its personal hourly reference |
+| room_slow | Current episode exceeds 1.5 times its typical completed duration |
+| sensor_conflict | New channel concern or conflicting profile readings |
+| fan_low | Latest measured reduction below the preceding retained range |
+| readiness_drop | New household equipment or monitor concern |
+
+## Global source review for 1.7
+
+No new external polling is enabled. The following are review links. There is no blanket assumption of redistribution rights, machine-readable coverage or official incident resolution.
+
+| Region | Evaluation and decision |
+|---|---|
+| Europe | [Meteoalarm](https://api.meteoalarm.org/) has access conditions. Retain the existing warning options and distinguish warning areas from confirmed incidents. |
+| Canada | [Alberta open data](https://open.canada.ca/data/en/dataset/d3231d3f-1a83-4af3-b3d4-8c105f0e4929) offers regional status context. Verify field continuity and publication cadence before adding automated lifecycle changes. |
+| Australia | [ACT Emergency Services](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) publishes warning and dispatch information. Do not infer a fire or its closure solely from a dispatch. |
+| New Zealand | [Fire and Emergency reports](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) cover recent incidents. Keep human review pending a supported reuse arrangement. |
+| Southeast Asia | [ASMC hotspot monitoring](https://asmc.asean.org/asmc-hotspot/) is observation context subject to cloud and sampling limitations. |
+| Africa | [AFIS API](https://afis.co.za/afisapi/) has registration requirements. No credentials, automatic account creation or scraping added. |
+| South America | [INPE open data](https://www.terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/index.html) remains a regional observation option. Publication intervals and retrospective products differ. |
+
+### Validation scope
+
+Tests use synthetic properties, mock services and a standalone simulation. The long-range exercise samples 1,095 dates in seven time zones. The 100-property exercise checks isolation and state size. Neither is a continuous live deployment. Browser checks include 320–5120 px layouts. Tests do not verify a handset, physical detector, orbital feed or a particular air monitor. No Fire Watch ZA component is required.
 
 ## Updates in 1.6.1
 

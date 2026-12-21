@@ -57,7 +57,8 @@
           "fwi": "Sensor local de previsão FWI com datas",
           "discover": "Buscar estações OpenAQ diariamente (compartilha coordenadas arredondadas e exige chave)",
           "meteoalarm": "Sensor de alertas regionais do MeteoAlarm",
-          "bulletins": "Alertas CAP locais (até oito)"
+          "bulletins": "Alertas CAP locais (até oito)",
+          "pass17": "Sensor de agenda de satélites local opcional"
         }
       },
       "equipment": {
@@ -177,7 +178,9 @@
           "combine15": "Agrupar avisos idênticos entre locais",
           "stage15": "Segundo lembrete (minutos, 0 desativa)",
           "arrival_notice": "Avisar sobre possível transporte",
-          "restore_notice": "Avisar ao recuperar a cobertura"
+          "restore_notice": "Avisar ao recuperar a cobertura",
+          "night17": "Permitir avisos da zona interna no horário silencioso nestes celulares",
+          "repeat17": "Limite de lembretes por revisão (0 mantém as regras)"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -273,7 +276,8 @@
           "fwi": "Sensor local de previsão FWI com datas",
           "discover": "Buscar estações OpenAQ diariamente (compartilha coordenadas arredondadas e exige chave)",
           "meteoalarm": "Sensor de alertas regionais do MeteoAlarm",
-          "bulletins": "Alertas CAP locais (até oito)"
+          "bulletins": "Alertas CAP locais (até oito)",
+          "pass17": "Sensor de agenda de satélites local opcional"
         }
       },
       "equipment": {
@@ -393,7 +397,9 @@
           "combine15": "Agrupar avisos idênticos entre locais",
           "stage15": "Segundo lembrete (minutos, 0 desativa)",
           "arrival_notice": "Avisar sobre possível transporte",
-          "restore_notice": "Avisar ao recuperar a cobertura"
+          "restore_notice": "Avisar ao recuperar a cobertura",
+          "night17": "Permitir avisos da zona interna no horário silencioso nestes celulares",
+          "repeat17": "Limite de lembretes por revisão (0 mantém as regras)"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -1417,6 +1423,96 @@
     "zone_coverage_restored": {
       "name": "Cobertura das áreas restabelecida",
       "description": "Cobertura das áreas restabelecida.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "assessment_up": {
+      "name": "Indicadores da propriedade aumentaram",
+      "description": "Indicadores da propriedade aumentaram.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "assessment_down": {
+      "name": "Indicadores da propriedade diminuíram",
+      "description": "Indicadores da propriedade diminuíram.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "aligned_sources": {
+      "name": "Várias fontes alinhadas",
+      "description": "Várias fontes alinhadas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "source_near": {
+      "name": "Fonte dentro do prazo de transporte",
+      "description": "Fonte dentro do prazo de transporte.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "window_rise": {
+      "name": "Partículas externas aumentaram durante a janela",
+      "description": "Partículas externas aumentaram durante a janela.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "room_above": {
+      "name": "Cômodo acima da referência horária",
+      "description": "Cômodo acima da referência horária.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "room_slow": {
+      "name": "Recuperação do cômodo mais lenta",
+      "description": "Recuperação do cômodo mais lenta.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "fan_low": {
+      "name": "Redução do purificador abaixo da faixa recente",
+      "description": "Redução do purificador abaixo da faixa recente.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "sensor_conflict": {
+      "name": "Revisar leitura do monitor",
+      "description": "Revisar leitura do monitor.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "readiness_drop": {
+      "name": "Nova verificação da casa",
+      "description": "Nova verificação da casa.",
       "fields": {
         "device_id": {
           "name": "Local monitorado"

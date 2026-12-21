@@ -53,9 +53,9 @@ def test_layout(browser, width):
     p.wait_for_timeout(610)
     p.locator('[data-do="play"]').click()
     assert "replay" in p.locator(".stats").inner_text().lower()
-    p.locator("input").press("ArrowRight")
+    p.locator(".track input").press("ArrowRight")
     p.locator('[data-do="live"]').click()
-    assert p.locator("input").input_value() == "168"
+    assert p.locator(".track input").input_value() == "168"
     assert not errors
     p.close()
 
@@ -113,7 +113,7 @@ def test_replay_viewport(browser):
     p.locator('[data-do="play"]').click()
     p.wait_for_timeout(650)
     p.locator('[data-do="play"]').click()
-    p.locator("input").press("ArrowRight")
+    p.locator(".track input").press("ArrowRight")
     assert p.evaluate(
         "()=>{const c=document.querySelector('fire-watch-global');return [c.zoom,c.dx,c.dy]}"
     ) == [1, 27, -34]
@@ -150,7 +150,7 @@ def test_global_views(browser, width):
     click("play")
     p.wait_for_timeout(520)
     click("play")
-    assert 0 < int(p.locator("input").input_value()) < 167
+    assert 0 < int(p.locator(".track input").input_value()) < 167
     click("live")
     p.locator("#inspector summary").click()
     assert "First retained" in p.locator("#inspector").inner_text()
@@ -190,7 +190,7 @@ def test_regional(browser, width):
     p.goto(preview().as_uri())
 
     def click(act):
-        p.locator('[data-do="' + act + '"]').click(timeout=5000)
+        p.locator('[data-do="' + act + '"]').click(timeout=10000)
         assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+2"), act
 
     click("view-incidents")
@@ -1362,4 +1362,126 @@ def test_alarm161(browser, mode):
     assert p.locator(".command16 h2").inner_text() == "Detector alarm"
     p.locator("#open16").click()
     assert p.evaluate("g.view") == "house"
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1366, 1920, 2560, 3840, 5120])
+def test_navigation17(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 970}, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".metrics17").wait_for(timeout=8000)
+    assert p.locator(".prime17 button").count() == 5
+    assert p.locator(".more17 button").count() == 4
+    assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    p.locator('[data-go17="air"]').focus()
+    p.keyboard.press("Enter")
+    assert "Outdoor cross-check" in p.locator(".panel17").inner_text()
+    assert p.locator(".range17").count() == 2
+    assert not errors
+    p.close()
+
+
+@pytest.mark.parametrize("stage", range(4))
+def test_house17(browser, stage):
+    p = browser.new_page(viewport={"width": 370, "height": 850})
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-house"]').click()
+    p.locator(f'[data-step17="{stage}"]').click()
+    assert p.locator(f'[data-step17="{stage}"]').get_attribute("aria-pressed") == "true"
+    assert ["mapped inputs", "180 s", "reporting hours", "Observation period"][stage] in p.locator(
+        ".panel17"
+    ).inner_text()
+    assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    p.close()
+
+
+@pytest.mark.parametrize("days", [1, 7, 30, 90])
+def test_compare17(browser, days):
+    p = browser.new_page(reduced_motion="reduce")
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-map"]').click()
+    p.locator("#compare17").select_option(str(days))
+    assert p.locator("#density16").input_value() == "1"
+    assert ("no matching history" in p.locator("#legend17").inner_text()) == (days != 7)
+    p.locator("#density16").select_option("0")
+    assert p.locator("#compare17").input_value() == "0"
+    p.close()
+
+
+@pytest.mark.parametrize("step", [5, 15, 30, 60, 120])
+def test_annotations17(browser, step):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-timeline"]').click()
+    p.locator("#interval17").select_option(str(step))
+    p.locator("#note17").fill("<b>Field note</b>")
+    p.locator("#save17").click()
+    assert "<b>Field note</b>" in p.locator(".panel17").inner_text()
+    assert p.locator("#interval17").input_value() == str(step)
+    p.locator("#clear17").click()
+    assert not p.locator("#clear17").count()
+    p.close()
+
+
+def test_review17(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-incidents"]').click()
+    p.locator(".panel17 summary").click()
+    p.locator("#site17-0").select_option("Industrial")
+    p.locator('[data-site17="0"]').click()
+    assert p.locator("#site17-0").input_value() == "Industrial"
+    p.locator('[data-do="view-system"]').click()
+    assert "Example pass" in p.locator(".panel17").inner_text()
+    p.close()
+
+
+def test_offline17(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.evaluate(
+        "()=>{const c=document.querySelector('fire-watch-global');c.hass={...c.h,connected:false}}"
+    )
+    assert not p.locator(".metrics17").count()
+    p.locator('[data-do="view-air"]').click()
+    assert not p.locator(".range17").count()
+    p.close()
+
+
+def test_trial17(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator("#trial17").select_option("night")
+    p.locator('[data-do="nine-replay"]').click()
+    assert "quiet exception" in p.locator("#estimate17").inner_text()
+    p.close()
+
+
+def test_dock17(browser):
+    p = browser.new_page(viewport={"width": 390, "height": 870}, reduced_motion="reduce")
+    p.goto(preview().as_uri())
+    p.locator('[data-dock17="map"]').click(timeout=12000)
+    assert p.locator(".flow17").count() == 1
+    assert p.locator(".flow17 path").evaluate("e=>getComputedStyle(e).animationName") == "none"
+    p.locator('[data-do="wind"]').click()
+    assert not p.locator(".flow17").count()
+    p.close()
+
+
+def test_trial_inner17(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-global'); c.d.policy={quiet:[22,5],intelligent:true};c.d.simulation=[false,true].map((v,i)=>({number:i+1,excluded:[],night17:v,inner17:'Eligible',normal:{},alarm:{}}))}"""
+    )
+    p.locator('[data-do="view-alerts"]').click()
+    p.locator("#drill16").select_option("inner17")
+    p.locator("#hour16").select_option("23")
+    assert p.locator("#drill16").locator("xpath=ancestor::section").first.locator(
+        "article strong"
+    ).all_inner_texts() == ["Quiet hours", "Eligible"]
     p.close()

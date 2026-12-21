@@ -57,7 +57,8 @@
           "fwi": "Local forecast sensor with dated FWI values",
           "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
           "meteoalarm": "Local MeteoAlarm regional warning sensor",
-          "bulletins": "Local CAP warning inputs (up to eight)"
+          "bulletins": "Local CAP warning inputs (up to eight)",
+          "pass17": "Optional local satellite schedule sensor"
         }
       },
       "equipment": {
@@ -177,7 +178,9 @@
           "combine15": "Group identical agency updates across places",
           "stage15": "Second follow-up after first (minutes, 0 disables)",
           "arrival_notice": "Notify on conditional transport (intelligence)",
-          "restore_notice": "Notify when satellite reporting resumes (intelligence)"
+          "restore_notice": "Notify when satellite reporting resumes (intelligence)",
+          "night17": "Allow inner zone advisories during quiet hours on these phones",
+          "repeat17": "Limit regular reminders per incident revision (0 keeps existing policy)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -273,7 +276,8 @@
           "fwi": "Local forecast sensor with dated FWI values",
           "discover": "Find nearby OpenAQ stations daily (shares rounded coordinates and requires a key)",
           "meteoalarm": "Local MeteoAlarm regional warning sensor",
-          "bulletins": "Local CAP warning inputs (up to eight)"
+          "bulletins": "Local CAP warning inputs (up to eight)",
+          "pass17": "Optional local satellite schedule sensor"
         }
       },
       "equipment": {
@@ -393,7 +397,9 @@
           "combine15": "Group identical agency updates across places",
           "stage15": "Second follow-up after first (minutes, 0 disables)",
           "arrival_notice": "Notify on conditional transport (intelligence)",
-          "restore_notice": "Notify when satellite reporting resumes (intelligence)"
+          "restore_notice": "Notify when satellite reporting resumes (intelligence)",
+          "night17": "Allow inner zone advisories during quiet hours on these phones",
+          "repeat17": "Limit regular reminders per incident revision (0 keeps existing policy)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -1417,6 +1423,96 @@
     "zone_coverage_restored": {
       "name": "Satellite coverage for monitoring zones restored",
       "description": "Satellite coverage for monitoring zones restored.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "assessment_up": {
+      "name": "Property indicators increased",
+      "description": "Property indicators increased.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "assessment_down": {
+      "name": "Property indicators decreased",
+      "description": "Property indicators decreased.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "aligned_sources": {
+      "name": "Multiple sources aligned",
+      "description": "Multiple sources aligned.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "source_near": {
+      "name": "Another source within transport lead time",
+      "description": "Another source within transport lead time.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "window_rise": {
+      "name": "Outdoor particles rose during a transport window",
+      "description": "Outdoor particles rose during a transport window.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_above": {
+      "name": "Room above its hourly baseline",
+      "description": "Room above its hourly baseline.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "room_slow": {
+      "name": "Room recovery slower than usual",
+      "description": "Room recovery slower than usual.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "fan_low": {
+      "name": "Purifier reduction below recent range",
+      "description": "Purifier reduction below recent range.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "sensor_conflict": {
+      "name": "Monitor reading needs review",
+      "description": "Monitor reading needs review.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "readiness_drop": {
+      "name": "New household check needed",
+      "description": "New household check needed.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"
