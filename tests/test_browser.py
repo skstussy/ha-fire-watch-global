@@ -1627,7 +1627,7 @@ def test_briefing19(browser, width):
     p.goto(preview().as_uri())
     assert p.locator(".signal19 strong").count() == 4
     p.locator("#inbox19 summary").click()
-    p.locator("#mark19").click()
+    p.locator("#all191" if p.locator("#all191").count() else "#mark19").click()
     assert "0 unreviewed" in p.locator("#inbox19").inner_text()
     p.evaluate("""()=>{card.style.setProperty('--primary-text-color','#063151');card.draw()}""")
     assert p.locator(".signal19").evaluate("e=>getComputedStyle(e).color") == "rgb(6, 49, 81)"
@@ -1682,4 +1682,64 @@ def test_anchor19(browser, width):
     play.click(timeout=9000)
     p.locator('[data-do="live"]').click(timeout=9000)
     assert not p.evaluate("card.cursor")
+    p.close()
+
+
+@pytest.mark.parametrize("width", [1536, 3072])
+def test_fullscreen_top19(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 1060})
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-map"]').click()
+    p.locator('[data-do="full"]').first.click()
+    p.wait_for_timeout(400)
+    play = p.locator('[data-do="play"]')
+    before = play.bounding_box()["y"]
+    play.click(timeout=8000)
+    p.wait_for_timeout(350)
+    assert p.locator(".frameTime").is_visible()
+    assert abs(play.bounding_box()["y"] - before) < 3
+    play.click(timeout=8000)
+    p.locator('[data-do="live"]').click(timeout=8000)
+    assert not p.evaluate("card.cursor")
+    assert abs(play.bounding_box()["y"] - before) < 3
+    p.close()
+
+
+def test_evidence191(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    assert p.evaluate("""()=>{
+      const now=card.now,f={...card.d,agency_sources:['OFF'],reports:[],points:[]};
+      const c={d:f,h:card.h,online:true,now,date:String,distance:String,fmt:String,hours:24,known12:true};
+      if(!signal19(c).includes('Feed unavailable'))return false;
+      c.cursor=now-300;c.source18=f;c.stop=()=>{};c.seek=x=>c.cursor=x;
+      const a={id:'s',t:now-350,received:now-330,source:'test',km:10,deg:0};
+      f.points=[{...a,t:now,received:now,before:a}];
+      if(!clocks19(c).includes('Differences only · 1'))return false;
+      c.cursor=now-600;navigate10(c,1);
+      if(c.cursor!==a.received)return false;
+      c.cursor=null;f.points=[{...a,received:undefined}];
+      if(!clocks19(c).includes('Receipt unknown'))return false;
+      f.batteries=['b'];f.alarms=[];f.deviceLog19={batteries0:[[now-60,99,now-60],[now,null,null]]};
+      return household19(c).includes('No current reading · last 99%')
+    }""")
+    assert p.evaluate("""()=>{
+     const now=card.now,s={state:'0',attributes:{device_class:'pm25',unit_of_measurement:'µg/m³'}};
+     return [-1801,-1800,0,45].map(dt=>candidate191({...s,last_reported:new Date((now+dt)*1000).toISOString()},now)!==null)
+    }""") == [False, True, True, False]
+    p.close()
+
+
+def test_partial_review191(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    assert p.evaluate("""()=>{
+     const c=card; c.layerStatus='Loading history';
+     if(!inbox19(c).includes('id="mark19" disabled'))return false;
+     c.layerStatus='';const d=c.d;
+     d.brief18.changes=[[c.now,'a','first']];d.brief18.agencies=[];d.points=[];d.retained_count=0;
+     inbox19(c);const batch=c.batch191;
+     memory11(c,'read191',batch.keys);d.brief18.changes.push([c.now,'b','second']);
+     return inbox19(c).includes('1 unreviewed')&&inbox19(c).includes('second')
+    }""")
     p.close()

@@ -62,13 +62,15 @@ def compare_paths(d, windows, h, now):
             reasons.append("wind direction changed")
         if old.get("speed") != current["speed"]:
             reasons.append("wind speed changed")
-        if not reasons and abs(current["start"] - old["start"]) >= 900:
+        if not reasons and max(abs(current[k] - old[k]) for k in ("start", "end")) >= 900:
             reasons.append("timing changed with updated release or forecast")
+    if current and not old and isinstance(h.get("shift"), dict) and h["shift"].get("next") == []:
+        reasons.append("conditional window restored")
     if reasons:
         h["shift"] = {
             "at": now,
             "reasons": reasons,
-            "prior": [old["start"], old["end"]],
+            "prior": [old["start"], old["end"]] if old else [],
             "next": [current["start"], current["end"]] if current else [],
         }
     if not old or reasons:
@@ -92,7 +94,14 @@ def log_equipment(d, h, opt, now):
                 s = rows[index] if index < len(rows) else None
                 value = s.get("value") if s and s.get("status") in ("reporting", "low") else None
                 at = s.get("at") if s else None
-            rec = log.get(k, {})
+            rec = next(
+                (
+                    v
+                    for name, v in log.items()
+                    if name.startswith(key) and isinstance(v, dict) and v.get("id") == eid
+                ),
+                {},
+            )
             rows = rec.get("rows", []) if isinstance(rec, dict) and rec.get("id") == eid else []
             rows = (
                 [

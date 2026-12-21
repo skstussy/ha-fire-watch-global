@@ -88,8 +88,11 @@ def remap(h, previous, current):
     def changed(i):
         return old[i : i + 1] != current[i : i + 1]
 
-    if any(changed(i) for i in (0, 1, 9)):
-        h.pop("review19", None)
+    # Preserve actual provider checks and hardware reports across model changes.
+    store = h.get("review19")
+    if isinstance(store, dict) and any(changed(i) for i in (0, 1, 9)):
+        for field in ("lead", "shift"):
+            store.pop(field, None)
     if changed(0):
         for k in ("agencies", "latest", "feeds", "changes"):
             h.pop(k, None)

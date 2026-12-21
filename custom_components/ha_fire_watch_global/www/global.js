@@ -16,20 +16,23 @@ function household19(c){
     const recovered=idx&&!failures.includes(v)&&failures.includes(rows[idx-1][1]);
     let j=idx-1;while(j>0&&failures.includes(rows[j-1][1]))j--;
     const duration=recovered?' · '+Math.ceil((t-rows[j][0])/60)+' min unavailable':'';
-    return row(c.date(t),esc(v??'No report')+duration+(a?' · report '+c.date(a):''))
+    return row(c.date(t),esc(v??'No report')+duration+(a&&v!=null?' · report '+c.date(a):''))
    });
    const wait=k==='alarms'&&rows.length&&prior<rows.length-1?' · '+Math.ceil((c.now-rows[prior+1][0])/60)+' min awaiting data':'';
-   return `<details><summary>${esc(name)} · ${esc(latest?.[1]??'Awaiting history')}${k==='batteries'&&last?'%':''}${delta}${wait}</summary>${events.reverse().join('')}</details>`
+   return `<details><summary>${esc(name)} · ${esc(latest?.[1]??(latest?'No current reading':'Awaiting history'))}${k==='batteries'&&Number.isFinite(latest?.[1])?'%':last?' · last '+last[1]+'% · '+c.date(last[2]||last[0]):''}${delta}${wait}</summary>${events.reverse().join('')}</details>`
  }));
  return section18('Readiness changes',list.join('')+'<small>Up to 48 changes and checkpoints per device over seven days. Gaps are approximate. Reporting does not test a detector.</small>')+chart19(c,true)
+}
+function candidate191(s,now){
+ const raw=s?.state?.trim(),t=Date.parse(s?.last_reported||s?.last_updated)/1000;
+ if(s?.attributes?.device_class!=='pm25'||s.attributes.restored||!['µg/m³','μg/m³','ug/m³'].includes(s.attributes.unit_of_measurement))return null;
+ return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)&&+raw>=0&&+raw<=1e6&&Math.floor(t)<=now&&now-Math.floor(t)<=1800?t:null
 }
 function monitor19(c){
  if(!c.editable)return '';
  const states=Object.entries(c.h.states).filter(([id,s])=>id.startsWith('sensor.')&&s.attributes?.device_class==='pm25');
  const id=states.some(([id])=>id===c.sensor19)?c.sensor19:'',s=c.h.states[id],unit=s?.attributes.unit_of_measurement;
- const value=s?.state?.trim(),ok=id&&value&&Number.isFinite(+value)&&+value>=0&&!s.attributes.restored&&['µg/m³','μg/m³','ug/m³'].includes(unit);
- const stamp=Date.parse(s?.last_reported||s?.last_updated)/1000;
- const ready=ok&&stamp<=c.now+60&&c.now-stamp<=1800;
+ const ready=id&&candidate191(s,c.now)!=null;
  const intervals=c.samples19||[];
  const cadence=intervals.length>1?Math.round((intervals.at(-1)-intervals[0])/(intervals.length-1))+' s mean · '+intervals.length+' reports':'Waiting for two distinct reports';
  return section18('Check a PM2.5 monitor',`<label>HA entity <select id="sensor19"><option value="">Select a reported channel</option>
@@ -59,7 +62,12 @@ function directory19(c){
 }
 function bind19(c,root){
  const el=id=>root.getElementById(id),bind=(id,fn)=>{if(el(id))el(id).onclick=fn};
- bind('mark19',()=>{memory11(c,'reviewed19',c.now);c.draw()});
+ const batch=c.batch191;
+ const review=all=>{if(!batch||batch.place!==key11(c,'read191')||c.layerStatus||!c.online)return;
+ const read=new Set(memory11(c,'read191')||[]);
+ for(const key of batch.keys.slice(0,all?undefined:12))read.add(key);
+ memory11(c,'read191',[...read].slice(-12800));c.draw()};
+ bind('mark19',()=>review(false));bind('all191',()=>review(true));
  bind('nearest19',()=>jump19(c,c.points.slice().sort((a,b)=>a.km-b.km)[0]));
  bind('diff19',()=>{c.diff19=!c.diff19;c.draw()});
  bind('next19',()=>{
@@ -69,7 +77,7 @@ function bind19(c,root){
  for(const b of root.querySelectorAll('[data-seek19]'))b.onclick=()=>{
   c.stop();c.seek(+b.dataset.seek19);
   if(b.dataset.id19){
-    const p=c.d.points.find(a=>a.id===b.dataset.id19);
+    const p=snapshot18(c.source18||c.d,+b.dataset.seek19,c.known12).points.find(a=>a.id===b.dataset.id19);
     if(p){c.chosen=p.id;c.center=p;c.zoom=2;c.follow19=p.group||p.id;c.draw()}
   }
  };
@@ -162,6 +170,8 @@ function signal19(c){
  const latest=d.points.filter(x=>x.t<=c.now).reduce((s,x)=>Math.max(s,x.t),0);
  const pt=c.points?.slice().sort((a,b)=>a.km-b.km)[0],w=live17(c)&&good('Weather')&&keys.every(good)?d.brief18?.earliest:null;
  const reports=d.reports.filter(x=>!x.out&&!x.missing&&(!x.expires||x.expires>c.now)&&good(x.agency));
+ const agencies=d.agency_sources||[],okFeeds=agencies.filter(good),limited=okFeeds.length<agencies.length;
+ const authority=!agencies.length?(['US','AU','CA'].includes(d.country)?'Unconfigured':'No live adapter'):!okFeeds.length?'Feed unavailable':reports.length+' current'+(limited?' · partial':'');
  const stamp=t=>t?c.date(t):'No retained record';
  const wind=good('Weather')?d.Weather.find(a=>a.t<=c.now&&c.now<a.t+3600):null;
  const next=wind&&d.Weather.find(a=>a.t>c.now&&a.wind_direction_10m!=null&&a.wind_speed_10m!=null&&(Math.abs((a.wind_direction_10m-wind.wind_direction_10m+540)%360-180)>=30||Math.abs(a.wind_speed_10m-wind.wind_speed_10m)>=5));
@@ -172,12 +182,13 @@ function signal19(c){
  const focus=d.brief18?.earliest;
  return `<section class="signal19">
  ${tile('Satellite feeds',keys.filter(good).length+' / 3 current','Last local heat · '+(latest?c.date(latest):'none retained'))}
- ${tile('Official reports',d.agency_sources?.length?reports.length+' current':'Unconfigured',esc(d.agency_sources?.join(' · ')||'No incident authority'))}
+ ${tile('Official reports',authority,agencies.length?okFeeds.length+'/'+agencies.length+' feeds · '+esc(agencies.join(' · ')):'No incident authority')}
  ${tile('Household',active.length?active.length+' alarm indications':ids.length?ready+' / '+ids.length+' current':'Unassigned',active.length?'Check last reports':ids.length?'Configured detectors':'See Household')}
  ${tile('Wind outlook',w?c.date(w.start,false):next?c.date(next.t,false):wind?'No major shift':'Unavailable',w?'Conditional window · unverified':next?compass(next.wind_direction_10m)+' · '+c.fmt(next.wind_speed_10m)+' km/h':'Model · 30° or 5 km/h change')}
  </section>
  <details class="review18" id="why19"><summary>Why this finding? · Sources and thresholds</summary>
  ${active.map(id=>row(esc(c.h.states[id].attributes.friendly_name||id),stamp(Date.parse(c.h.states[id].last_reported||c.h.states[id].last_updated)/1000))).join('')}
+ ${d.reports.filter(r=>r.missing||!good(r.agency)).slice(0,5).map(r=>row('Last known · '+esc(r.agency+' · '+r.status),stamp(r.date||r.seen))).join('')}
  ${reports.slice(0,5).map(r=>row(esc(r.agency+' · '+r.status),stamp(r.date||r.seen)+' · '+c.distance(r.km)+' '+compass(r.deg))).join('')}
  ${keys.map(k=>row(k+' · '+(good(k)?'current':'check feed'),'Last successful download · '+stamp(d.health[k]?.at))).join('')}
  ${row('Monitoring radius',c.distance(d.radius)+' · alert radius '+(threshold!=null?c.distance(threshold):'see settings'))}
@@ -185,13 +196,20 @@ function signal19(c){
  ${w&&focus?row('Wind source',esc(focus.source)+' · '+c.distance(focus.km)+' '+compass(focus.deg))+'<button data-path18="1">Locate wind source</button>':''}
  <small>Home uses eligible heat from six hours. A feed download cannot prove a satellite observed the property. Wind describes a conditional path, without confirming smoke or spread.</small></details>`
 }
+function changes191(d,t){
+ const rows=[...(d.brief18?.changes||[]),...(d.brief18?.agencies||[]).map(a=>[a[0],a[1],a[6]?'Update missing':a[4],a[2],a[9]]),...d.points.flatMap(p=>editions181(p).map(x=>[x.received,x.corrected?'Corrected heat':x.t<t?'Late heat':'Heat',x.source,x.id,x.t,x.conf,x.km,x.frp]))];
+ return rows.filter(a=>Number.isFinite(a[0])).sort((a,b)=>b[0]-a[0])
+}
 function inbox19(c){
- const d=c.d,t=+memory11(c,'reviewed19')||0;
- const entries=[...(d.brief18?.changes||[]),...(d.brief18?.agencies||[]).map(a=>[a[0],a[1],a[6]?'Update missing':a[4]]),...d.points.flatMap(p=>editions181(p).map(x=>[x.received,x.corrected?'Corrected heat':x.t<t?'Late heat':'Heat',x.source]))].filter(a=>a[0]>t&&a[0]<=c.now).sort((a,b)=>b[0]-a[0]);
+ const d=c.d,t=+memory11(c,'reviewed19')||0,read=new Set(memory11(c,'read191')||[]);
+ const entries=changes191(d,t).filter(a=>a[0]>t&&a[0]<=c.now&&!read.has(JSON.stringify(a)));
+ const blocked=!c.online||c.layerStatus||!entries.length||d.retained_count>d.points.length;
+ c.batch191=blocked?null:{keys:entries.map(a=>JSON.stringify(a)),place:key11(c,'read191')};
  return `<details class="review18" id="inbox19"><summary>${entries.length} unreviewed changes · this browser</summary>
  ${entries.slice(0,12).map(([ts,k,v])=>row(c.date(ts)+' · '+esc(k),esc(v))).join('')}
- <small>Latest 12 retained updates shown. Review applies through ${c.date(c.now)} for this place and user.</small>
- <button id="mark19" ${c.online&&entries.length?'':'disabled'}>Mark reviewed</button></details>`
+ <small>${c.layerStatus?'Waiting for full history. ':''}Review applies to the displayed items for this user and place.</small>
+ <button id="mark19" ${blocked?'disabled':''}>Mark reviewed</button>
+ ${entries.length>12?`<button id="all191" ${blocked?'disabled':''}>Review all ${entries.length} loaded changes</button>`:''}</details>`
 }
 function jump19(c,p){
  if(!p)return;
@@ -217,8 +235,8 @@ function trail19(c){
  const refs=[false,true].map(b=>snapshot18(d,t,b));
  const rows=refs.map(a=>a.points.filter(p=>p.t>t-86400));
  const ids=rows.map(list=>new Map(list.map(p=>[p.id,p])));
- const differs=p=>ids[0].get(p.id)?.received!==ids[1].get(p.id)?.received;
- const delayed=rows[0].filter(differs);
+ const differs=p=>!ids[0].has(p.id)||!ids[1].has(p.id)||ids[0].get(p.id).received!==ids[1].get(p.id).received;
+ const delayed=[...new Map([...ids[1],...ids[0]]).values()].filter(differs);
  const maps=rows.map((items,j)=>`<article><small>${j?'Received by HA':'Observed by satellite'} · ${items.length}</small>
  <svg viewBox="-112 -112 224 224" role="img" aria-label="North up · ${j?'received':'observed'} heat">
  <circle r="100" fill="var(--sub)" stroke="var(--hair)"/><circle r="50" fill="none" stroke="var(--hair)"/><path d="M-100 0H100 M0 -100V100" stroke="var(--hair)"/>
@@ -234,7 +252,7 @@ function trail19(c){
  return section18('Two clocks · '+c.date(t),`<div class="twins19">${maps}</div>
  <button id="diff19" aria-pressed="${!!c.diff19}">Differences only · ${delayed.length}</button>
  <small>24 h · same watch radius. Orange circles show late or revised records. Older editions may be missing.</small>
- <div class="log19">${delayed.slice(0,12).map(p=>row(c.date(p.t)+' · '+esc(p.source),ids[1].has(p.id)?'Earlier edition':p.received?'Received later':'Receipt unknown')).join('')}</div>
+ <div class="log19">${delayed.slice(0,12).map(p=>row(c.date(p.t)+' · '+esc(p.source),!ids[0].has(p.id)?'Earlier edition only':ids[1].has(p.id)?'Earlier edition':p.received?'Received later':'Receipt unknown')).join('')}</div>
  ${strips}<small>Recorded checks · ${c.hours} h through now. Shading indicates usable inputs at recorded checks only. Hatching includes time before installation, disabled services and interrupted reporting.</small>
  <button id="next19">Next recorded change</button>`)+trail19(c)
 }
@@ -261,7 +279,7 @@ function chart19(c,indoor=false){
  const timing=data.map(([name,vs])=>{const i=vs.findIndex((x,i)=>i>0&&x!=null&&vs[i-1]!=null&&x-vs[i-1]>=5);return [name,i]});
  const ref=timing.find(a=>a[0]==='Outdoor sensor')[1];
  const timings=indoor?timing.filter(([name])=>name!=='PM2.5 model').map(([name,i])=>row(name,i<0?'No comparable rise':c.date(start+unit*i)+(ref>=0?' · '+Math.round((i-ref)*unit/60)+' min vs outdoor':''))).join(''):'';
- const changed=shifts?row('Last window change · '+c.date(shifts.at),esc(shifts.reasons.join(' · ')))+row('Earlier → revised',shifts.prior.map(t=>c.date(t,false)).join('–')+' → '+(shifts.next.map(t=>c.date(t,false)).join('–')||'no window')):'';
+ const changed=shifts?row('Last window change · '+c.date(shifts.at),esc(shifts.reasons.join(' · ')))+row('Earlier → revised',(shifts.prior.map(t=>c.date(t,false)).join('–')||'no window')+' → '+(shifts.next.map(t=>c.date(t,false)).join('–')||'no window')):'';
  return section18(indoor?'Room timing · 24 h':'Wind and particles',`<div class="bar12"><small>${c.date(start)}</small><small>${c.date(end)}</small></div>
  ${!indoor&&last?band('Original',last.start,last.end):''}${!indoor&&latest?band('Revised',latest[1],latest[2]):''}
  ${!indoor&&h.earliest&&live17(c)?band('Conditional',h.earliest.start,h.earliest.end):''}${bars}
@@ -402,7 +420,7 @@ function portfolio18(c){
 }
 function report18(c,health=false){
  const d=c.d,feeds=Object.values(d.health),sum=k=>feeds.reduce((a,v)=>a+(+v[k]||0),0),t=c.cursor||c.now;
- if(health)return {version:'1.9.0',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
+ if(health)return {version:'1.9.1',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
  const f=frame17(c,t);
  return {asOf:new Date(t*1000).toISOString(),basis:c.known12?'received':'observed',heat:f.observations,wind:f.windFrom,indoor:f.indoor,outdoor:f.outdoor,decisions:f.decisions.length,events:timeline11(c).filter(a=>a[0]<=t).slice(0,100).map(a=>[a[0],a[2]]),bookmarks:marks17(c).filter(a=>a[0]<=t).map(a=>a[0])}
 }
@@ -741,7 +759,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.9.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.9.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -852,7 +870,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.9.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.9.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1255,7 +1273,7 @@ function outlook10(c){
 }
 function navigate10(c,direction){
  const t=c.cursor||c.now,cut=c.now-c.hours*3600;
- const stamps=[...c.source18.points.map(p=>c.known12?p.received:p.t),...c.source18.reports.flatMap(r=>(r.history||[]).map(row=>row[0])),...(c.source18.milestones||[]).map(m=>m.t)].filter(x=>x>=cut&&x<=c.now&&direction*(x-t)>0);
+ const stamps=[...c.source18.points.flatMap(p=>c.known12?editions181(p).map(x=>x.received):[p.t]),...c.source18.reports.flatMap(r=>(r.history||[]).map(row=>row[0])),...(c.source18.milestones||[]).map(m=>m.t)].filter(x=>x>=cut&&x<=c.now&&direction*(x-t)>0);
  c.stop();c.seek(stamps.length?(direction>0?Math.min(...stamps):Math.max(...stamps)):direction>0?c.now:cut)
 }
 function replay10(c,t){
@@ -1855,8 +1873,8 @@ function timeline11(c,navigate=false){
  for(const j of d.journal||[])if(j.kind==='Detector'||j.kind==='Advisory')changes.push([j.t,j.kind+' · '+j.status,'phone']);
  const seen=new Set();
  const when=p=>c.known12?p.received:p.t;
- for(const p of d.points.filter(p=>Number.isFinite(when(p))).sort((a,b)=>when(a)-when(b))){
-  const k=p.group||p.id;if(seen.has(k))continue;seen.add(k);changes.push([c.known12?p.received:p.t,p.source+' · heat group · '+c.distance(p.km),'heat'])
+ for(const p of d.points.flatMap(p=>c.known12?editions181(p):[p]).filter(p=>Number.isFinite(when(p))).sort((a,b)=>when(a)-when(b))){
+  const k=c.known12?p.id+"|"+p.received:p.group||p.id;if(seen.has(k))continue;seen.add(k);changes.push([c.known12?p.received:p.t,p.source+' · heat group · '+c.distance(p.km),'heat'])
  }
  return changes.filter(a=>(navigate||!c.cursor||a[0]<=c.cursor)&&a[0]<c.now&&a[0]>=c.now-c.hours*3600).sort((a,b)=>b[0]-a[0])
 }
@@ -2886,8 +2904,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.9.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.9.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.9.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='1.9.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`
@@ -3017,8 +3035,8 @@ class GlobalCard extends HTMLElement {
   this.us=this.settings.units==='us'||(!this.settings.units&&(h.config?.unit_system?.length==='mi'||h.config?.unit_system?.temperature==='°F'));
   if(this.place19!==this.idPlace+'|'+h.user?.id){this.place19=this.idPlace+'|'+h.user?.id;this.location19=this.confirm19=this.sensor19=this.follow19=null;this.samples19=[]}
   if(this.sensor19){
-   const s=h.states[this.sensor19],at=Date.parse(s?.last_reported||s?.last_updated)/1000;
-   if(s&&!s.attributes.restored&&Number.isFinite(+s.state)&&Number.isFinite(at)&&at>(this.samples19.at(-1)||0)){this.samples19.push(at);this.samples19=this.samples19.slice(-33)}
+   const s=h.states[this.sensor19],at=candidate191(s,Math.floor(Date.now()/1000));
+   if(Number.isFinite(at)&&at>(this.samples19.at(-1)||0)){this.samples19.push(at);this.samples19=this.samples19.slice(-33)}
   }
   const now=this.now=Math.floor(Date.now()/1000),live=!this.cursor,t=this.cursor||now,online=h.connected!==false&&entity.state!=='unavailable';
   this.online=online;this.editable=online&&!!(h.demo||h.user?.is_admin);
@@ -3099,13 +3117,13 @@ class GlobalCard extends HTMLElement {
    </div>
    ${this.pair?`<div class="divider">A <input class="wipe" type="range" min="0" max="100" aria-label="Boundary comparison divider" value="${this.wipe??50}"> B</div>`:''}
     <div class="legend"><span><i class="key" style="--k:#2ddabb"></i>Station</span><span class="spacer"></span>Confidence ${['Low','Nominal','High'].map((k,i)=>`<span><i class="key" style="--k:${['#ffda72','#ffa34d','#ff6946'][i]}"></i>${k}</span>`).join('')}</div>
-   ${!live?`<div class="frameTime">${this.pair?'Comparing archived boundaries':this.frame?.unsupported?"Boundary coverage unsupported":this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outline'+(this.frame.shapes.length===1?'':'s')+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
    <div class="playback"><div class="row"><b>${live?(d.retention||7)+' d':this.date(t)}</b>
    <div class="actions">${b('speed',this.speed+'×','Change playback speed')}${b('play',this.player?'Ⅱ Pause':'▶ Play','Toggle playback')}${b('live','Live','Return to live',live)}</div></div>
    <div class="track"><div class="bars">${bars.map((n,i)=>`<i data-gap="${!covered(i)}" title="${covered(i)?'Feeds available':'Missing or limited feed record'}" style="${covered(i)?'':"background:repeating-linear-gradient(45deg,#a8bad1 0 2px,#5d718a 2px 4px);min-height:9px;"}height:${100*n/Math.max(1,...bars)}%;opacity:${i>hours-1-(now-t)/step?.24:1}"></i>`).join('')}</div>
    <input aria-label="Replay hour" data-do="time" type="range" min="0" max="${hours}" value="${hours-Math.round((now-t)/step)}"></div>
    <div class="hours"><span>−${hours} h</span><span>−${hours*2/3} h</span><span>−${hours/3} h</span><span>Now</span></div>
    <div class="reel10">${b('ten-prev','‹ Previous event','Previous event')}${b('ten-next','Next event ›','Next event')}${b('ten-theatre',this.theatre10?'Exit focus':'Focus replay','Focus replay',this.theatre10)}${b('ten-mode','Layers','Map layers')}</div>
+   ${!live?`<div class="frameTime">${this.pair?'Comparing archived boundaries':this.frame?.unsupported?"Boundary coverage unsupported":this.frame?this.date(this.frame.t)+' · '+this.frame.shapes.length+' archived outline'+(this.frame.shapes.length===1?'':'s')+(this.frame.limited?' · partial':''):'No boundary snapshot for this hour'} · no interpolation</div>`:''}
    ${this.view==='timeline'?replay16(this,t):''}${live?'':replay10(this,t)}${this.view==='timeline'||!live?replay11(this,t):''}</div>
    </section>
    <aside><div class="panel"><div class="top"><span class="eyebrow">${live?'Satellite heat':'Replay evidence'}</span><div class="tabs">${b('prev','‹','Previous detection')}${b('next','›','Next detection')}</div></div>

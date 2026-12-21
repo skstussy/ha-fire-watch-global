@@ -1,4 +1,8 @@
-# Fire Watch Global 1.9.0 manual
+# Fire Watch Global 1.9.1 manual
+
+## Updates in 1.9.1
+
+Twelve fixes cover official feed outages, wind recovery and timing, both replay clocks, event stepping, review during loading, device history, model settings, battery labels, PM2.5 setup and fullscreen playback. Review applies to the visible rows, with a separate option for the full loaded list. No changes to phone enrolment.
 
 ## Updates in 1.9.0
 
@@ -6,7 +10,7 @@ Home brings the current finding, evidence, monitoring coverage and local map tog
 
 ### Using the new dashboard
 
-**Overview** shows detector indications, feed freshness, agency coverage and the next conditional wind window or a material wind change. Open **Why this finding?** for timestamps, distances and settings. **Mark reviewed** only advances the local cursor for this HA user and property in this browser. It cannot acknowledge an agency report, clear a detector or silence another user. The automatic last-visit summary is independent.
+**Overview** shows detector indications, feed freshness, agency coverage and the next conditional wind window or a material wind change. Open **Why this finding?** for timestamps, distances and settings. **Mark reviewed** records the visible entries for this HA user and property in this browser. Use Review all to include the rest of the loaded list. It cannot acknowledge an agency report, clear a detector or silence another user. The automatic last-visit summary is independent.
 
 **Live map** puts the local map above advanced settings. Inspect layers from the map panel. The playback controls preserve their position on entry to replay where space permits. On narrow screens the layer controls open below the map. Filter and zoom settings remain local to the card.
 

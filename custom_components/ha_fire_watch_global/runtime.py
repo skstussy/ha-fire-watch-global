@@ -180,7 +180,9 @@ class Watch:
             if prior_sources != sources:
                 review17 = self.data["book"].get("review17", {})
                 briefing.remap(review17.get("insights", {}), prior_sources, sources)
-                if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
+                if not isinstance(prior_sources, list) or any(
+                    prior_sources[i : i + 1] != sources[i : i + 1] for i in (0, 1, 4, 9)
+                ):
                     for key in ("pending", "frozen", "checks", "log"):
                         review17.pop(key, None)
                 if not isinstance(prior_sources, list) or prior_sources[5:6] != sources[5:6]:
