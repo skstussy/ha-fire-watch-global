@@ -174,9 +174,13 @@ def household(d, opt, states, now, zone):
                 readings.append(
                     [
                         idx,
-                        sample(start - 1800, start),
+                        sample(max(start - 1800, log[j - 1][0]), start),
                         sample(start, end),
-                        sample(end, end + 1800) if closed else None,
+                        sample(
+                            end, min(end + 1800, log[j + 2][0] if j + 2 < len(log) else end + 1800)
+                        )
+                        if closed
+                        else None,
                     ]
                 )
             periods.append([start, end if closed else None, readings])

@@ -1,4 +1,8 @@
-# Fire Watch Global 1.3.0 manual
+# Fire Watch Global 1.3.1 manual
+
+## Updates in 1.3.1
+
+Correct forecast window matching, immediate onset, precision and reconnect behaviour. Align multi-place events, isolate purifier runs, distinguish omitted digest details, validate saved forecast scores and include late outdoor readings against the original forecast.
 
 ## Updates in 1.3.0
 

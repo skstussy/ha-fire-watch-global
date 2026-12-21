@@ -97,7 +97,10 @@ def journal(d, now):
     row["paired"] = bool(row.get("paired") or d["focus"]["possible"])
     b["days"] = {k: v for k, v in days.items() if 0 <= today - int(k) < d["calendar"]["span"]}
     scores = b.setdefault("scores", {})
-    if b.get("graded") != now // 3600:
+    outdoor = d["measurements"].get("outdoor", [])
+    latest = outdoor[-1] if outdoor else None
+    if b.get("graded") != now // 3600 or b.get("graded_sample") != latest:
+        b["graded_sample"] = list(latest) if latest else None
         buckets = {}
         for t, v in d["measurements"].get("outdoor", []):
             if 0 <= v <= 10000:
@@ -105,9 +108,19 @@ def journal(d, now):
         for p in d["predictions"]:
             t = p["t"]
             if t in buckets and t + 3600 <= now and p["saved"] <= t - 3600:
-                scores.setdefault(
-                    str(t), [round(p["pm"] - mean(buckets[t]), 2), p.get("wind"), len(buckets[t])]
-                )
+                prior = scores.get(str(t))
+                if prior is None or len(buckets[t]) >= prior[2]:
+                    frozen = b.setdefault("graded_models", {}).setdefault(
+                        str(t), [p["pm"], p.get("wind")]
+                    )
+                    scores[str(t)] = [
+                        round(frozen[0] - mean(buckets[t]), 2),
+                        frozen[1],
+                        len(buckets[t]),
+                    ]
+        b["graded_models"] = {
+            k: v for k, v in b.get("graded_models", {}).items() if int(k) in buckets
+        }
         b["scores"] = {
             k: v
             for k, v in scores.items()

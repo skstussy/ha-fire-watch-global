@@ -88,7 +88,7 @@ def response(d, now):
 
 
 def episodes(d):
-    for fan in d["review"]["devices"]:
+    for fan_idx, fan in enumerate(d["review"]["devices"]):
         summary = []
         for i, r in enumerate(d["room_quality"]):
             if r["key"] == "outdoor":
@@ -109,11 +109,15 @@ def episodes(d):
                         or any(b - a > 1800 for a, b in itertools.pairwise(covered))
                     ):
                         continue
+                    next_change = next(
+                        (t for t, _ in d["book"]["ventilation"].get(str(fan_idx), []) if t > end),
+                        end + 1800,
+                    )
                     recovery = next(
                         (
                             t - start
                             for t, v in fine
-                            if start <= t <= end + 1800
+                            if start <= t < min(end + 1800, next_change)
                             and during > before
                             and v <= before
                             and t >= end
@@ -168,6 +172,21 @@ def align(row, point, d):
     )
 
 
+def match_windows(before, after):
+    """Associate overlapping intervals once, preferring the most shared hours."""
+    common = sorted(
+        (-(min(b, y) - max(a, x)), i, j)
+        for i, (a, b) in enumerate(before)
+        for j, (x, y) in enumerate(after)
+        if min(b, y) > max(a, x)
+    )
+    matched = {}
+    for _, i, j in common:
+        if j not in matched and i not in matched.values():
+            matched[j] = i
+    return matched
+
+
 def evaluate_local(rt, now, evidence, alert_screen):
     d = rt.data
     opt = rt.opt
@@ -193,9 +212,10 @@ def evaluate_local(rt, now, evidence, alert_screen):
         "shared": shared_ids,
     }
     old = getattr(rt, "last_snapshot13", {})
-    future = next(
-        (w["start"] for w in alert_screen["windows"] if now < w["start"] <= now + DAY * 2), None
-    )
+    windows = [(w["start"], w["end"]) for w in alert_screen["windows"]]
+    if not 0 <= now - old.get("time", now) <= 180:
+        old = {}
+    comparable = alert_screen["local"] is not None and alert_screen["hours"][0][1] is not None
     wind = alert_screen["hours"][0]
     points = [
         p
@@ -212,7 +232,7 @@ def evaluate_local(rt, now, evidence, alert_screen):
         ),
         None,
     )
-    error = round(outside["value"] - predicted, 1) if predicted is not None else None
+    error = (outside["value"] - predicted) if predicted is not None else None
     d["insight13"].update(error=error, predicted=predicted)
     lagged = [p for p in d["focus"]["possible"] if p["lag"] >= opt.get("lag_minutes", 15) * 60]
     unusual = [
@@ -227,15 +247,20 @@ def evaluate_local(rt, now, evidence, alert_screen):
     }
     current = rt.last_snapshot13 = {
         "time": now,
-        "start": future,
+        "windows": windows,
         "wind": wind[3:5],
         "aligned": wind[1] is not None,
-        "conflict": alert_screen["conflict"],
-        "error": None if error is None else error >= opt.get("excess_pm", 10),
+        "conflict": alert_screen["conflict"] if comparable else old.get("conflict", False),
+        "error": old.get("error")
+        if error is None and now - old.get("sample", 0) <= 1800
+        else None
+        if error is None
+        else error >= opt.get("excess_pm", 10),
+        "sample": now if error is not None else old.get("sample", 0),
         "unusual": unusual,
         "reporting": d["insight13"]["reporting"],
         "alarms": len(alarms),
-        "shared": shared_ids,
+        "shared": shared_ids if old else [],
         "grade": quality["grade"],
         "fans": ready,
         "pairs": {str(p["index"]): p["at"] for p in lagged},
@@ -248,8 +273,11 @@ def evaluate_local(rt, now, evidence, alert_screen):
 
     if not old or not 0 <= now - old["time"] <= 180:
         return signals
-    if future and old["start"] and old["start"] - future >= 3600:
-        emit("window_earlier", start=future, previous=old["start"])
+    for j, i in sorted(match_windows(old["windows"], windows).items()):
+        previous = old["windows"][i][0]
+        if previous - windows[j][0] >= 3600:
+            emit("window_earlier", start=windows[j][0], previous=previous)
+            break
     if (
         old["aligned"]
         and wind[1]
@@ -267,9 +295,14 @@ def evaluate_local(rt, now, evidence, alert_screen):
         ]
         if turned:
             emit("wind_turns", count=len(turned), direction=wind[3])
-    if current["conflict"] and not old["conflict"]:
+    if comparable and current["conflict"] and not old["conflict"]:
         emit("wind_disagreement", direction=wind[3])
-    if current["error"] and old["error"] is False:
+    if (
+        error is not None
+        and current["error"]
+        and old["error"] is False
+        and now - old["sample"] <= 1800
+    ):
         emit("forecast_exceeded", delta=error)
     if gained := [
         p

@@ -119,7 +119,15 @@ def layers(hass, connection, msg):
                 **{
                     k: v
                     for k, v in d.get("book", {}).items()
-                    if k not in ("profiles", "ventilation", "cadence", "fan_samples")
+                    if k
+                    not in (
+                        "profiles",
+                        "ventilation",
+                        "cadence",
+                        "fan_samples",
+                        "graded_sample",
+                        "graded_models",
+                    )
                 },
                 "events": {
                     k: {

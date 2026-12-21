@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-13.png) · [Getting started with 1.3](docs/MANUAL.md#start-with-the-48-hour-outlook) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.3.1
+
+Correct forecast window matching, immediate onset, precision and reconnect behaviour. Align multi-place events, isolate purifier runs, distinguish omitted digest details, validate saved forecast scores and include late outdoor readings against the original forecast.
+
 ## New in v1.3.0
 
 Explore a conditional 48-hour smoke outlook, wind shifts and model checks, compare monitored rooms and fan sessions, and replay paired maps with agency history. Includes air monitor setup, equipment readiness, per-incident reminders, adaptive Home Assistant styling and 80 visual triggers.

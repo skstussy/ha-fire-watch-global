@@ -170,7 +170,8 @@ class Watch:
                 self.data["lifecycles"] = old.get("lifecycles", {})
             self.data.update(book=old.get("book", {}), masks=old.get("masks", {}))
             if self.opt.get("outdoor") != old.get("outdoor"):
-                self.data["book"].pop("scores", None)
+                for key in ("scores", "graded_models", "graded_sample", "graded"):
+                    self.data["book"].pop(key, None)
             self.data["milestones"] = old.get("milestones", [])[:80]
             self.data["health_log"] = old.get("health_log", {})
             self.data["feed_streak"] = old.get("feed_streak", {})
@@ -729,6 +730,11 @@ class Watch:
                 self.dispatch(kind)
         report = targets.get("change") or targets.get("reminder")
         subjects = {r["id"] for kind in ("changes", "reminders") for r in targets.get(kind, [])}
+        included = {
+            r["id"]: text[:70]
+            for kind, items in (("changes", changed), ("reminders", reminders))
+            for r, text in zip(targets.get(kind, [])[:3], items[:3], strict=False)
+        }
         if not await self.save():
             if any(parts.values()) and self.opt.get("phones"):
                 for ident in parts.get("intelligence", {}):
@@ -828,6 +834,7 @@ class Watch:
                     if not eligible:
                         continue
                     subjects.update(r["id"] for r in eligible)
+                    included.update({r["id"]: f"{r['name']} · {r['status']}" for r in eligible})
                     prior = eligible[0]
                     value = "; ".join(f"{r['name']} · {r['status']}" for r in eligible)
                 elif key == "official":
@@ -857,6 +864,7 @@ class Watch:
                 now,
                 parts=parts,
                 subjects=subjects,
+                included=included,
                 report=report
                 if len(subjects) == 1
                 or (not self.opt.get("group_alerts") and len(targets.get("changes", [])) == 1)
@@ -995,6 +1003,7 @@ def validate_history(doc):
         "days",
         "events",
         "scores",
+        "graded_models",
         "health",
         "active",
         "tracks",
@@ -1060,6 +1069,33 @@ def validate_history(doc):
     for history in book.get("cadence", {}).values():
         if not isinstance(history, list) or not all(isinstance(t, int) for t in history):
             raise TypeError("Invalid report history")
+    for stamp, model in book.get("graded_models", {}).items():
+        int(stamp)
+        if (
+            not isinstance(model, list)
+            or len(model) != 2
+            or not isinstance(model[0], (int, float))
+            or not isfinite(model[0])
+            or (
+                model[1] is not None
+                and (not isinstance(model[1], (int, float)) or not isfinite(model[1]))
+            )
+        ):
+            raise TypeError("Invalid model history")
+    for score in book.get("scores", {}).values():
+        if (
+            not isinstance(score, list)
+            or len(score) != 3
+            or not isinstance(score[0], (int, float))
+            or not isfinite(score[0])
+            or (
+                score[1] is not None
+                and (not isinstance(score[1], (int, float)) or not isfinite(score[1]))
+            )
+            or type(score[2]) is not int
+            or score[2] < 1
+        ):
+            raise TypeError("Invalid forecast score")
     for key in ("days", "scores"):
         for t in book.get(key, {}):
             int(t)
