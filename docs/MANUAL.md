@@ -1,4 +1,66 @@
-# Fire Watch Global 1.4.1 manual
+# Fire Watch Global 1.5.0 manual
+
+## Updates in 1.5.0
+
+Explore hourly wind corridors, evidence changes, exposure calendars and sensor health. Draw property zones, compare properties and purifier runs, replay changes, and save themed workspaces. Includes 100 visual triggers. All new phone options start off.
+
+### Workspaces and playback
+
+Leave the visual card editor on automatic to inherit your Home Assistant theme, including light and dark palettes. Use the workspace selector beside the place selector to switch between Everyday, Wind & zones, Incident, Household, Atmosphere, Playback, Portfolio and Wall display. In the visual editor arrange the desktop and mobile widgets, select their widths, choose a named workspace slot, set its opening page and visibility, and save the card. The six slots belong to the card and can be seen by its viewers.
+
+In **Locations**, sort the portfolio by attention, alignment or equipment. Select a dot on the offline world map or choose Open place in the list for overlapping pins. The ring identifies the selected place. Each place keeps its own local clock, source status, monitoring area and incident acknowledgements. See the [simulated portfolio](portfolio-15.png).
+
+In **Timeline**, choose a time range and use Play to next event to pause on a non-heat chapter. Use the timeline to inspect individual observations. Compare the cursor against a pinned time and check the archived wind, particles and sensor gaps. Export review saves the place name and listed events through the cursor to a local JSON file. Review the file for personal details before sharing. The history covers samples received by this installation. Replaying a quiet interval cannot establish that a fire went out.
+
+### Smoke evidence and exposure
+
+- On **Live map**, enable wind. The shaded sector widens with gusts and the change in direction between successive model hours. Use hourly controls to follow wind changes. Length is capped for display. The sector shows possible directions under surface wind assumptions. It cannot predict a plume boundary, spread, arrival or personal dose.
+- Compare recent satellite heat within 100 km and six hours, conditional wind alignment, model PM2.5, elevated outdoor PM2.5 and paired rises. Each indicator can be unknown. They share inputs, so their count is neither a probability nor a fire classification. A failed input can make a comparison unavailable.
+- In **Atmosphere**, choose a month and day in the exposure calendar. Durations require adjacent checks no more than three minutes apart on the same local day. The day records time aligned, time with at least one indoor elevation, peak current outdoor PM2.5, observed heat and agency counts, monitoring time and gaps. Counts are daily maxima of what was visible at a check. A blank day means no retained summary. Retention is 30 local calendar days, or 365 with extended history. Raw readings have separate limits.
+- Inspect the median one-hour forecast error by local daytime (06:00–18:00), night, three-month period and compass sector. The Air option for adjusted comparison starts off. With 24 matched errors in the forecast wind sector, it subtracts the median error and floors the display at zero. The original model value remains visible and drives existing thresholds.
+
+### Household, monitors and purifiers
+
+In **Home safety**, check detector status, manual maintenance dates and input quality. Review timing by room and compare the most recent change and available samples. An outside-first rise is a timing clue. Indoor-only requires a sustained rise and sufficiently complete lower outdoor observations. Timing cannot identify the source. No controls operate your equipment.
+
+Administrators can inspect candidate monitor entities grouped by HA device, then assign channels in **Air**. Add calibration notes to each of four profiles. Check reporting intervals, unsupported readings, disagreement history and constant readings (at least eight reports spanning an hour on selected channels). A stable reading can be genuine. A reporting device may still require a physical test.
+
+Map distinct cumulative Wh or kWh meters for up to six purifiers. Use a price per kWh to display estimated session cost in your tariff currency. Zero hides cost. Consumption requires usable start and end readings without resets or long gaps. Compare percentage-point reduction per kWh and review the latest completed run against the median of at least three previous runs for the same room and fan, with duration within 25% and outdoor PM2.5 within 10 µg/m³. A review flag defaults to a drop of 20 percentage points. Set filter dates manually under **Equipment**. These checks cannot measure filter life or isolate the effect of the purifier.
+
+### Zones and incident review
+
+On **Live map**, an administrator can start drawing, tap at least three corners, undo mistakes, name the zone and set its threshold. Save up to 12 simple polygons of 3–64 vertices per place, within the existing monitoring radius. GeoJSON accepts a Polygon, Feature or FeatureCollection of closed single rings in longitude, latitude order. Review and save each imported zone separately. Exported coordinates are private location data.
+
+A positive threshold checks distinct available heat observations within the past 24 hours. Zero creates an exclusion for these custom triggers only. It never suppresses agency records, detector indications or standard radius alerts. Changes, interrupted coverage and restarts require a fresh baseline. The boundary does not increase provider coverage.
+
+In **Incidents**, inspect first and latest observation times, distance, confidence, radiative power and published boundary changes. Group comparisons use position, timing within six hours and available geometry. Processing is bounded on dense feeds. Missing overlap evidence may simply mean a comparison was skipped. Link, dismiss or restore an automatic association locally. The review log retains up to 180 changes. Local edits cannot modify official status or confirm that observations belong to the same fire.
+
+### Notifications and visual triggers
+
+The three new delivery settings are off by default. Choose a Monday summary at the local briefing hour, a second follow-up delay for unacknowledged tracked reports, or shared delivery of identical single-incident agency updates across places. The latter uses a five-minute in-memory window per recipient. Place-specific action buttons, household alarms and mixed messages stay separate. Existing device selection, routing and quiet-hour rules apply. A sent request cannot verify phone delivery.
+
+The 100 visual triggers include these ten additions. Select the place when building an automation. Test with a log action before routing to a device.
+
+| Trigger | When to use it |
+| --- | --- |
+| `support_gained` / `support_lost` | A change in the count of positive indications under comparable coverage |
+| `outside_first` / `indoor_first` | A sustained paired or indoor-only rise worth reviewing |
+| `channel_decline` | A newly questionable monitor channel or pair |
+| `filter_decline` / `filter_due` | A comparable run falls below the chosen margin or a manual date is reached |
+| `property_joined` | A further property joins an already shared agency report |
+| `polygon_entry` | A custom zone crosses its count with new heat evidence |
+| `duration_reached` | Daily alignment reaches the configured duration, initially 120 minutes |
+
+### Regional review for 1.5
+
+These references require manual review. No new region is polled automatically. We require a usable feed, permission to reuse it and representative incident, update, expiry and closure records before automating an incident source.
+
+- Australia and New Zealand. [Victoria requests](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed), [Tasmania](https://alert.tas.gov.au/about-app), [ACT warnings](https://esa.act.gov.au/be-emergency-ready/warnings-alerts), [Northern Territory incident types](https://www.pfes.nt.gov.au/incidentmap/about.html) and [New Zealand incident reports](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) need separate access or lifecycle checks. Dispatches and planned burns cannot automatically count as confirmed wildfires.
+- Americas. Check access to [Alberta maps and data](https://www.alberta.ca/wildfire-maps-and-data) separately from [INPE observation exports](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/). Satellite exports need observation-level validation.
+- Europe and global. [EFFIS data access](https://forest-fire.emergency.copernicus.eu/downloads-instructions), [GWIS forecast products](https://gwis.jrc.ec.europa.eu/about-gwis/technical-background/fire-danger-forecast) and [MeteoAlarm services](https://api.meteoalarm.org/) serve different purposes. Map layers, danger forecasts and warnings cannot substitute for local incident closure records.
+- Africa and Asia. [AFIS API access](https://www.afis.co.za/afisapi/) involves registration. [ASMC hotspot maps](https://asmc.asean.org/asmc-hotspot/) are useful for observation context only.
+
+Validation includes simulated calendar retention across eight time zones, twenty simultaneous test places, mocked notification targets and responsive browser checks. It does not establish real-world monitor accuracy, long-term availability or physical handset delivery.
 
 ## Updates in 1.4.1
 

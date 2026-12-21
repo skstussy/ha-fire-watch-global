@@ -11,6 +11,7 @@ from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
 from .core import DAY, LIMIT, SAT, available, evaluate, notice, region
 from .evidence import archive_edges, extra_events, inside, locate, review
+from .field import advance, validate_field
 from .focus import monitor
 from .insight import inspect_place, reference
 from .intelligence import MESSAGES, changes, outlook, tracks, weather_log
@@ -184,6 +185,13 @@ class Watch:
                                     del log["pairs"][pair]
                 else:
                     self.data["book"].pop("journey", None)
+            field = self.data["book"].get("field", {})
+            if old.get("journey_sources") != sources:
+                field.pop("samples", None)
+                field.pop("disputes", None)
+                if not isinstance(prior_sources, list) or sources[:5] != prior_sources[:5]:
+                    for section in ("days", "tick", "context"):
+                        field.pop(section, None)
             if self.opt.get("outdoor") != old.get("outdoor"):
                 for key in ("scores", "graded_models", "graded_sample", "graded"):
                     self.data["book"].pop(key, None)
@@ -580,6 +588,7 @@ class Watch:
             self,
         )
         signals += summarise(self, now, evidence, state)
+        signals += advance(self, now, evidence, state, signals)
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
         if signals or events7:
@@ -659,7 +668,7 @@ class Watch:
             if any(k in MESSAGES for k in signals) and not self.opt.get("escalation"):
                 record(self, now, "Escalation", "Phone category off")
         parts = {"advisory": message}
-        summary = briefs(self, now, state, signals, local)
+        summary = " ".join(filter(None, [briefs(self, now, state, signals, local), self.weekly15]))
         if summary and (local - start) % 24 >= (end - start) % 24:
             parts["advisory"] = " ".join(filter(None, [message, summary]))
         if self.opt.get("escalation") and (local - start) % 24 >= (end - start) % 24:
@@ -1039,6 +1048,7 @@ def validate_history(doc):
             raise TypeError("Invalid saved collection")
     book = doc.get("book", {})
     validate(book.get("journey", {}))
+    validate_field(book.get("field", {}), doc.get("identity"))
     for key in (
         "days",
         "events",

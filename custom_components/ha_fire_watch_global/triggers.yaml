@@ -646,167 +646,7 @@ period_new:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
 period_extended:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
   fields:
     device_id:
       required: true
@@ -822,167 +662,7 @@ period_withdrawn:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
 wind_variable:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
   fields:
     device_id:
       required: true
@@ -998,167 +678,7 @@ outside_unusual:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
 monitors_disagree:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
   fields:
     device_id:
       required: true
@@ -1174,167 +694,7 @@ slow_return:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
 fan_reduction:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
   fields:
     device_id:
       required: true
@@ -1350,86 +710,6 @@ additional_place:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_turns:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-wind_disagreement:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-forecast_exceeded:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-timed_entry:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-rooms_unusual:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-fan_measured:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-detector_gap:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-shared_report:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
-quality_fell:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          filter:
-            - integration: ha_fire_watch_global
 equipment_degraded:
   fields:
     device_id:
@@ -1438,7 +718,7 @@ equipment_degraded:
         device:
           filter:
             - integration: ha_fire_watch_global
-window_earlier:
+support_gained:
   fields:
     device_id:
       required: true
@@ -1446,7 +726,7 @@ window_earlier:
         device:
           filter:
             - integration: ha_fire_watch_global
-wind_turns:
+support_lost:
   fields:
     device_id:
       required: true
@@ -1454,7 +734,7 @@ wind_turns:
         device:
           filter:
             - integration: ha_fire_watch_global
-wind_disagreement:
+outside_first:
   fields:
     device_id:
       required: true
@@ -1462,7 +742,7 @@ wind_disagreement:
         device:
           filter:
             - integration: ha_fire_watch_global
-forecast_exceeded:
+indoor_first:
   fields:
     device_id:
       required: true
@@ -1470,7 +750,7 @@ forecast_exceeded:
         device:
           filter:
             - integration: ha_fire_watch_global
-timed_entry:
+channel_decline:
   fields:
     device_id:
       required: true
@@ -1478,7 +758,7 @@ timed_entry:
         device:
           filter:
             - integration: ha_fire_watch_global
-rooms_unusual:
+filter_decline:
   fields:
     device_id:
       required: true
@@ -1486,7 +766,7 @@ rooms_unusual:
         device:
           filter:
             - integration: ha_fire_watch_global
-fan_measured:
+polygon_entry:
   fields:
     device_id:
       required: true
@@ -1494,7 +774,7 @@ fan_measured:
         device:
           filter:
             - integration: ha_fire_watch_global
-detector_gap:
+property_joined:
   fields:
     device_id:
       required: true
@@ -1502,7 +782,7 @@ detector_gap:
         device:
           filter:
             - integration: ha_fire_watch_global
-shared_report:
+duration_reached:
   fields:
     device_id:
       required: true
@@ -1510,7 +790,7 @@ shared_report:
         device:
           filter:
             - integration: ha_fire_watch_global
-quality_fell:
+filter_due:
   fields:
     device_id:
       required: true

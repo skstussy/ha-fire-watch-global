@@ -295,6 +295,38 @@ async def deliver(
                 ).hexdigest()[:20]
                 packet.setdefault("data", {})["group"] = "fwg-" + topic
         key = (target, signature, None if alarm else getattr(rt, "place_id", opts["name"]))
+        # Only identical single-incident bulletins can share a thread. Each
+        # recipient must independently pass the usual routing and policy gates.
+        if (
+            opts.get("combine15")
+            and not packet.get("data", {}).get("actions")
+            and report
+            and report.get("id")
+            and not alarm
+            and parts
+            and body == parts.get("official")
+            and len(subjects) == 1
+            and "Review" not in body
+            and allowed(opts, "official")
+            and target not in opts.get("exclude_official", [])
+        ):
+            topic = sha256((report.get("agency", "") + "|" + report["id"]).encode()).hexdigest()[
+                :20
+            ]
+            key = (
+                target,
+                (
+                    "bulletin",
+                    topic,
+                    report.get("level"),
+                    report.get("date"),
+                    report.get("status"),
+                    body,
+                ),
+                "global",
+            )
+            packet.setdefault("data", {})["group"] = "fwg-" + topic
+            packet["title"] = NAME + " · " + report.get("name", report["id"])
         sent = vars(rt.client).setdefault("sent", {})
         for k in list(sent):
             if sent[k] < now - 3600:

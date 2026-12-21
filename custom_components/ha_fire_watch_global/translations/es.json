@@ -28,7 +28,8 @@
           "zone_middle": "Radio de zona intermedia (km)",
           "edge_threshold": "Umbral de distancia al perímetro (km)",
           "change_count": "Aumento respecto a las seis horas anteriores",
-          "turn_angle": "Umbral de viento variable"
+          "turn_angle": "Umbral de viento variable",
+          "duration15": "Duración diaria de alineación"
         }
       },
       "sources": {
@@ -61,7 +62,13 @@
         "data": {
           "alarms": "Alarmas de humo, gas o CO",
           "batteries": "Sensores de batería de detectores",
-          "maintenance": "Próxima revisión"
+          "maintenance": "Próxima revisión",
+          "filter1": "Purificador 1 · fecha de revisión",
+          "filter2": "Purificador 2 · fecha de revisión",
+          "filter3": "Purificador 3 · fecha de revisión",
+          "filter4": "Purificador 4 · fecha de revisión",
+          "filter5": "Purificador 5 · fecha de revisión",
+          "filter6": "Purificador 6 · fecha de revisión"
         }
       },
       "air": {
@@ -98,7 +105,19 @@
           "compare3": "Monitor 3 · grupo (misma sala)",
           "monitor4": "Monitor 4 · nombre",
           "channels4": "Monitor 4 · canales (hasta 12)",
-          "compare4": "Monitor 4 · grupo (misma sala)"
+          "compare4": "Monitor 4 · grupo (misma sala)",
+          "adjust": "Mostrar ajuste experimental de partículas",
+          "loss": "Descenso de reducción comparable",
+          "tariff": "Coste por kWh en moneda local",
+          "note1": "Monitor 1 · nota de calibración",
+          "note2": "Monitor 2 · nota de calibración",
+          "meter2": "Purificador 2 · energía acumulada",
+          "note3": "Monitor 3 · nota de calibración",
+          "meter3": "Purificador 3 · energía acumulada",
+          "note4": "Monitor 4 · nota de calibración",
+          "meter4": "Purificador 4 · energía acumulada",
+          "meter5": "Purificador 5 · energía acumulada",
+          "meter6": "Purificador 6 · energía acumulada"
         }
       },
       "notifications": {
@@ -146,7 +165,10 @@
           "group_alerts": "Agrupar avisos por informe seguido",
           "daily14": "Resumen diario en móviles seleccionados",
           "digest_hour": "Hora local del resumen",
-          "revision14": "Avisar de revisiones"
+          "revision14": "Avisar de revisiones",
+          "weekly": "Resumen del lunes",
+          "combine15": "Agrupar avisos idénticos entre lugares",
+          "stage15": "Segundo recordatorio (minutos, 0 desactiva)"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -211,7 +233,8 @@
           "zone_middle": "Radio de zona intermedia (km)",
           "edge_threshold": "Umbral de distancia al perímetro (km)",
           "change_count": "Aumento respecto a las seis horas anteriores",
-          "turn_angle": "Umbral de viento variable"
+          "turn_angle": "Umbral de viento variable",
+          "duration15": "Duración diaria de alineación"
         }
       },
       "sources": {
@@ -244,7 +267,13 @@
         "data": {
           "alarms": "Alarmas de humo, gas o CO",
           "batteries": "Sensores de batería de detectores",
-          "maintenance": "Próxima revisión"
+          "maintenance": "Próxima revisión",
+          "filter1": "Purificador 1 · fecha de revisión",
+          "filter2": "Purificador 2 · fecha de revisión",
+          "filter3": "Purificador 3 · fecha de revisión",
+          "filter4": "Purificador 4 · fecha de revisión",
+          "filter5": "Purificador 5 · fecha de revisión",
+          "filter6": "Purificador 6 · fecha de revisión"
         }
       },
       "air": {
@@ -281,7 +310,19 @@
           "compare3": "Monitor 3 · grupo (misma sala)",
           "monitor4": "Monitor 4 · nombre",
           "channels4": "Monitor 4 · canales (hasta 12)",
-          "compare4": "Monitor 4 · grupo (misma sala)"
+          "compare4": "Monitor 4 · grupo (misma sala)",
+          "adjust": "Mostrar ajuste experimental de partículas",
+          "loss": "Descenso de reducción comparable",
+          "tariff": "Coste por kWh en moneda local",
+          "note1": "Monitor 1 · nota de calibración",
+          "note2": "Monitor 2 · nota de calibración",
+          "meter2": "Purificador 2 · energía acumulada",
+          "note3": "Monitor 3 · nota de calibración",
+          "meter3": "Purificador 3 · energía acumulada",
+          "note4": "Monitor 4 · nota de calibración",
+          "meter4": "Purificador 4 · energía acumulada",
+          "meter5": "Purificador 5 · energía acumulada",
+          "meter6": "Purificador 6 · energía acumulada"
         }
       },
       "notifications": {
@@ -329,7 +370,10 @@
           "group_alerts": "Agrupar avisos por informe seguido",
           "daily14": "Resumen diario en móviles seleccionados",
           "digest_hour": "Hora local del resumen",
-          "revision14": "Avisar de revisiones"
+          "revision14": "Avisar de revisiones",
+          "weekly": "Resumen del lunes",
+          "combine15": "Agrupar avisos idénticos entre lugares",
+          "stage15": "Segundo recordatorio (minutos, 0 desactiva)"
         },
         "description": "Los perfiles solo limitan envíos. Se respetan destinatarios y exclusiones."
       },
@@ -1171,6 +1215,96 @@
     "equipment_degraded": {
       "name": "Nuevo problema de equipo o batería",
       "description": "Nuevo problema de equipo o batería.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "support_gained": {
+      "name": "Más indicios de humo",
+      "description": "Más indicios de humo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "support_lost": {
+      "name": "Menos indicios de humo",
+      "description": "Menos indicios de humo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "outside_first": {
+      "name": "Posible infiltración exterior",
+      "description": "Posible infiltración exterior.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "indoor_first": {
+      "name": "Aumento interior con exterior bajo",
+      "description": "Aumento interior con exterior bajo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "channel_decline": {
+      "name": "Fiabilidad del monitor disminuye",
+      "description": "Fiabilidad del monitor disminuye.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "filter_decline": {
+      "name": "Descenso entre sesiones del purificador",
+      "description": "Descenso entre sesiones del purificador.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "polygon_entry": {
+      "name": "Se alcanza el umbral del polígono",
+      "description": "Se alcanza el umbral del polígono.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "property_joined": {
+      "name": "Otro lugar comparte el incidente",
+      "description": "Otro lugar comparte el incidente.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "duration_reached": {
+      "name": "Duración diaria de alineación alcanzada",
+      "description": "Duración diaria de alineación alcanzada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "filter_due": {
+      "name": "Revisar mantenimiento del purificador",
+      "description": "Revisar mantenimiento del purificador.",
       "fields": {
         "device_id": {
           "name": "Lugar"

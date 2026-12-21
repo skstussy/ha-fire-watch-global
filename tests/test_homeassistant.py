@@ -69,6 +69,7 @@ async def test_install(tmp_path):
                         assert not values.get("models") and not values.get("authorities")
                     if page == "notifications":
                         assert not values.get("phones") and not values.get("alarm_notify")
+                        assert not any(values.get(k) for k in ("combine15", "stage15", "weekly"))
                         assert not values["daily14"] and not values["revision14"]
                     result = await configure(
                         result["flow_id"], values | (changes or {}).get(page, {})
@@ -131,6 +132,7 @@ async def test_install(tmp_path):
                 not in conn.send_result.call_args.args[1]["data"]["book"]["events"]["example"]
             )
             assert "book" not in snap.attributes["fwg"]
+            assert "field" not in conn.send_result.call_args.args[1]["data"]["book"]
             assert "journey" not in conn.send_result.call_args.args[1]["data"]["book"]
             assert len(snap.attributes["fwg"]["evolution"]["lead"]) == 6
             book["events"].clear()

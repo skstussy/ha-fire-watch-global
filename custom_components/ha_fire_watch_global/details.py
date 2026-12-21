@@ -128,6 +128,7 @@ def layers(hass, connection, msg):
                         "graded_sample",
                         "graded_models",
                         "journey",
+                        "field",
                     )
                 },
                 "events": {
@@ -138,6 +139,11 @@ def layers(hass, connection, msg):
                     }
                     for k, v in d.get("book", {}).get("events", {}).items()
                 },
+            },
+            "log15": {
+                k: v
+                for k, v in d.get("book", {}).get("field", {}).items()
+                if k in ("days", "associations", "signals", "journal", "disputes")
             },
             "story": {
                 k: d.get("book", {}).get("journey", {}).get(k, [])
@@ -178,6 +184,9 @@ def layers(hass, connection, msg):
                 "snooze30",
                 "reminder",
                 "escalate",
+                "polygon",
+                "remove_polygon",
+                "associate",
             ]
         ),
         vol.Required("uid"): str,
@@ -187,6 +196,7 @@ def layers(hass, connection, msg):
         vol.Optional("expected"): list,
         vol.Optional("label"): str,
         vol.Optional("note"): str,
+        vol.Optional("vertices"): [[vol.Coerce(float)]],
         vol.Optional("area"): [vol.Coerce(float)],
     }
 )
@@ -220,7 +230,19 @@ async def edit_watch(hass, connection, msg):
     async with rt.lock:
         draft = {**rt.data, "watch": deepcopy(rt.data["watch"])}
         try:
-            if msg["action"] in ("annotate", "mask", "unmask"):
+            if msg["action"] in ("polygon", "remove_polygon", "associate"):
+                from .field import associations, edit_field
+
+                draft.update(
+                    book=deepcopy(rt.data["book"]), studio=deepcopy(rt.data.get("studio", {}))
+                )
+                edit_field(draft, msg, int(time()))
+                field = draft["book"]["field"]
+                draft["studio"]["zones"] = {
+                    k: {**z, "count": None} for k, z in field.get("zones", {}).items()
+                }
+                associations(draft, field, int(time()))
+            elif msg["action"] in ("annotate", "mask", "unmask"):
                 from .investigation import modify
 
                 draft.update(book=deepcopy(rt.data["book"]), masks=deepcopy(rt.data["masks"]))
@@ -234,6 +256,7 @@ async def edit_watch(hass, connection, msg):
                 ):
                     raise ValueError
                 tracked = draft["watch"][msg["uid"]]
+                tracked.pop("second", None)
                 tracked.update(
                     escalate=delay,
                     due=int(time()) + delay * 60 if delay and not tracked["ack"] else 0,
@@ -288,7 +311,11 @@ async def edit_watch(hass, connection, msg):
         if not ok:
             rt.data = old
             old["storage_error"] = True
-        if ok and (changed or msg["action"] in ("annotate", "mask", "unmask")):
+        if ok and (
+            changed
+            or msg["action"]
+            in ("annotate", "mask", "unmask", "polygon", "remove_polygon", "associate")
+        ):
             rt.revision += 1
         for cb in list(rt.listeners):
             cb()

@@ -28,7 +28,8 @@
           "zone_middle": "Middle zone radius (km)",
           "edge_threshold": "Boundary crossing distance (km)",
           "change_count": "Increase over previous six hours",
-          "turn_angle": "Variable wind threshold"
+          "turn_angle": "Variable wind threshold",
+          "duration15": "Daily alignment duration"
         }
       },
       "sources": {
@@ -61,7 +62,13 @@
         "data": {
           "alarms": "Local smoke, gas or CO alarms",
           "batteries": "Detector battery sensors",
-          "maintenance": "Next equipment review"
+          "maintenance": "Next equipment review",
+          "filter1": "Purifier 1 · review date",
+          "filter2": "Purifier 2 · review date",
+          "filter3": "Purifier 3 · review date",
+          "filter4": "Purifier 4 · review date",
+          "filter5": "Purifier 5 · review date",
+          "filter6": "Purifier 6 · review date"
         }
       },
       "air": {
@@ -98,7 +105,19 @@
           "compare3": "Monitor 3 · comparison group (same room only)",
           "monitor4": "Monitor 4 · name",
           "channels4": "Monitor 4 · channels (up to 12)",
-          "compare4": "Monitor 4 · comparison group (same room only)"
+          "compare4": "Monitor 4 · comparison group (same room only)",
+          "adjust": "Show experimental local PM correction",
+          "loss": "Comparable purifier reduction drop",
+          "tariff": "Electricity cost per kWh in local currency",
+          "note1": "Monitor 1 · calibration note",
+          "note2": "Monitor 2 · calibration note",
+          "meter2": "Purifier 2 · cumulative energy",
+          "note3": "Monitor 3 · calibration note",
+          "meter3": "Purifier 3 · cumulative energy",
+          "note4": "Monitor 4 · calibration note",
+          "meter4": "Purifier 4 · cumulative energy",
+          "meter5": "Purifier 5 · cumulative energy",
+          "meter6": "Purifier 6 · cumulative energy"
         }
       },
       "notifications": {
@@ -146,7 +165,10 @@
           "group_alerts": "Group phone updates by watched report",
           "daily14": "Send daily briefing to selected phones",
           "digest_hour": "Briefing hour at place",
-          "revision14": "Notify forecast revisions"
+          "revision14": "Notify forecast revisions",
+          "weekly": "Monday summary at briefing hour",
+          "combine15": "Group identical agency updates across places",
+          "stage15": "Second follow-up after first (minutes, 0 disables)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -211,7 +233,8 @@
           "zone_middle": "Middle zone radius (km)",
           "edge_threshold": "Boundary crossing distance (km)",
           "change_count": "Increase over previous six hours",
-          "turn_angle": "Variable wind threshold"
+          "turn_angle": "Variable wind threshold",
+          "duration15": "Daily alignment duration"
         }
       },
       "sources": {
@@ -244,7 +267,13 @@
         "data": {
           "alarms": "Local smoke, gas or CO alarms",
           "batteries": "Detector battery sensors",
-          "maintenance": "Next equipment review"
+          "maintenance": "Next equipment review",
+          "filter1": "Purifier 1 · review date",
+          "filter2": "Purifier 2 · review date",
+          "filter3": "Purifier 3 · review date",
+          "filter4": "Purifier 4 · review date",
+          "filter5": "Purifier 5 · review date",
+          "filter6": "Purifier 6 · review date"
         }
       },
       "air": {
@@ -281,7 +310,19 @@
           "compare3": "Monitor 3 · comparison group (same room only)",
           "monitor4": "Monitor 4 · name",
           "channels4": "Monitor 4 · channels (up to 12)",
-          "compare4": "Monitor 4 · comparison group (same room only)"
+          "compare4": "Monitor 4 · comparison group (same room only)",
+          "adjust": "Show experimental local PM correction",
+          "loss": "Comparable purifier reduction drop",
+          "tariff": "Electricity cost per kWh in local currency",
+          "note1": "Monitor 1 · calibration note",
+          "note2": "Monitor 2 · calibration note",
+          "meter2": "Purifier 2 · cumulative energy",
+          "note3": "Monitor 3 · calibration note",
+          "meter3": "Purifier 3 · cumulative energy",
+          "note4": "Monitor 4 · calibration note",
+          "meter4": "Purifier 4 · cumulative energy",
+          "meter5": "Purifier 5 · cumulative energy",
+          "meter6": "Purifier 6 · cumulative energy"
         }
       },
       "notifications": {
@@ -329,7 +370,10 @@
           "group_alerts": "Group phone updates by watched report",
           "daily14": "Send daily briefing to selected phones",
           "digest_hour": "Briefing hour at place",
-          "revision14": "Notify forecast revisions"
+          "revision14": "Notify forecast revisions",
+          "weekly": "Monday summary at briefing hour",
+          "combine15": "Group identical agency updates across places",
+          "stage15": "Second follow-up after first (minutes, 0 disables)"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -1171,6 +1215,96 @@
     "equipment_degraded": {
       "name": "New equipment reporting or battery problem",
       "description": "New equipment reporting or battery problem.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "support_gained": {
+      "name": "Smoke evidence strengthens",
+      "description": "Smoke evidence strengthens.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "support_lost": {
+      "name": "Smoke evidence weakens",
+      "description": "Smoke evidence weakens.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "outside_first": {
+      "name": "Possible outdoor infiltration · sustained pair",
+      "description": "Possible outdoor infiltration · sustained pair.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "indoor_first": {
+      "name": "Indoor rise with lower outdoor readings",
+      "description": "Indoor rise with lower outdoor readings.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "channel_decline": {
+      "name": "Monitor reliability declines",
+      "description": "Monitor reliability declines.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "filter_decline": {
+      "name": "Purifier session comparison declines",
+      "description": "Purifier session comparison declines.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "polygon_entry": {
+      "name": "Custom zone reaches detection count",
+      "description": "Custom zone reaches detection count.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "property_joined": {
+      "name": "Incident reaches a third or further monitored place",
+      "description": "Incident reaches a third or further monitored place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "duration_reached": {
+      "name": "Daily wind alignment duration reached",
+      "description": "Daily wind alignment duration reached.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "filter_due": {
+      "name": "Purifier service review due",
+      "description": "Purifier service review due.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

@@ -306,6 +306,7 @@ def change(d, action, uid, now, expected=None):
             token[3] = watch[uid]["token"][3]
         if watch[uid].get("due"):
             watch[uid]["due"] = 0
+            watch[uid].pop("second", None)
         watch[uid].update(ack=True, at=now, token=token)
     else:
         raise ValueError
@@ -336,6 +337,7 @@ def review(d, opt, now, targets=None):
                 targets.setdefault("change", r)
                 targets.setdefault("changes", []).append(r)
             tracked.update(ack=False, at=now, token=token)
+            tracked.pop("second", None)
             if tracked.get("escalate"):
                 tracked["due"] = 0 if r["out"] else now + 60 * tracked["escalate"]
         else:
@@ -350,7 +352,11 @@ def review(d, opt, now, targets=None):
             and not r["out"]
         ):
             if escalate:
-                tracked["due"] = 0
+                follow = opt.get("stage15", 0)
+                if follow and not tracked.get("second"):
+                    tracked.update(second=True, due=now + 60 * follow)
+                else:
+                    tracked["due"] = 0
             tracked["at"] = now
             if targets is not None:
                 targets.setdefault("reminder", r)

@@ -123,5 +123,15 @@ async def async_get_triggers(hass):
             "fan_reduction",
             "additional_place",
             "equipment_degraded",
+            "support_gained",
+            "support_lost",
+            "outside_first",
+            "indoor_first",
+            "channel_decline",
+            "filter_decline",
+            "polygon_entry",
+            "property_joined",
+            "duration_reached",
+            "filter_due",
         )
     }

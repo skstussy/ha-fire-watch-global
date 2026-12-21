@@ -47,7 +47,7 @@ def test_layout(browser, width):
     }""")
     marker.click(timeout=5000)
     assert p.locator(".chosen").count() == 1
-    p.locator("select").select_option("sensor.pine")
+    p.get_by_label("Place", exact=True).select_option("sensor.pine")
     assert "Los_Angeles" in p.locator("#evidence").inner_text()
     p.locator('[data-do="play"]').click()
     p.wait_for_timeout(610)
@@ -457,7 +457,7 @@ def test_linked_revision_requires_review(browser):
         """()=>{const c=document.querySelector('fire-watch-global');const d=c.h.states['sensor.pine'].attributes.fwg;d.reports[0].ref='abcdef0123456789abcdef01';d.watch={'Demo 17':{token:['Reported'],ack:false,name:'Demo'}};c.h.demo=false;c.h.user={is_admin:true};c.draw()}"""
     )
     assert p.locator('[data-do="confirmcase"]').is_visible()
-    assert p.locator("header select").input_value() == "sensor.pine"
+    assert p.get_by_label("Place", exact=True).input_value() == "sensor.pine"
     p.evaluate(
         """()=>{const c=document.querySelector('fire-watch-global');c.d.reports[0].ref='revised';c.draw()}"""
     )
@@ -1151,4 +1151,90 @@ def test_visible_revision_and_separate_automation(browser):
     v = p.locator(".at14").inner_text()
     assert "fan 1" in v.split("Automation")[0]
     assert "wind variable" in v.split("Automation")[1]
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 640, 768, 1024, 1280, 1600, 1920, 2560])
+def test_field15(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    p.set_default_timeout(8500)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator("#space15").wait_for()
+    p.evaluate("window.x15=document.querySelector('fire-watch-global')")
+    for page in ["air", "house", "incidents", "sites", "map", "timeline", "overview"]:
+        p.locator("#space15").select_option(page)
+        assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1"), page
+        if page == "air":
+            p.locator(".cal15 button:enabled").first.click()
+            assert p.locator(".flow15 rect").count() == 24
+            assert p.locator(".cal15 [aria-pressed=true]").count() == 1
+        if page == "house":
+            assert "Household readiness" in p.locator("ha-card").inner_text()
+        if page == "sites":
+            assert p.locator("#globe15").evaluate(
+                "e=>Math.abs(e.clientWidth-2*e.clientHeight)<3 && getComputedStyle(e).position==='static'"
+            )
+            p.locator("#rank15").select_option("Equipment")
+            assert p.locator("[data-place15]").count() >= 2
+        if page == "map":
+            p.locator("#sketch15").click()
+            p.locator("#zone15").fill("North")
+            p.evaluate("x15.sketch15.ring=[[-1,2],[1,2],[0,1]];x15.draw()")
+            p.locator("#undo15").click()
+            assert p.locator("#finish15").is_disabled()
+            p.locator("#sketch15").click()
+        if page == "timeline":
+            assert p.locator("#summary15").count() == 1
+    assert not errors
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 720, 1440])
+def test_workspace15(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940})
+    p.set_default_timeout(7500)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(preview().as_uri())
+    p.locator("#space15").wait_for()
+    p.evaluate(
+        """()=>{const x=window.card15=document.querySelector('fire-watch-global'),editor=x.constructor.getConfigElement();document.body.prepend(editor);editor.hass=x.h;editor.setConfig({});editor.addEventListener('config-changed',ev=>x.setConfig(ev.detail.config))}"""
+    )
+    p.locator("#name15").fill("House watch")
+    p.locator("[data-show15=body]").uncheck()
+    p.locator("#save15").click()
+    p.locator("#space15").select_option(label="House watch")
+    assert p.locator(".body").first.is_hidden()
+    p.locator("#space15").select_option("overview")
+    assert p.locator(".body").first.is_visible()
+    assert not errors
+    p.close()
+
+
+def test_geojson15(browser):
+    p = browser.new_page(viewport={"width": 1400, "height": 920})
+    p.set_default_timeout(6500)
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("map")
+    p.locator("#sketch15").click()
+    p.locator("#zone15").fill("Valley")
+    canvas = p.locator(".map canvas:visible").first
+    canvas.wait_for()
+    canvas.scroll_into_view_if_needed()
+    for dx, dy in [(-40, -35), (25, -26), (32, 43)]:
+        box = canvas.bounding_box()
+        canvas.click(position={"x": box["width"] / 2 + dx, "y": box["height"] / 2 + dy}, force=True)
+    p.locator("#finish15").click()
+    assert "Valley" in p.locator(".zones15").inner_text()
+    with p.expect_download() as result:
+        p.locator("#export15").click()
+    path = result.value.path()
+    p.locator("[data-remove15]").click()
+    p.locator("[data-remove15]").click()
+    p.locator("#file15").set_input_files(str(path))
+    p.locator("#finish15").click()
+    assert "Valley" in p.locator(".zones15").inner_text()
     p.close()

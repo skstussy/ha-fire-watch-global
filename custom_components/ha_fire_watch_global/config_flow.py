@@ -242,10 +242,43 @@ def schema(hass, old):
             field("revision14", False): bool,
         }
     )
+    fields.update(
+        {
+            field("weekly", False): bool,
+            field("stage15", 0): num(0, 1440, "min"),
+            field("adjust", False): bool,
+            field("combine15", False): bool,
+            field("duration15", 120): num(5, 1440, "min"),
+            field("loss", 20): num(1, 100, "pp"),
+            field("tariff", 0): selector(
+                {
+                    "number": {
+                        "min": 0,
+                        "max": 100000,
+                        "step": 0.001,
+                        "mode": "box",
+                        "unit_of_measurement": "/kWh",
+                    }
+                }
+            ),
+        }
+    )
+    for i in range(1, 7):
+        if i <= 4:
+            fields[optional(f"note{i}")] = str
+        if i > 1:
+            fields[optional(f"meter{i}")] = selector(
+                {"entity": {"filter": {"domain": "sensor", "device_class": "energy"}}}
+            )
+        fields[optional(f"filter{i}")] = selector({"date": {}})
     return vol.Schema(fields)
 
 
 async def validate(hass, values):
+    meters = [values.get("fan_energy"), *(values.get(f"meter{i}") for i in range(2, 7))]
+    meters = [m for m in meters if m]
+    if len(meters) != len(set(meters)):
+        return {"base": "duplicate"}
     if values.get("maintenance"):
         from datetime import date
 
@@ -355,6 +388,11 @@ FIELDS["air"] += " monitor_delta reduction fan_energy " + " ".join(
     f"monitor{i} channels{i} compare{i}" for i in range(1, 5)
 )
 FIELDS["zones"] += " turn_angle"
+FIELDS["air"] += " adjust tariff loss " + " ".join(
+    [*(f"meter{i}" for i in range(2, 7)), *(f"note{i}" for i in range(1, 5))]
+)
+FIELDS["equipment"] += " " + " ".join(f"filter{i}" for i in range(1, 7))
+FIELDS["zones"] += " duration15"
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}
 
 

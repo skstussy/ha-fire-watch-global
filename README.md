@@ -11,9 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.4 overview with simulated observations](docs/global-14.png)
+![Global 1.5 overview with simulated observations](docs/global-15.png)
 
-[Mobile preview](docs/mobile-14.png) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+[Mobile preview](docs/mobile-15.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.5.0
+
+Explore hourly wind corridors, evidence changes, exposure calendars and sensor health. Draw property zones, compare properties and purifier runs, replay changes, and save themed workspaces. Includes 100 visual triggers. All new phone options start off.
+
+Start with [smoke evidence and the calendar](docs/MANUAL.md#smoke-evidence-and-exposure), [household checks](docs/MANUAL.md#household-monitors-and-purifiers), [drawing zones](docs/MANUAL.md#zones-and-incident-review) and [automation examples](docs/MANUAL.md#notifications-and-visual-triggers). Automatic theme follows Home Assistant. The [regional review](docs/MANUAL.md#regional-review-for-15) adds manual references without background polling. The preview and screenshots use simulated data.
 
 ## New in v1.4.1
 
