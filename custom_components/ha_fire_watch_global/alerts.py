@@ -172,6 +172,12 @@ def trace(rt, now, key, status, device=0):
             "device": device,
             "stable": True,
             "context19": context,
+            "evidence20": {
+                "distance": rt.data.get("pulse", {}).get("nearest"),
+                "wind": bool(rt.data.get("brief18", {}).get("earliest")),
+                "point": (rt.data.get("brief18", {}).get("earliest") or {}).get("point"),
+                "evaluated": rt.data.get("pulse", {}).get("at"),
+            },
         }
     )
     del rows[:-200]

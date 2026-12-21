@@ -73,6 +73,7 @@ def compact(data):
 
 
 def register(hass):
+    websocket_api.async_register_command(hass, review_command)
     websocket_api.async_register_command(hass, layers)
     websocket_api.async_register_command(hass, simulate)
     websocket_api.async_register_command(hass, watch_command)
@@ -111,7 +112,11 @@ def layers(hass, connection, msg):
     elif msg["layer"] == "atlas":
         out = {"world": d["world"]}
     else:
+        records = d.get("book", {}).get("review17", {}).get("insights", {}).get("review19", {})
         out = {
+            "issues20": records.get("runs20", []),
+            "comparison20": records.get("matched20", {}),
+            "rooms20": list(d.get("room_samples", {})),
             "points": d["points"],
             "archive": d["archive"],
             "frames": d.get("frames", []),
@@ -420,3 +425,74 @@ def simulate(hass, connection, msg):
         msg["id"],
         replay(rt.data["route_log"], options, rt.data["watch"], rt.zone, devices),
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): DOMAIN + "/review",
+        vol.Required("entity_id"): str,
+        vol.Optional("read"): vol.All([vol.All(str, vol.Length(max=128))], vol.Length(max=12800)),
+        vol.Optional("channel"): str,
+        vol.Optional("placement"): vol.In(["indoor", "outdoor"]),
+    }
+)
+@websocket_api.async_response
+async def review_command(hass, connection, msg):
+    """Only this authenticated reader's markers. Sensor setup requires admin consent."""
+    from time import time
+
+    from .events import consent_channel
+
+    entity = msg["entity_id"]
+    row = er.async_get(hass).async_get(entity)
+    user = connection.user
+    if not row or row.platform != DOMAIN or not user.permissions.check_entity(entity, "read"):
+        connection.send_error(msg["id"], "unauthorized", "Read access required")
+        return
+    entry = hass.config_entries.async_get_entry(row.config_entry_id)
+    rt = getattr(entry, "runtime_data", None)
+    if not rt or row.unique_id != f"{entry.entry_id}_detections" or not hass.states.get(entity):
+        connection.send_error(msg["id"], "not_found", "Place unavailable")
+        return
+    if "channel" in msg:
+        eid = msg["channel"]
+        placement = msg.get("placement")
+        if (
+            not user.is_admin
+            or not eid.startswith("sensor.")
+            or not user.permissions.check_entity(eid, "read")
+        ):
+            connection.send_error(msg["id"], "unauthorized", "Administrator access required")
+            return
+        if not consent_channel(hass.states.get(eid), placement, int(time())):
+            connection.send_error(msg["id"], "invalid", "Check the measurement and its timestamp")
+            return
+        if entry.options.get(placement) and entry.options[placement] != eid:
+            connection.send_error(msg["id"], "occupied", "Use Configure to replace a mapped sensor")
+            return
+        if (
+            eid in entry.options.get("rooms", [])
+            or entry.options.get("outdoor" if placement == "indoor" else "indoor") == eid
+        ):
+            connection.send_error(msg["id"], "duplicate", "Already mapped to another location")
+            return
+        from .config_flow import validate
+
+        candidate = {**entry.options, placement: eid}
+        if await validate(hass, dict(candidate)):
+            connection.send_error(msg["id"], "invalid", "Verify the assignment in Configure")
+            return
+        hass.config_entries.async_update_entry(entry, options=candidate)
+        connection.send_result(msg["id"], True)
+        hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
+        return
+    async with rt.lock:
+        old = rt.readers20.get(user.id, [])
+        if msg.get("read"):
+            updated = list(dict.fromkeys([*old, *msg["read"]]))[-12800:]
+            rt.readers20[user.id] = updated
+            if not await rt.save():
+                rt.readers20[user.id] = old
+                connection.send_error(msg["id"], "storage", "Unable to save review")
+                return
+        connection.send_result(msg["id"], rt.readers20.get(user.id, []))

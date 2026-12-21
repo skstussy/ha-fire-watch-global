@@ -205,6 +205,20 @@ async def test_install(tmp_path):
                 "review17"
             ]["insights"]["changes"]
             assert not entry.options.get("phones")
+            rt = entry.runtime_data
+            rt.readers20 = {"reader-a": ["saved"], "reader-b": ["other"]}
+            await rt.save()
+            previous = await rt.store.async_load()
+            assert previous["history_schema"] == 2
+            assert await e.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.runtime_data.readers20["reader-a"] == ["saved"]
+            previous.pop("history_schema")
+            previous.pop("readers20")
+            await entry.runtime_data.store.async_save(previous)
+            assert await e.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert not entry.runtime_data.readers20
             # The 1.7 storage format predates receipts and household comparisons.
             rt = entry.runtime_data
             await rt.save()

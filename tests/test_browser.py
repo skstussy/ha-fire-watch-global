@@ -71,7 +71,19 @@ def test_modules(browser):
                 content_type="text/html",
                 body='<fire-watch-global></fire-watch-global><script type="module" src="/global.js"></script>',
             )
-        elif f in ("global.js", "assets.js", "map.js", "borders.js", "atlas.js", "coast.json"):
+        elif f in (
+            "global.js",
+            "assets.js",
+            "map.js",
+            "borders.js",
+            "atlas.js",
+            "coast.json",
+            "scene.js",
+            "chronology.js",
+            "investigate.js",
+            "weather-review.js",
+            "household.js",
+        ):
             route.fulfill(
                 path=WEB / f,
                 content_type="application/json" if f.endswith("json") else "text/javascript",
@@ -1741,5 +1753,73 @@ def test_partial_review191(browser):
      inbox19(c);const batch=c.batch191;
      memory11(c,'read191',batch.keys);d.brief18.changes.push([c.now,'b','second']);
      return inbox19(c).includes('1 unreviewed')&&inbox19(c).includes('second')
+    }""")
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1260])
+def test_investigation20(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    p.set_default_timeout(9000)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator("#open20").click()
+    p.locator('[data-kind20="Satellite heat"]').click()
+    p.locator(".log20 [data-pick20]").first.click()
+    assert p.locator(".selected20").is_visible()
+    assert p.locator("ha-card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    ident = p.evaluate("card.event20.point")
+    p.locator("#locate20").click()
+    assert p.evaluate("card.chosen") == ident
+    assert p.locator(".map").is_visible()
+    if width <= 390:
+        p.locator("#fold20").click()
+        assert p.locator("#fold20").get_attribute("aria-expanded") == "false"
+        p.locator("#fold20").click()
+    p.locator("#open20").click()
+    p.locator("[data-receipt20]").first.click()
+    assert p.evaluate("card.known12 && !!card.cursor")
+    assert p.locator(".lane20").count() == 8
+    p.locator("#utc20").click()
+    assert "UTC" in p.locator("#utc20").inner_text()
+    p.locator('[data-do="live"]').first.click()
+    p.locator('[data-do="view-air"]').click()
+    assert p.locator("#archive20").count() == 1
+    assert p.locator(".sectors20 path").count() >= 3
+    p.locator('[data-do="view-house"]').click()
+    assert p.locator(".values20").count() >= 4
+    assert not errors
+    p.close()
+
+
+def test_accessible_decision20(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.set_default_timeout(8000)
+    p.locator("#open20").click()
+    p.locator('[data-kind20="Alert decision"]').click()
+    p.locator(".log20 [data-pick20]").first.click()
+    p.locator("#simulate20").focus()
+    p.keyboard.press("Enter")
+    assert "No configured recipients" in p.locator(".selected20").inner_text()
+    assert p.evaluate("""()=>{
+      const d=card.d,rows=sequence20(d);
+      const t=card.now-3100;
+      return differences20(rows,t).length>0&&readings20([[t,9]],t,t+60)[1].count===1
+    }""")
+    p.close()
+
+
+def test_preview20(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    assert p.evaluate("""()=>{
+     const e=document.createElement('fire-watch-global-editor');document.body.append(e);
+     e.hass=card.h;e.setConfig({});let config;
+     e.addEventListener('config-changed',ev=>config=ev.detail.config);
+     const s=e.querySelector('#preset20');s.value='Phone';s.onchange();
+     e.querySelector('#use20').click();return config.phoneMap&&config.mapFirst&&!config.wall&&e.querySelector('#sample20').textContent.includes('Phone')
     }""")
     p.close()

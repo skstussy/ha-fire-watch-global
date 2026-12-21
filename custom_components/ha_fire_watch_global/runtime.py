@@ -129,6 +129,7 @@ class Watch:
         )
         self.zone = None
         self.state = {}
+        self.readers20 = {}
         self.lock = asyncio.Lock()
         self.next = 0
         self.listeners = set()
@@ -159,6 +160,15 @@ class Watch:
             ):
                 raise TypeError("Invalid place history")
             validate_history(old)
+            if old.get("history_schema", 1) not in (1, 2):
+                raise ValueError("Unknown evidence format")
+            readers = old.get("readers20")
+            if isinstance(readers, dict):
+                self.readers20 = {
+                    u: [x for x in v[-12800:] if isinstance(x, str) and len(x) <= 128]
+                    for u, v in readers.items()
+                    if isinstance(v, list)
+                }
             self.data["repaired_history"] = briefing.repair_history(
                 old.get("book", {}).get("review17", {})
             )
@@ -1014,6 +1024,8 @@ class Watch:
         """Commit alert state and the matching watchlist atomically."""
         try:
             payload = {
+                "history_schema": 2,
+                "readers20": self.readers20,
                 "save_failures": self.data.get("save_failures", 0),
                 "labels": self.data["labels"],
                 "screens": self.data["screens"],

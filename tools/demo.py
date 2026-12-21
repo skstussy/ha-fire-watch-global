@@ -17,7 +17,15 @@ def build():
         .replace("export function", "function")
         .replace("export const", "const")
     )
-    for name in ("borders", "atlas"):
+    for name in (
+        "borders",
+        "atlas",
+        "scene",
+        "weather-review",
+        "chronology",
+        "household",
+        "investigate",
+    ):
         code += (
             (WEB / f"{name}.js")
             .read_text(encoding="utf8")

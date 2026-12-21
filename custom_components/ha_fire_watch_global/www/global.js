@@ -2,7 +2,149 @@ import {borders} from './borders.js';
 import {atlas,legendUrl} from './atlas.js';
 import {plot,rad} from './map.js';
 import {css,icon} from './assets.js';
+import {style20,decorate20} from './scene.js';
+import {household20,assign20} from './household.js';
+import {weather20} from './weather-review.js';
+import {catalogue20,shared20,explain20,directory20} from './investigate.js';
+import {sequence20,readings20,ruler20} from './chronology.js';
 // ENTRY
+
+// The published card and offline preview use the same evidence modules.
+function marker20(value){
+ // Small deterministic review identifiers. No coordinates or labels in shared storage.
+ let a=2166136261,b=5381;
+ for(let i=0;i<value.length;i++){a=Math.imul(a^value.charCodeAt(i),16777619);b=Math.imul(b,33)^value.charCodeAt(i)}
+ return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)
+}
+function synced20(c){return c.settings.shareReview===true&&c.h.callWS&&!c.h.demo&&!c.wall9}
+async function sync20(c,keys=[]){
+ if(!synced20(c)||!c.online)return;
+ const place=c.place19,revision=c.d.revision;
+ if(!keys.length&&c.readTick20===revision&&c.now-(c.lastSync20||0)<300)return;
+ c.readTick20=revision;c.lastSync20=c.now;
+ try{
+  const data=await c.h.callWS({type:'ha_fire_watch_global/review',entity_id:c.idPlace,read:keys.map(marker20)});
+  if(place!==c.place19)return;
+  c.read20=new Set([...(c.read20||[]),...data]);
+  if(data.length||keys.length)c.draw()
+ }catch{if(place===c.place19){c.problem='Shared review unavailable. Local review remains on this device.';c.draw()}}
+}
+function render20(c){
+ if(c.wall9||c.theatre10)return '';
+ const d=c.source18||c.d;
+ const selected=c.points?.find(x=>x.id===c.chosen);
+ const note=selected?esc(selected.source)+' · '+c.distance(selected.km)+' '+compass(selected.deg):c.event20?esc(c.event20.label):'Investigate local evidence';
+ const dock=`<div class="dock20"><strong>${note}</strong><button id="open20">${c.open20?'Hide events':'Explore events ↗'}</button></div>`;
+ const panel=c.open20?explain20(c,d,esc,compass,memory11,editions181,k=>current8(d.health[k],c.online,c.now)):'';
+ let extra='';
+ if(c.view==='timeline')extra=ruler20(c,d,sequence20(d),esc);
+ if(c.view==='sites')extra=shared20(c,esc,compass);
+ if(c.view==='system')extra=directory20(d,esc);
+ if(c.view==='air')extra=weather20(c,d,esc);
+ if(c.view==='house')extra=household20(c,d,esc,readings20,memory11);
+ return dock+panel+extra
+}
+function bind20(c,root){
+ const by=id=>root.getElementById(id),click=(id,f)=>{if(by(id))by(id).onclick=f};
+ const each=(selector,f)=>root.querySelectorAll(selector).forEach(x=>x.onclick=()=>f(x));
+ const d=c.source18||c.d;
+ const pick=token=>{
+  const item=catalogue20(c.source18||c.d).find(x=>x.token===token);
+  if(!item)return;
+  c.event20=item;c.chosen=item.point||null;
+  if(c.kind20&&c.kind20!==item.kind)c.kind20='';
+  if(item.point){const p=c.d.points.find(x=>x.id===item.point);if(p){c.center=p;c.dx=c.dy=0}}c.open20=true;c.sim20=null;c.stop();c.draw();
+  const panel=c.shadowRoot.querySelector('.selected20');panel?.scrollIntoView({block:'nearest'})
+ };
+ const seek=(t,received=false)=>{
+  if(!Number.isFinite(t))return;
+  c.stop();c.open20=false;c.view='timeline';c.loop20=false;
+  if(received)c.known12=true;
+  c.seek(Math.max(c.now-c.hours*3600,Math.min(c.now,t)));
+  if(c.event20?.point){c.chosen=c.event20.point;c.draw()}
+ };
+ click('open20',()=>{
+  if(c.open20){c.open20=false;c.draw();return}
+  c.kind20='';c.offset20=0;
+  if(c.chosen&&d.points.some(p=>p.id===c.chosen)){pick('heat:'+c.chosen);return}
+  const headline=c.shadowRoot.querySelector('.brief18 [data-route18]')?.dataset.route18;
+  const lead=headline==='incidents'?d.reports.find(x=>!x.out&&!x.missing&&current8(d.health[x.agency],c.online,c.now)):null;
+  const id=headline==='air'?d.brief18?.earliest?.point:headline==='map'?c.points?.[c.index]?.id:null;
+  if(lead){pick('report:'+lead.agency+':'+lead.id);return}
+  if(id){pick('heat:'+id);return}
+  c.open20=true;c.draw();c.shadowRoot.getElementById('desk20')?.scrollIntoView({block:'start'})
+ });
+ click('close20',()=>{c.open20=false;c.draw()});
+ each('[data-pick20]',b=>pick(b.dataset.pick20));
+ each('[data-shared20]',b=>{c.action('site-'+b.dataset.shared20);pick(b.dataset.token20)});
+ each('[data-kind20]',b=>{c.kind20=b.dataset.kind20;c.offset20=0;c.draw()});
+ click('more20',()=>{c.offset20=(c.offset20||0)+25;c.draw()});
+ click('back20',()=>{c.offset20=Math.max(0,c.offset20-25);c.draw()});
+ click('room20',()=>{c.open20=false;c.action('view-house')});
+ click('isolate20',()=>{const ids=new Set(memory11(c,'split20')||[]),id=c.event20.point;if(ids.has(id))ids.delete(id);else ids.add(id);memory11(c,'split20',[...ids].slice(-200));c.draw()});
+ click('locate20',()=>{
+  const point=d.points.find(p=>p.id===c.event20?.point);
+  if(!point)return;
+  c.stop();c.open20=false;c.view='map';c.scope='local';c.heat=true;c.fold=false;
+  if(!c.points.some(p=>p.id===point.id))c.cursor=c.known12?point.received||point.t:point.t;
+  const frame=c.cursor?snapshot18(d,c.cursor,c.known12):d;
+  c.chosen=point.id;c.center=frame.points.find(p=>p.id===point.id)||point;
+  c.dx=c.dy=0;c.zoom=Math.max(1,c.zoom);c.draw();
+  c.shadowRoot.querySelector('.map')?.scrollIntoView({block:'center'})
+ });
+ each('[data-time20]',b=>seek(+b.dataset.time20));
+ each('[data-receipt20]',b=>seek(+b.dataset.receipt20,true));
+ click('utc20',()=>{c.utc20=!c.utc20;c.draw()});
+ if(by('seek20'))by('seek20').onchange=e=>seek(+e.target.value);
+ click('start20',()=>{c.from20=c.cursor||c.now;c.loop20=false;c.draw()});
+ click('end20',()=>{const t=c.cursor||c.now;if(!(t>c.from20))return;c.stop();c.until20=t;c.loop20=true;c.seek(c.from20);c.action('play')});
+ click('stop20',()=>{c.stop();c.loop20=false;c.from20=null;c.draw()});
+ each('[data-save20]',b=>{
+  const i=b.dataset.save20,id=d.alarms[i],input=root.querySelector('[data-note20="'+i+'"]');
+  if(id&&input){memory11(c,'maintenance20.'+id,input.value.trim());b.textContent='Saved locally'}
+ });
+ click('simulate20',async()=>{
+  const place=c.place19,token=c.event20.token;
+  try{
+   const rows=c.h.demo?[]:await c.h.callWS({type:'ha_fire_watch_global/simulate',entity_id:c.idPlace});
+   if(place===c.place19&&c.event20?.token===token){c.sim20=rows;c.draw()}
+  }catch{c.problem='Current rules unavailable';c.draw()}
+ });
+ click('apply20',async()=>{
+  const placement=c.location19.toLowerCase(),channel=c.sensor19;
+  if(c.h.demo||!c.editable||candidate191(c.h.states[channel],c.now)==null)return;
+  by('apply20').disabled=true;
+  try{
+   await c.h.callWS({type:'ha_fire_watch_global/review',entity_id:c.idPlace,channel,placement});
+   c.confirm19=null;c.draw()
+  }catch{c.problem='Mapping unavailable. Check existing assignments in Configure.';c.draw()}
+ });
+ if(c.view==='overview'&&by('inbox19')){const box=by('inbox19');box.addEventListener('toggle',()=>{if(box.open&&box.isConnected)sync20(c)});if(box.open)sync20(c)}
+}
+
+function editor20(e){
+ e.insertAdjacentHTML('afterbegin',`<fieldset><legend>Display preview</legend>
+ <label>Layout <select id="preset20"><option>Desktop</option><option>Phone</option><option>Wall</option></select></label>
+ <button type="button" id="use20">Apply preset</button><div id="sample20"></div>
+ <label><input type="checkbox" id="sync20" ${e.c.shareReview?'checked':''}> Sync reviewed items for each HA user across browsers</label>
+ <p>Off by default. Only review markers are saved. Wall displays cannot mark items automatically.</p></fieldset>`);
+ const el=id=>e.querySelector('#'+id+'20');
+ const publish=extra=>{e.c={...e.c,...extra};e.dispatchEvent(new CustomEvent('config-changed',{detail:{config:e.c},bubbles:true,composed:true}))};
+ const preview=()=>{
+  const mode=el('preset').value,phone=mode==='Phone',wall=mode==='Wall';
+  const places20=places(e.h),d=(places20.find(x=>x.entity_id===e.c.entity)||places20[0])?.attributes.fwg;
+  el('sample').innerHTML=`<div style="max-width:${phone?215:540}px;padding:14px;border:1px solid var(--divider-color);border-radius:var(--ha-card-border-radius,14px);color:var(--primary-text-color);background:var(--card-background-color);margin:12px auto"><strong>${esc(d?.name||'Home')} · ${mode}</strong>
+  <p>${esc(d?.country||'Preview')} · ${d?.radius||'—'} km · ${d?.alarms?.length||0} detectors</p>
+  <div style="display:grid;grid-template-columns:${phone||wall?'1fr':'2fr 1fr'};gap:8px">
+  <svg viewBox="-100 -64 200 128" style="width:100%;background:var(--secondary-background-color)" role="img" aria-label="Radius preview"><circle r="52" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><circle r="4" fill="var(--primary-color)"/>${(d?.points||[]).slice(0,60).filter(x=>Number.isFinite(x.km)&&Number.isFinite(x.deg)).map(x=>`<circle cx="${52*x.km/d.radius*Math.sin(x.deg*rad)}" cy="${-52*x.km/d.radius*Math.cos(x.deg*rad)}" r="2" fill="var(--warning-color)"/>`).join('')}</svg>
+  <span style="font-size:${wall?21:14}px">${d?.points?.length??'—'} retained heat records</span></div></div>`
+ };
+ el('preset').value=e.c.wall||e.c.layout==='wall'?'Wall':e.c.phoneMap?'Phone':'Desktop';
+ el('preset').onchange=preview;preview();
+ el('use').onclick=()=>{const v=el('preset').value;publish({layout:v==='Wall'?'wall':'standard',wall:v==='Wall',mapFirst:true,phoneMap:v==='Phone',dense:v==='Phone'})};
+ el('sync').onchange=()=>publish({shareReview:el('sync').checked})
+}
+
 function household19(c){
  const d=c.d;
  const logs=d.deviceLog19||{};
@@ -49,6 +191,7 @@ function trace19(c){
  ${rows.map(r=>{
  const a=r.context19;
  return `<details><summary>${c.date(r.t)} · ${esc(r.event)} · ${esc(r.result)}</summary>
+ <button data-pick20="${esc(JSON.stringify(['decision',r.event,r.t,r.device,r.result]))}">Investigate decision</button>
  ${a?row('Watch / heat alert radii',a.slice(0,2).map(x=>x==null?'Unknown':c.distance(x)).join(' / '))+row('Quiet hours',a[2]===null?'Unknown':a[2]?'Inside':'Outside')+row('Targets',a[3]+' configured · '+(r.device?'device '+r.device:'policy stage'))+row('Evidence gaps',esc(a[4]?.join(', ')||'None recorded'))+row('Duplicate check',/duplicate|cooldown/i.test(r.result)?'Suppressed':/service/i.test(r.result)?'Passed':'No duplicate outcome'):'Earlier record · details unavailable'}</details>`
  }).join('')||'No retained decisions'}`)
 }
@@ -62,11 +205,12 @@ function directory19(c){
 }
 function bind19(c,root){
  const el=id=>root.getElementById(id),bind=(id,fn)=>{if(el(id))el(id).onclick=fn};
+ if(el('filter20'))el('filter20').onchange=e=>{c.filter20=e.target.value;c.draw()};
  const batch=c.batch191;
  const review=all=>{if(!batch||batch.place!==key11(c,'read191')||c.layerStatus||!c.online)return;
  const read=new Set(memory11(c,'read191')||[]);
  for(const key of batch.keys.slice(0,all?undefined:12))read.add(key);
- memory11(c,'read191',[...read].slice(-12800));c.draw()};
+ memory11(c,'read191',[...read].slice(-12800));sync20(c,batch.keys.slice(0,all?undefined:12));c.draw()};
  bind('mark19',()=>review(false));bind('all191',()=>review(true));
  bind('nearest19',()=>jump19(c,c.points.slice().sort((a,b)=>a.km-b.km)[0]));
  bind('diff19',()=>{c.diff19=!c.diff19;c.draw()});
@@ -78,7 +222,7 @@ function bind19(c,root){
   c.stop();c.seek(+b.dataset.seek19);
   if(b.dataset.id19){
     const p=snapshot18(c.source18||c.d,+b.dataset.seek19,c.known12).points.find(a=>a.id===b.dataset.id19);
-    if(p){c.chosen=p.id;c.center=p;c.zoom=2;c.follow19=p.group||p.id;c.draw()}
+    if(p){c.event20=catalogue20(c.source18||c.d).find(x=>x.point===p.id);c.chosen=p.id;c.center=p;c.zoom=2;c.follow19=p.group||p.id;c.draw()}
   }
  };
  if(el('groups19'))el('groups19').onchange=e=>{c.follow19=e.target.value;c.draw()};
@@ -197,15 +341,16 @@ function signal19(c){
  <small>Home uses eligible heat from six hours. A feed download cannot prove a satellite observed the property. Wind describes a conditional path, without confirming smoke or spread.</small></details>`
 }
 function changes191(d,t){
- const rows=[...(d.brief18?.changes||[]),...(d.brief18?.agencies||[]).map(a=>[a[0],a[1],a[6]?'Update missing':a[4],a[2],a[9]]),...d.points.flatMap(p=>editions181(p).map(x=>[x.received,x.corrected?'Corrected heat':x.t<t?'Late heat':'Heat',x.source,x.id,x.t,x.conf,x.km,x.frp]))];
+ const rows=[...(d.brief18?.changes||[]),...(d.brief18?.agencies||[]).map(a=>[a[0],a[1],a[6]?'Update missing':a[4],a[2],a[9]]),...d.points.flatMap(p=>editions181(p).map(x=>[x.received,x.corrected?'Corrected heat':x.t<t||x.received-x.t>3600?'Late heat':'Heat',x.source,x.id,x.t,x.conf,x.km,x.frp]))];
  return rows.filter(a=>Number.isFinite(a[0])).sort((a,b)=>b[0]-a[0])
 }
 function inbox19(c){
  const d=c.d,t=+memory11(c,'reviewed19')||0,read=new Set(memory11(c,'read191')||[]);
- const entries=changes191(d,t).filter(a=>a[0]>t&&a[0]<=c.now&&!read.has(JSON.stringify(a)));
- const blocked=!c.online||c.layerStatus||!entries.length||d.retained_count>d.points.length;
+ const entries=changes191(d,t).filter(a=>!c.filter20||String(a[1]).includes(c.filter20)||a[2]===c.filter20).filter(a=>a[0]>t&&a[0]<=c.now&&!read.has(JSON.stringify(a))&&!(synced20(c)&&c.read20?.has(marker20(JSON.stringify(a)))));
+ const blocked=c.wall9||!c.online||c.layerStatus||!entries.length||d.retained_count>d.points.length;
  c.batch191=blocked?null:{keys:entries.map(a=>JSON.stringify(a)),place:key11(c,'read191')};
- return `<details class="review18" id="inbox19"><summary>${entries.length} unreviewed changes · this browser</summary>
+ return `<details class="review18" id="inbox19"><summary>${entries.length} unreviewed changes · ${synced20(c)?'HA user':'this browser'}</summary>
+ <select id="filter20" aria-label="Filter changes">${['','Heat','Late heat','Corrected heat','Update missing','Interrupted','Recovered'].map(x=>`<option value="${x}" ${x===c.filter20?'selected':''}>${x||'All changes'}</option>`).join('')}</select>
  ${entries.slice(0,12).map(([ts,k,v])=>row(c.date(ts)+' · '+esc(k),esc(v))).join('')}
  <small>${c.layerStatus?'Waiting for full history. ':''}Review applies to the displayed items for this user and place.</small>
  <button id="mark19" ${blocked?'disabled':''}>Mark reviewed</button>
@@ -292,12 +437,12 @@ function forecast19(c){
   return tests?`<details><summary>${esc(w.source)} · ${c.distance(w.km)} · ${tests[0][0]} supported hourly bins</summary>
   ${tests.map(([n,why],i)=>row(['Original','−10°','+10°','−10% speed','+10% speed'][i],n+' h bins · '+esc(why))).join('')}</details>`:''
  }).join('');
- const [hits,n]=review?.controls||[0,0];
+ const pairs20=d.comparison20?.pairs||[],n=pairs20.length;
  const eligible=score?.n||0;
  return chart19(c)+section18('Wind sensitivity · '+esc(d.name),`${live17(c)?rows||'No supported comparison':'Waiting for a current update'}<p>First interruption from now · each bin represents part or all of one hour. Scenarios do not measure probability.</p>
  ${row('Qualifying windows',eligible+' · '+(score?.excluded||0)+' excluded for fewer than two samples')}
- ${row('Matched reference hours',String(n))}${row('Difference in rise frequency',n>=5&&eligible>=5?(100*(score.higher/eligible-hits/n)).toFixed(1)+' percentage points':'Need five windows and five reference hours')}
- <small>Excludes gaps, misaligned baselines and partial coverage. Unequal durations limit comparison. A rise cannot verify smoke.</small>`)
+ ${row('Equal-duration pairs',String(n))}${row('Paired difference in rise frequency',n>=5?(100*pairs20.reduce((s,r)=>s+Number(r[4])-Number(r[6]),0)/n).toFixed(1)+' percentage points':'Need five complete pairs')}
+ <small>Excludes gaps, misaligned baselines and partial coverage. Intervals have equal duration and UTC start time. A rise cannot verify smoke.</small>`)
 }
 // Property briefing · all values come from this HA session.
 function status18(c){
@@ -420,7 +565,7 @@ function portfolio18(c){
 }
 function report18(c,health=false){
  const d=c.d,feeds=Object.values(d.health),sum=k=>feeds.reduce((a,v)=>a+(+v[k]||0),0),t=c.cursor||c.now;
- if(health)return {version:'1.9.1',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
+ if(health)return {version:'2.0.0',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
  const f=frame17(c,t);
  return {asOf:new Date(t*1000).toISOString(),basis:c.known12?'received':'observed',heat:f.observations,wind:f.windFrom,indoor:f.indoor,outdoor:f.outdoor,decisions:f.decisions.length,events:timeline11(c).filter(a=>a[0]<=t).slice(0,100).map(a=>[a[0],a[2]]),bookmarks:marks17(c).filter(a=>a[0]<=t).map(a=>a[0])}
 }
@@ -455,7 +600,7 @@ function extras18(c){
  <small>All times stop at the cursor. Gaps include records without receipt timestamps in known-time mode. Household alarms always stay live.</small>
  ${c.editable?`<div class="bar12"><button id="pin18">Keep this time locally · 7 days</button>${saved18(c).map(([at])=>`<button data-at18="${at}">${c.date(at)}</button>`).join('')}<button id="forget18">Forget saved times</button></div><small>Admin · scoped to this user and place. Session notes stay in memory.</small>`:''}</section>`+clocks19(c)+preview18(c);
  case 'air':return wind18(c)+forecast19(c);
- case 'house':return monitor19(c)+household19(c)+home18(c);
+ case 'house':return monitor19(c)+assign20(c,esc)+household19(c)+home18(c);
  case 'incidents':return agency18(c)+directory19(c);
  case 'sites':return portfolio18(c);
  case 'alerts':return trace19(c)+section18('Dry run · no delivery',p?row('Configured targets',p.targets)+row('Quiet hours · local',p.quiet[0]===p.quiet[1]?'Disabled':p.quiet.join('–'))+row('Inner-zone exceptions',p.exceptions)+row('Mode',esc(p.mode))+`<p>${c.d.delivery==='Off'?'Expected phone volume · 0':c.result9?c.result9.filter(r=>r.reason==='Would advise').length+' eligible events in retained history':'Choose Estimate volume to replay retained decisions.'}</p>`:'Use the local rehearsal below.');
@@ -759,7 +904,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.9.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'2.0.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -834,6 +979,7 @@ function incidentPanel(c){
  ${row('Recent heat groups',current&&!r.out&&c.complete?(r.matches||[]).filter(k=>r.match_until?.[k]>c.now).length:'—')}
  ${current&&!r.out?corroboration(c,r):''}
  ${c.editable&&!r.out&&current&&!d.watch?.[r.id]?button('watch-'+i,'☆ Watch','Watch agency incident'):d.watch?.[r.id]?'<span class="tag">Watching</span>':''}
+ <button data-pick20="${esc('report:'+r.agency+':'+r.id)}">Investigate report</button>
  ${current&&!r.out?button('report-'+i,'Locate on map ↗','Locate agency point'):'<small>Check agency guidance for current information.</small>'}</article>`
  }).join('')}</section>
  <div class="strip"><small>Queensland Fire Department · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. NSW RFS Current Incidents information by NSW Rural Fire Service · <a href="https://creativecommons.org/licenses/by/3.0/au/">CC BY 3.0 AU</a>. Contains information licensed under the <a href="https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61">Open Government Licence – British Columbia</a>. US data from NIFC WFIGS. Filtered and simplified for display.</small></div>`;
@@ -870,7 +1016,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.9.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v2.0.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1894,7 +2040,7 @@ function replay11(c,t){
  <div class="cells11">${graphs}</div><div class="scroll11">${changes.map(([stamp,title,kind])=>`<button data-do="eleven-seek-${stamp}" class="${kind}" aria-pressed="${stamp===t}"><b>${c.date(stamp)}</b> ${esc(title)}</button>`).join('')||'No retained chapters'}</div></details></div>`
 }
 function step11(c){
- if(document.hidden)return;const next=Math.min(c.cursor+(c.interval17||60)*60,c.range12?c.end12:c.now);
+ if(document.hidden)return;if(c.loop20){const dt=Math.max(1,Math.min((c.interval17||60)*60,Math.ceil((c.until20-c.from20)/24)));c.seek(c.cursor+dt>=c.until20?c.from20:c.cursor+dt);return}const next=Math.min(c.cursor+(c.interval17||60)*60,c.range12?c.end12:c.now);
  const chapter=c.pause11&&timeline11(c,true).reverse().find(a=>a[0]>c.cursor&&a[0]<=next&&a[2]!=='heat');
  if(chapter){c.stop();c.seek(chapter[0])}else if(c.range12&&next>=c.end12){c.stop();c.seek(next)}else c.seek(next>=c.now-60?c.now:next)
 }
@@ -2904,8 +3050,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.9.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.9.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 2.0.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='2.0.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`
@@ -3028,12 +3174,12 @@ class GlobalCard extends HTMLElement {
   const retain18=this.lastPlace18===entity?.entity_id;
   this.lastPlace18=entity?.entity_id;
   if(root.activeElement?.type==='range' && this.dragging&&this.online===(h.connected!==false&&entity?.state!=='unavailable'))return;
-  if(!d){this.stamp=null;root.innerHTML=`<style>${css}${css18}${css19}</style><ha-card><header>Fire Watch Global · Waiting for the selected monitoring place</header></ha-card>`;return}
+  if(!d){this.stamp=null;root.innerHTML=`<style>${css}${css18}${css19}${style20}</style><ha-card><header>Fire Watch Global · Waiting for the selected monitoring place</header></ha-card>`;return}
   if(this.idPlace!==entity.entity_id){stop16(this);this.hour16=null;this.drill16=null;this.sketch15=null;this.import15=null}this.idPlace=entity.entity_id;
   const layout=this.settings.layout||d.focus?.layout||'standard';
   if(!this.loaded10){prefs10(this,'read');this.loaded10=true;if(this.settings.wall===undefined)this.wall9=layout==='wall'}
   this.us=this.settings.units==='us'||(!this.settings.units&&(h.config?.unit_system?.length==='mi'||h.config?.unit_system?.temperature==='°F'));
-  if(this.place19!==this.idPlace+'|'+h.user?.id){this.place19=this.idPlace+'|'+h.user?.id;this.location19=this.confirm19=this.sensor19=this.follow19=null;this.samples19=[]}
+  if(this.place19!==this.idPlace+'|'+h.user?.id){this.place19=this.idPlace+'|'+h.user?.id;this.location19=this.confirm19=this.sensor19=this.follow19=null;this.samples19=[];this.open20=false;this.event20=null;this.sim20=null;this.readTick20=null;this.read20=null;this.from20=null;this.loop20=false;this.filter20=''}
   if(this.sensor19){
    const s=h.states[this.sensor19],at=candidate191(s,Math.floor(Date.now()/1000));
    if(Number.isFinite(at)&&at>(this.samples19.at(-1)||0)){this.samples19.push(at);this.samples19=this.samples19.slice(-33)}
@@ -3071,13 +3217,13 @@ class GlobalCard extends HTMLElement {
   for(const p of d.points){const i=hours-1-Math.floor((now-p.t)/step);if(i>=0&&i<hours)bars[i]++}
   const b=button;
   const polar=Math.abs(d.location.latitude)+d.radius/110>84;
-  root.innerHTML=`<style>${css}${css18}${css19}</style><ha-card class="theme12 ${this.settings.phoneMap?'phoneMap12':''} ${this.settings.height==='tall'?'tall11':this.settings.height==='short'?'short11':''} ${this.settings.dense?'dense11':''} ${this.theatre10?'theatre10':''} ${layout==='compact'?'compact10':''} mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.wall9&&this.view==='overview'?'wall wall9':''}">
+  root.innerHTML=`<style>${css}${css18}${css19}${style20}</style><ha-card class="theme12 ${this.settings.phoneMap?'phoneMap12':''} ${this.settings.height==='tall'?'tall11':this.settings.height==='short'?'short11':''} ${this.settings.dense?'dense11':''} ${this.theatre10?'theatre10':''} ${layout==='compact'?'compact10':''} mode-${['light','dark','contrast'].includes(this.settings.theme)?this.settings.theme:'auto'} ${this.settings.still?'no-animation':''} ${this.fold?'folded':''} view-${this.view} ${wide?'scope-wide':''} ${this.wall9&&this.view==='overview'?'wall wall9':''}">
    <header><div class="brand">${icon} Fire Watch Global${h.demo?'<small class="sim15">Demo</small>':''}</div>${h.demo?'<span class="tag">Simulation</span>':''}
    <div class="spacer"></div><span class="pill"><i class="dot" style="--dot:${available?'#17bc99':'#f7a437'}"></i>${status}</span>
    <select id="place15" aria-label="Place">${options(all,this.idPlace)}</select>${switch15(this)}${this.requestFullscreen?b('full','⛶','Toggle fullscreen'):''}</header>${navigation(this)}
    ${!available||errors.length||d.storage_error||d.delivery==='Service error'||this.tileError?`<div class="strip warn" role="status">${!online?'Connection lost. Last known reports only. ':!d.updated?'Waiting for first reports. ':''}${errors.length?'Delayed or unavailable · '+errors.map(esc).join(', ')+'. Check source times. ':''}${d.limited?'History capped at 1,500 observations. ':''}${d.storage_error?'Storage error. Phone alerts suspended. ':''}${d.delivery==='Service error'?'Phone delivery error. ':''}${this.tileError?'Map tiles unavailable. Local plot restored.':''}</div>`:''}
    ${this.layerStatus?`<div class="strip" role="status">${this.layerStatus}</div>`:''}${this.problem?`<p class="strip warn">${esc(this.problem)}</p>`:''}
-   ${status18(this)}${extras18(this)}
+   ${status18(this)}${render20(this)}${extras18(this)}
    ${agencyAlerts(this)}${waPanel(this)}${field16(this)}
    ${live&&this.view==='overview'?focus10(this)+outlook12(this)+pulse13(this)+(this.settings.mapFirst!==false?screen11(this):'')+(this.settings.mapFirst===false?'<div class="hero10">'+brief9(this,this.wall9)+(commandView(this,weather,aligned)||incidentMode(this))+'</div>'+screen11(this):''):''}
    ${d.paused>now&&!['alerts','incidents'].includes(this.view)?`<div class="strip warn">Built-in advisories snoozed until ${this.date(d.paused)}. Physical alarms unaffected.</div>`:''}
@@ -3165,7 +3311,7 @@ class GlobalCard extends HTMLElement {
    const anchor=root.querySelector('.band18'),scene=root.querySelector('.body');
    if(anchor&&scene)anchor.after(scene)
   }
-  layout19(this,root,wide);
+  layout19(this,root,wide);decorate20(this,root,wide);
   const box=root.querySelector(wide?'.earth':'.map'),host=root.querySelector('ha-card');
   this.mapObserver171?.disconnect();
   const paint=()=>{
@@ -3205,7 +3351,7 @@ class GlobalCard extends HTMLElement {
   const search=root.querySelector('[type=search]');
   if(search)search.onkeydown=e=>{if(e.key==='Enter')this.action('find')};
   for(const [id,v,label] of drafts11){const el=root.querySelector('[data-do="'+id+'"]')?.closest('.entry11');if(el){el.querySelector('input').value=v;el.querySelector('select').value=label}}
-  bind19(this,root);bind18(this,root);bind13(this,root);bind15(this,root);
+  bind20(this,root);bind19(this,root);bind18(this,root);bind13(this,root);bind15(this,root);
   root.querySelectorAll('[data-stamp13]').forEach(el=>el.onchange=()=>{
    const t=Date.parse(el.value+'Z')/1000;
    if(!Number.isFinite(t)||t<now-hours*3600||t>now){this.problem='Select a UTC time inside the retained timeline.';return this.draw()}
@@ -3341,7 +3487,7 @@ class GlobalCard extends HTMLElement {
   if(id==='play'){this.split=false;
    if(this.player)this.stop();
    else {this.cursor??=this.now-this.hours*3600;this.chosen=null;this.player=setInterval(()=>step11(this),800/this.speed)}
-  }else if(id==='live'){this.day8=null;this.seek(this.now);return}
+  }else if(id==='live'){this.loop20=false;this.day8=null;this.seek(this.now);return}
   else if(id==='in'||id==='out'){const dz=id==='in'?1:-1;const z=Math.min(10,Math.max(-2,this.zoom+dz));this.dx*=2**(z-this.zoom);this.dy*=2**(z-this.zoom);this.zoom=z}
   else if(id==='home'){this.zoom=this.dx=this.dy=0;this.chosen=null}
   else if(['rings','tiles','wind','heat','confidence','corridor','fwi'].includes(id)){this[id]=!this[id];this.tileError=false}
@@ -3382,7 +3528,7 @@ class Editor extends HTMLElement{
    const config={...this.c};if(el.dataset.toggle)config.hidden=[...this.querySelectorAll('input[data-toggle]:not(:checked)')].map(x=>x.dataset.toggle);else if(el.type==='checkbox')config[el.name]=el.checked;else if(el.value)config[el.name]=el.value;else delete config[el.name]; if(el.name==='layout')delete config.wall;
    this.c=config;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
   });
-  editor14(this);editor15(this);editor16(this);
+  editor14(this);editor15(this);editor16(this);editor20(this);
  }
 }
 if(!customElements.get('fire-watch-global')){

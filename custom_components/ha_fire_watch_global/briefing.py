@@ -4,7 +4,7 @@ from collections import defaultdict
 from itertools import pairwise
 from statistics import median
 
-from . import review19
+from . import events, review19
 from .core import DAY, available
 from .lens import wind_path
 
@@ -97,6 +97,9 @@ def remap(h, previous, current):
         for k in ("agencies", "latest", "feeds", "changes"):
             h.pop(k, None)
     if any(changed(i) for i in (0, 1, 4, 9)):
+        if isinstance(store, dict):
+            for field in ("matched20", "match_tick", "runs20"):
+                store.pop(field, None)
         for k in ("issued", "controls"):
             h.pop(k, None)
     for i, k in ((2, "indoor"), (4, "outdoor")):
@@ -472,3 +475,4 @@ def update(rt, now, windows):
         "matched": matched_runs(d, parent),
     }
     review19.record(d, opt, h, now, windows)
+    events.record(d, h, windows, now)

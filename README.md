@@ -11,11 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.9 Home with simulated observations](docs/home19.png)
+![Global 2.0 Home with simulated observations](docs/home20.png)
 
-[Mobile](docs/mobile19.png) · [Local map](docs/map19.png) · [Two clocks](docs/clocks19.png) · [How to use the dashboard](docs/MANUAL.md#using-the-new-dashboard)
+[Phone](docs/mobile20.png) · [Local map](docs/map20.png) · [Timeline](docs/timeline20.png) · [Wind](docs/wind20.png) · [Investigate an event](docs/MANUAL.md#investigate-an-event)
 
 [Mobile preview](docs/mobile-17.png) · [Wind and density](docs/wind-17.png) · [Playback](docs/playback-17.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v2.0.0
+
+Investigate a local event across the map, evidence timeline and household. Compare archived wind runs, time-matched measured intervals and decisions without sending notifications. Includes opt-in per-user review sync, PM2.5 setup, cross-property events, visual presets, source capabilities and theme-aware layouts. Existing automations and notification choices are retained. No new external providers.
 
 ## New in v1.9.1
 

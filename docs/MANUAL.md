@@ -1,4 +1,38 @@
-# Fire Watch Global 1.9.1 manual
+# Fire Watch Global 2.0.0 manual
+
+## Updates in 2.0.0
+
+Investigate a local event across the map, evidence timeline and household. Compare archived wind runs, time-matched measured intervals and decisions without sending notifications. Includes opt-in per-user review sync, PM2.5 setup, cross-property events, visual presets, source capabilities and theme-aware layouts. Existing automations and notification choices are retained. No new external providers.
+
+### Investigate an event
+
+Use **Explore events** on Home, select an observation or official update, then use **Locate pin**, **Open timeline** or **Compare rooms**. The latest archive is searchable by category in pages of 25. The detail view may show later records, marked separately. Select a receipt to see what HA knew at that time. A local grouping is based on proximity. **Separate locally** changes the investigation on this browser only. It does not change the underlying observations or any provider report.
+
+On the map, choose a pin and open the event panel. Adjust the detail width on desktop or collapse the evidence below the map on a phone. **Locations** shows shared records when multiple places contain the same identifier. Each place retains its own distances and time zone. A single satellite observation is unconfirmed heat. Only a published agency resolution changes an official status.
+
+### Follow a timeline
+
+In **Investigation**, drag the evidence cursor or step between retained records. Switch the clock between acquisition time and HA receipt time. Choose UTC to read the timeline in universal time. The original property time remains on the map. Set a start, move to a later point and select **Set end and loop**. **End loop** stops playback and **Live** returns to the latest assessment. The first and last ticks are bounded by local retention. Missing receipt times are not reconstructed. The timeline uses observation, issue or report times for each source. You can inspect the list with the keyboard. Live detector indications stay separate from history.
+
+**Atmosphere** compares the two latest archived wind sectors and includes sensitivity runs with direction and speed changes. These assume a hypothetical release at issue time using property-level surface winds. An interrupted scenario does not rule out smoke. Only the leading path is archived, on a changed source, a significant revision or an hourly checkpoint. Up to 96 runs are kept for up to seven days. No older forecasts are invented on upgrade.
+
+Equal-duration review uses the same UTC start time on a different day. It requires complete recorded reference checks, a baseline within 30 minutes, a baseline difference of at most 5 µg/m³ and outdoor samples in all thirds of both intervals. Each reference hour can be used once. A rise means an increase of at least 5 µg/m³ or 25% of baseline, whichever is greater. Five matched pairs are required for the descriptive difference. This is an analysis rule, not a health threshold or a smoke identification test.
+
+### Household and decisions
+
+**Household** shows measured indoor, outdoor and room readings and a separate model series for the selected interval. Without a selected observation it uses a recent example period from your history. Maintenance notes are browser-local, per user, property and detector. A current state is not a physical alarm test.
+
+For PM2.5, pair the monitor with HA first. Choose a reported particle channel, verify units, placement and sample times against the device, then confirm the preview. Administrators can review the proposed mapping and explicitly save it. This reloads just that Global entry. Existing mappings must be changed in Configure. No automatic monitor discovery or pairing is required. Gas, smoke and carbon monoxide detectors stay distinct.
+
+In **Notifications**, investigate a decision and select **Compare current rules silently**. Where retained event, policy and target data allow, this replays routing without delivery. Missing context is identified explicitly. A successful service request cannot prove delivery to a phone.
+
+### Display, review and upgrade
+
+In the visual editor choose **Desktop**, **Phone** or **Wall** for a preview, then apply the desired layout. The default appearance follows the selected HA theme. For a shared display leave account review sync off. When enabled, compact reviewed item identifiers are saved in the private integration store for the signed-in HA user and property. The last 12,800 identifiers are retained per user and place. Review never acknowledges an incident or changes alert policy. Turning sync off resumes local review and does not erase previously stored markers.
+
+The integration still works without API keys. No additional provider is enabled on upgrade. For South Africa, the [City's Fire and Rescue information](https://www.capetown.gov.za/departments/fire-and-rescue-service-department/) and [open data announcement](https://www.capetown.gov.za/media-and-news/city-releases-data-on-its-open-data-portal/) remain references. We could not establish a licensed, timely incident stream with stable revision identifiers, samples and explicit closures from these sources. The System directory distinguishes recorded capabilities from current availability.
+
+Back up HA before upgrading. The outer HA store is unchanged. A versioned payload adds optional forecast and user history. Existing entity IDs, settings, automation triggers and dashboards remain in place. For rollback, restore the prior component and matching HA backup together. An older writer can drop newer optional fields. Check **System → Installation** and refresh the browser after the update.
 
 ## Updates in 1.9.1
 
