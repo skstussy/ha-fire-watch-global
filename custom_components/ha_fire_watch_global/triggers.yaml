@@ -478,3 +478,83 @@ priority_held:
         device:
           filter:
             - integration: ha_fire_watch_global
+approaching_window:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+exposure_up:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+exposure_down:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+paired_context:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+rooms_sustained:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+typical_indoor:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+group_return:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+watch_combined:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+monitor_unreliable:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global
+essential_restored:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: ha_fire_watch_global

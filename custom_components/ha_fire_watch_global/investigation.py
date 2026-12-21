@@ -19,6 +19,9 @@ def modify(d, msg, now):
     if msg["action"] == "unmask":
         if key not in masks:
             raise ValueError
+        d["book"]["filter_log"] = (
+            d["book"].get("filter_log", []) + [[now, "removed", masks[key]["label"]]]
+        )[-50:]
         del masks[key]
         return
     args = msg.get("area", [])
@@ -27,6 +30,9 @@ def modify(d, msg, now):
     lat, lon, r = number(args[0], -90, 90), number(args[1], -180, 180), number(args[2], 0.1, 10)
     if geo(d["location"]["latitude"], d["location"]["longitude"], lat, lon)[0] > d["radius"]:
         raise ValueError
+    d["book"]["filter_log"] = (
+        d["book"].get("filter_log", []) + [[now, "created", msg.get("label", "")[:48]]]
+    )[-50:]
     masks[uuid4().hex] = {
         "lat": lat,
         "lon": lon,
@@ -39,6 +45,9 @@ def modify(d, msg, now):
 def filter_heat(d, options, now):
     expired = [k for k, m in d["masks"].items() if now >= m["until"]]
     for k in expired:
+        d["book"]["filter_log"] = (
+            d["book"].get("filter_log", []) + [[now, "expired", d["masks"][k].get("label", "")]]
+        )[-50:]
         del d["masks"][k]
     muted = set(options.get("muted", []))
     if not muted and not d["masks"]:

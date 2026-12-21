@@ -78,7 +78,8 @@
           "outdoor": "PM2,5 externo medido",
           "station_speed": "Estação local, velocidade do vento",
           "station_from": "Estação local, direção de origem (°)",
-          "rooms": "Sensores internos de PM2,5 adicionais (até 8)"
+          "rooms": "Sensores internos de PM2,5 adicionais (até 8)",
+          "purifiers": "Purificadores e ventiladores (até seis)"
         }
       },
       "notifications": {
@@ -122,7 +123,8 @@
           "stage_sat": "Alertas de evidência · várias fontes de satélite",
           "stage_air": "Alertas de evidência · aumento externo e interno",
           "rise_delta": "Limite de aumento externo",
-          "hold_minutes": "Duração da prioridade contínua"
+          "hold_minutes": "Duração da prioridade contínua",
+          "group_alerts": "Agrupar alertas por relatório acompanhado"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -154,7 +156,8 @@
       "zone_order": "Use raios crescentes dentro da área.",
       "agency_required": "Ative os relatórios oficiais.",
       "room_count": "Selecione até oito cômodos adicionais.",
-      "invalid_date": "Escolha uma data válida."
+      "invalid_date": "Escolha uma data válida.",
+      "purifier_count": "Selecione até seis ventiladores."
     }
   },
   "options": {
@@ -235,7 +238,8 @@
           "outdoor": "PM2,5 externo medido",
           "station_speed": "Estação local, velocidade do vento",
           "station_from": "Estação local, direção de origem (°)",
-          "rooms": "Sensores internos de PM2,5 adicionais (até 8)"
+          "rooms": "Sensores internos de PM2,5 adicionais (até 8)",
+          "purifiers": "Purificadores e ventiladores (até seis)"
         }
       },
       "notifications": {
@@ -279,7 +283,8 @@
           "stage_sat": "Alertas de evidência · várias fontes de satélite",
           "stage_air": "Alertas de evidência · aumento externo e interno",
           "rise_delta": "Limite de aumento externo",
-          "hold_minutes": "Duração da prioridade contínua"
+          "hold_minutes": "Duração da prioridade contínua",
+          "group_alerts": "Agrupar alertas por relatório acompanhado"
         },
         "description": "Perfis só limitam envios. Destinatários e exclusões são respeitados."
       },
@@ -311,7 +316,8 @@
       "zone_order": "Use raios crescentes dentro da área.",
       "agency_required": "Ative os relatórios oficiais.",
       "room_count": "Selecione até oito cômodos adicionais.",
-      "invalid_date": "Escolha uma data válida."
+      "invalid_date": "Escolha uma data válida.",
+      "purifier_count": "Selecione até seis ventiladores."
     }
   },
   "triggers": {
@@ -849,6 +855,96 @@
     "priority_held": {
       "name": "Prioridade persistente",
       "description": "Prioridade persistente.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "approaching_window": {
+      "name": "Vento alinhado em até três horas",
+      "description": "Vento alinhado em até três horas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "exposure_up": {
+      "name": "Indicador de fumaça aumentou",
+      "description": "Indicador de fumaça aumentou.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "exposure_down": {
+      "name": "Indicador de fumaça diminuiu",
+      "description": "Indicador de fumaça diminuiu.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "paired_context": {
+      "name": "Aumento combinado com sinais de fumaça",
+      "description": "Aumento combinado com sinais de fumaça.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "rooms_sustained": {
+      "name": "Vários cômodos elevados por 30 minutos",
+      "description": "Vários cômodos elevados por 30 minutos.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "typical_indoor": {
+      "name": "Retorno ao nível pessoal interno",
+      "description": "Retorno ao nível pessoal interno.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "group_return": {
+      "name": "Grupo térmico observado após seis horas",
+      "description": "Grupo térmico observado após seis horas.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "watch_combined": {
+      "name": "Relatório com perímetro e apoio de satélites",
+      "description": "Relatório com perímetro e apoio de satélites.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "monitor_unreliable": {
+      "name": "Qualidade do sensor caiu",
+      "description": "Qualidade do sensor caiu.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "essential_restored": {
+      "name": "Todas as fontes essenciais disponíveis",
+      "description": "Todas as fontes essenciais disponíveis.",
       "fields": {
         "device_id": {
           "name": "Local monitorado"

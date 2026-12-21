@@ -1,4 +1,34 @@
-# Fire Watch Global 1.1.1 manual
+# Fire Watch Global 1.2.0 manual
+
+## Updates in 1.2.0
+
+Explore the conditional 24-hour smoke outlook, indoor response times, personalised baselines and read-only fan histories. Follow tracked observations, investigate boundary changes and replay satellite heat by observation or receipt time. Includes adaptive Home Assistant layouts, opt-in satellite imagery, grouped agency updates, delivery diagnostics and 70 visual automation triggers.
+
+### Reading the 24-hour outlook
+
+Open **Overview** and select any hourly column to inspect the corresponding wind and model PM2.5 in **Atmosphere**. Bar height represents modelled particles. Orange marks wind alignment with recent heat, conditional on that heat still being relevant. A blank wind result is unknown. Check the coverage counter, hourly details and local wind disagreement before drawing conclusions. The ranking can also take account of current outdoor readings and plume reports. The model cannot predict an exact arrival time, identify the source of particles or verify a fire.
+
+### Comparing rooms and fan sessions
+
+After pairing a monitor with Home Assistant, open the integration options. Map **only** the entities that actually appear, verify units, then compare reports on **Home safety** with the device display. Check the report interval, age and changes over time. Tuya availability varies by model. This workflow was tested with simulated entities. No particular monitor or gas alarm is certified by this integration.
+
+- Compare changes in outdoor and room PM2.5 by time. A lag describes observations and does not establish infiltration or causation.
+- The baseline retains the last eligible observation per UTC hour. A comparison needs at least three prior observations for that local hour. Seven days includes all days. The 30-day and optional extended 90-day medians match weekdays or weekends. An unusual reading exceeds or equals the longest available median plus the greater of 10 µg/m³ and 50% of that median.
+- Optionally select up to six fan entities for purifiers. After observing off then on, Global shows PM2.5 medians from the preceding 30 minutes, the run and the following 30 minutes, where available. Gaps over three minutes and restarts interrupt observation. The five latest eligible sessions provide context only. Global never starts or stops a fan.
+
+### Investigating a change
+
+1. Review **Locations** for shared agency identifiers and distance ordering. In **Incidents**, compare recent and previous six-hour detection counts, the source mix and published boundary changes. Group labels such as controlled burn are local annotations. Check the filter history before relying on a quiet alert log.
+2. Open **Live map** and adjust layers, opacity or distance measurements. Archive imagery is opt-in. Choose a UTC date and select **NASA satellite**. The initial date is 1 September 2025, a tested archive example. Visible tile requests disclose the viewed area and your IP to NASA. [NASA GIBS](https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml) provides [Terra true colour imagery](https://gis.earthdata.nasa.gov/portal/home/item.html?id=780c03ffe3dc42e8bb03ca3b07bb283e). Zooming past level 9 enlarges the same pixels. Cloud, blank tiles and delayed dates are possible. A failed tile restores the local plot. The date of the background is independent of the heat markers.
+3. On **Timeline**, move the slider and mark a start, then a later end. Play the range at up to 16× or compare the selected time with a saved frame. The receipt-time option applies to satellite heat only. It hides points that arrived after the frame and older points without a recorded receipt time. Other layers retain their own timing. A gap in detection never implies extinction.
+
+### Customising the dashboard and delivery
+
+Leave the theme on automatic to inherit the active Home Assistant colours. Drag overview sections or use the arrow buttons in the visual editor. Check the layout on your smallest screen. The standalone preview uses simulated data and the browser colour scheme.
+
+Grouping is optional. Related messages use a [Companion notification group](https://companion.home-assistant.io/docs/notifications/notifications-basic/#grouping) scoped to the monitored place and report or heat group where possible. Physical alarms are separate. Use the simulation before enabling phone delivery. The decision log records service outcomes, which cannot prove the handset received or sounded a notification. **System** includes the version, baseline history counts and recent growth.
+
+The ten additional visual triggers cover an approaching alignment window within three hours, increases and decreases in exposure evidence, paired room changes with smoke context, sustained changes in multiple rooms, a return near typical indoor levels, a returning heat group after six hours, additional evidence at a watched boundary, an unreliable monitor and recovery after two healthy checks. Automation actions are yours to configure.
 
 ## Updates in 1.1.1
 
@@ -40,7 +70,7 @@ The following candidates were reviewed for access and reuse. This release adds n
 | Region | Finding and integration decision |
 | --- | --- |
 | Europe | [EFFIS downloads](https://forest-fire.emergency.copernicus.eu/downloads-instructions) include WMS layers. Keep image layers distinct from incident records. [MeteoAlarm](https://api.meteoalarm.org/) documents public distribution and authenticated services. Keep the selected HA warning bridge. |
-| Australia | [ACT ESA](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) separates incident feeds and warnings and identifies CC BY 4.0 terms. Verify incident types and lifecycle samples before ingestion. [Tasmania Fire Service](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) points to alerts and RSS. [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) restricts feed access. |
+| Australia | [ACT ESA](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) separates incident feeds and warnings and identifies CC BY 4.0 terms. Sampled CAP and GeoRSS responses did not establish a reusable wildfire lifecycle. Keep the feeds disabled pending matched fire updates and closure examples. [Tasmania Fire Service](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) points to alerts and RSS. [VicEmergency](https://support.emergency.vic.gov.au/hc/en-gb/articles/235717508-How-do-I-access-the-VicEmergency-data-feed) restricts feed access. |
 | Canada and New Zealand | [Alberta](https://www.alberta.ca/wildfire-maps-and-data) lists maps and account-based data access. [Fire and Emergency NZ](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) publishes historical incident reports. Keep these as references pending a verified reusable live source. |
 | Brazil and Southern Africa | [INPE](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) offers ten-minute files. Keep conservative polling until overlap and quota tests support faster updates. [AFIS](https://afis.co.za/afisapi/) uses login and separate archive access. No account or ZA dependency is introduced. |
 

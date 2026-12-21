@@ -28,12 +28,13 @@ export function plot(card, points, weather, tone) {
  if(tiles){
   const left=world*(lon+180)/360-ox, top=merc(lat)-oy;
   const pane=box.querySelector('.tiles');
-  for(let i=Math.floor(left/256);i*256<left+W;i++)for(let j=Math.max(0,Math.floor(top/256));j*256<Math.min(world,top+H);j++){
+  const z=card.image12?Math.min(9,zoom):zoom, size=256*2**(zoom-z);
+  for(let i=Math.floor(left/size);i*size<left+W;i++)for(let j=Math.max(0,Math.floor(top/size));j*size<Math.min(world,top+H);j++){
    const img=new Image();
-   img.style.cssText=`left:${Math.round(i*256-left)}px;top:${Math.round(j*256-top)}px`;
+   img.style.cssText=`left:${Math.round(i*size-left)}px;top:${Math.round(j*size-top)}px;width:${size}px;height:${size}px`;
    img.referrerPolicy="strict-origin-when-cross-origin";
-   img.onerror=()=>{if(pane.isConnected){card.tiles=false;card.tileError=true;card.draw()}};
-   img.src=`https://tile.openstreetmap.org/${zoom}/${(i+2**zoom)%2**zoom}/${j}.png`;
+   img.onerror=()=>{if(pane.isConnected){card.tiles=false;card.image12=false;card.tileError=true;card.draw()}};
+   img.src=card.image12?`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${card.imageDate12}/GoogleMapsCompatible_Level9/${z}/${j}/${((i%2**z)+2**z)%2**z}.jpeg`:`https://tile.openstreetmap.org/${zoom}/${(i+2**zoom)%2**zoom}/${j}.png`;
    pane.append(img);
   }
  }else{
@@ -235,7 +236,7 @@ export function plot(card, points, weather, tone) {
  }
  for(const b of bins){
   const m=document.createElement('button'), p=b.item,chosen=p.id===card.chosen;
-  m.className='pin'+(chosen?' chosen':'');
+  m.dataset.level=tone(p)==='#ff6946'?'high':tone(p)==='#ffda72'?'low':'nominal';m.className='pin'+(chosen?' chosen':'');
   m.style.cssText=`left:${b.x}px;top:${b.y}px;--heat:${tone(p)}`;
   m.style.opacity=chosen?1:alpha[0];
   m.title=`${b.n} × ${b.sources?[...b.sources].join(' + '):p.source} · ${card.distance(p.km)} · ${card.date(p.t)}`;
@@ -275,7 +276,8 @@ export function plot(card, points, weather, tone) {
    card.line.push([a,b]);card.message='Select the end point.';
    if(card.line.length===2){
     const [u,v]=card.line[0],h=Math.sin((a-u)*rad/2)**2+Math.cos(u*rad)*Math.cos(a*rad)*Math.sin((b-v)*rad/2)**2;
-    card.message='Straight-line distance · '+card.distance(card.radius11=2*R*Math.asin(Math.sqrt(Math.min(1,h))))
+    const bearing=(Math.atan2(Math.sin((b-v)*rad)*Math.cos(a*rad),Math.cos(u*rad)*Math.sin(a*rad)-Math.sin(u*rad)*Math.cos(a*rad)*Math.cos((b-v)*rad))/rad+360)%360;
+    card.message='Straight-line distance · '+card.distance(card.radius11=2*R*Math.asin(Math.sqrt(Math.min(1,h))))+' · '+Math.round(bearing)%360+'°'
    }
    card.draw();return
   }

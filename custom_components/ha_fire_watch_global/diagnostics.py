@@ -8,6 +8,13 @@ async def async_get_config_entry_diagnostics(hass, entry):
     d = entry.runtime_data.data
     return {
         "version": VERSION,
+        "profile_hours": sum(len(v) for v in d.get("book", {}).get("profiles", {}).values()),
+        "event_count": len(d.get("book", {}).get("events", {})),
+        "tracks": len(d.get("book", {}).get("tracks", {})),
+        "delivery_outcomes": {
+            k: sum(x.get(k, 0) for x in d.get("device_health", {}).values())
+            for k in ("accepted", "failed", "excluded", "duplicates")
+        },
         "history_days": d["retention"],
         "observations": len(d["points"]),
         "limited": d["limited"],

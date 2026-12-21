@@ -78,7 +78,8 @@
           "outdoor": "Measured outdoor PM2.5",
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
-          "rooms": "Additional indoor PM2.5 rooms (up to 8)"
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
+          "purifiers": "Purifiers and fans to observe (up to six)"
         }
       },
       "notifications": {
@@ -122,7 +123,8 @@
           "stage_sat": "Evidence alerts · multiple satellite sources",
           "stage_air": "Evidence alerts · paired indoor and outdoor rise",
           "rise_delta": "Outdoor jump threshold",
-          "hold_minutes": "Continuous priority duration"
+          "hold_minutes": "Continuous priority duration",
+          "group_alerts": "Group phone updates by watched report"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -154,7 +156,8 @@
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first.",
       "room_count": "Select at most eight additional rooms.",
-      "invalid_date": "Choose a valid date."
+      "invalid_date": "Choose a valid date.",
+      "purifier_count": "Select up to six fans."
     }
   },
   "options": {
@@ -235,7 +238,8 @@
           "outdoor": "Measured outdoor PM2.5",
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
-          "rooms": "Additional indoor PM2.5 rooms (up to 8)"
+          "rooms": "Additional indoor PM2.5 rooms (up to 8)",
+          "purifiers": "Purifiers and fans to observe (up to six)"
         }
       },
       "notifications": {
@@ -279,7 +283,8 @@
           "stage_sat": "Evidence alerts · multiple satellite sources",
           "stage_air": "Evidence alerts · paired indoor and outdoor rise",
           "rise_delta": "Outdoor jump threshold",
-          "hold_minutes": "Continuous priority duration"
+          "hold_minutes": "Continuous priority duration",
+          "group_alerts": "Group phone updates by watched report"
         },
         "description": "Profiles can restrict delivery. No profile enables a recipient or overrides an exclusion."
       },
@@ -311,7 +316,8 @@
       "zone_order": "Choose increasing zone distances within the monitoring radius.",
       "agency_required": "Enable agency reports first.",
       "room_count": "Select at most eight additional rooms.",
-      "invalid_date": "Choose a valid date."
+      "invalid_date": "Choose a valid date.",
+      "purifier_count": "Select up to six fans."
     }
   },
   "triggers": {
@@ -849,6 +855,96 @@
     "priority_held": {
       "name": "Priority persisted",
       "description": "Priority persisted.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "approaching_window": {
+      "name": "Wind alignment window within three hours",
+      "description": "Wind alignment window within three hours.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "exposure_up": {
+      "name": "Smoke screening level increased",
+      "description": "Smoke screening level increased.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "exposure_down": {
+      "name": "Smoke screening level decreased",
+      "description": "Smoke screening level decreased.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "paired_context": {
+      "name": "Paired rise with smoke indicators",
+      "description": "Paired rise with smoke indicators.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "rooms_sustained": {
+      "name": "Multiple rooms elevated for 30 minutes",
+      "description": "Multiple rooms elevated for 30 minutes.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "typical_indoor": {
+      "name": "Indoor return near personal baseline",
+      "description": "Indoor return near personal baseline.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "group_return": {
+      "name": "Heat group observed again after six hours",
+      "description": "Heat group observed again after six hours.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "watch_combined": {
+      "name": "Watched report gained both boundary and satellite support",
+      "description": "Watched report gained both boundary and satellite support.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "monitor_unreliable": {
+      "name": "Particle sensor quality degraded",
+      "description": "Particle sensor quality degraded.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "essential_restored": {
+      "name": "All essential satellite feeds usable again",
+      "description": "All essential satellite feeds usable again.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

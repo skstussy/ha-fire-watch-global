@@ -20,6 +20,7 @@ from .monitoring import context, indoor_log, profile, route_view, snapshot, wind
 from .providers import urls
 from .readiness import assess
 from .regional import REGIONS, associate, hms_url, regional, routes
+from .review import analyse
 from .watchdesk import comparisons, events
 
 _LOGGER = logging.getLogger(__name__)
@@ -202,6 +203,16 @@ class Watch:
             ]:
                 self.state.pop("insights", None)
                 self.data["book"].pop("active", None)
+            if old.get("profile_sources") != [
+                self.opt.get(k) for k in ("zone", "indoor", "outdoor", "rooms")
+            ]:
+                self.data["book"].pop("profiles", None)
+                self.data["book"].pop("cadence", None)
+                self.state.pop("analysis12", None)
+            if old.get("purifiers") != self.opt.get("purifiers"):
+                self.data["book"].pop("ventilation", None)
+            if "insights" not in self.state:
+                self.state.pop("analysis12", None)
             self.data["predictions"] = old.get("predictions", [])
             for key in ("outdoor", "indoor"):
                 if self.opt.get(key) and old.get(key) == self.opt[key]:
@@ -538,6 +549,17 @@ class Watch:
             evidence,
         )
         signals += refresh(self.data, self.opt, now, self.state, state, expired, signals)
+        signals += analyse(
+            self.data,
+            self.opt,
+            getattr(self.hass, "states", {}),
+            now,
+            self.zone,
+            self.state,
+            state,
+            evidence,
+            signals,
+        )
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
         if signals or events7:
@@ -583,6 +605,24 @@ class Watch:
         state["failed"] = sorted(k for k, a in self.data["health"].items() if not available(a, now))
         if signals:
             record(self, now, ", ".join(signals), "Automation event")
+            for kind in sorted(set(signals)):
+                trace(
+                    self,
+                    now,
+                    kind,
+                    "Trigger · "
+                    + (
+                        "snoozed"
+                        if now < self.data["paused"]
+                        else "phones off"
+                        if not self.opt.get("phones")
+                        else "quiet"
+                        if (datetime.fromtimestamp(now, self.zone).hour - self.opt["quiet_start"])
+                        % 24
+                        < (self.opt["quiet_end"] - self.opt["quiet_start"]) % 24
+                        else "evaluate rules"
+                    ),
+                )
         local = datetime.fromtimestamp(now, self.zone).hour
         start, end = self.opt["quiet_start"], self.opt["quiet_end"]
         if signals or reminders or message or not self.state:
@@ -851,6 +891,10 @@ class Watch:
                     "analysis_options": [self.opt.get(k) for k in ("rise_delta", "hold_minutes")],
                     "masks": self.data["masks"],
                     "book": self.data["book"],
+                    "profile_sources": [
+                        self.opt.get(k) for k in ("zone", "indoor", "outdoor", "rooms")
+                    ],
+                    "purifiers": self.opt.get("purifiers"),
                     "command_settings": [
                         self.data["zones"],
                         self.opt.get("edge_threshold"),
@@ -930,9 +974,39 @@ def validate_history(doc):
         if not isinstance(doc.get(k, {}), dict):
             raise TypeError("Invalid saved collection")
     book = doc.get("book", {})
-    for key in ("days", "events", "scores", "health", "active"):
+    for key in (
+        "days",
+        "events",
+        "scores",
+        "health",
+        "active",
+        "tracks",
+        "profiles",
+        "ventilation",
+        "cadence",
+    ):
         if not isinstance(book.get(key, {}), dict):
             raise TypeError("Invalid investigation history")
+    for history in book.get("profiles", {}).values():
+        if not isinstance(history, list) or any(
+            not isinstance(row, list)
+            or len(row) != 5
+            or not all(isinstance(n, (int, float)) and isfinite(n) for n in row)
+            for row in history
+        ):
+            raise TypeError("Invalid baseline history")
+    for history in book.get("ventilation", {}).values():
+        if not isinstance(history, list) or any(
+            not isinstance(row, list)
+            or len(row) != 2
+            or not isinstance(row[0], int)
+            or row[1] not in ("off", "on", "unknown")
+            for row in history
+        ):
+            raise TypeError("Invalid fan history")
+    for history in book.get("cadence", {}).values():
+        if not isinstance(history, list) or not all(isinstance(t, int) for t in history):
+            raise TypeError("Invalid report history")
     for key in ("days", "scores"):
         for t in book.get(key, {}):
             int(t)

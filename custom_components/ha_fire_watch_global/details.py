@@ -19,6 +19,7 @@ def compact(data):
             "book",
             "event_fields",
             "continuous11",
+            "last_fan_check",
             "screens",
             "targets",
             "watch",
@@ -115,7 +116,11 @@ def layers(hass, connection, msg):
             "archive": d["archive"],
             "frames": d.get("frames", []),
             "book": {
-                **d.get("book", {}),
+                **{
+                    k: v
+                    for k, v in d.get("book", {}).items()
+                    if k not in ("profiles", "ventilation", "cadence")
+                },
                 "events": {
                     k: {
                         a: b

@@ -93,5 +93,15 @@ async def async_get_triggers(hass):
             "boundary_closer",
             "suppression_expired",
             "priority_held",
+            "approaching_window",
+            "exposure_up",
+            "exposure_down",
+            "paired_context",
+            "rooms_sustained",
+            "typical_indoor",
+            "group_return",
+            "watch_combined",
+            "monitor_unreliable",
+            "essential_restored",
         )
     }

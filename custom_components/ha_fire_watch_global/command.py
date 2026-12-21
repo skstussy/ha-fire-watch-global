@@ -5,7 +5,15 @@ from .evidence import air_trend
 from .insight import aligned
 from .intelligence import samples
 
-LABELS = ("Industrial", "Agricultural", "Recurring", "Review", "Other")
+LABELS = (
+    "Industrial",
+    "Agricultural",
+    "Controlled burn",
+    "Unknown",
+    "Recurring",
+    "Review",
+    "Other",
+)
 ADVISORIES = {
     "zone_entry": "New agency report inside a configured zone. Review the agency record.",
     "edge_crossing": "Published boundary crossed the selected distance threshold. Verify the mapping date.",

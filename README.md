@@ -11,9 +11,13 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.1 overview with simulated observations](docs/global-11.png)
+![Global 1.2 overview with simulated observations](docs/global-12.png)
 
-[Mobile preview](docs/mobile-11.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+[Mobile preview](docs/mobile-12.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.2.0
+
+Explore the conditional 24-hour smoke outlook, indoor response times, personalised baselines and read-only fan histories. Follow tracked observations, investigate boundary changes and replay satellite heat by observation or receipt time. Includes adaptive Home Assistant layouts, opt-in satellite imagery, grouped agency updates, delivery diagnostics and 70 visual automation triggers.
 
 ## New in v1.1.1
 
@@ -130,7 +134,7 @@ Prefer manual installation? Download the ZIP from [Releases](https://github.com/
 ## What you get
 
 - NASA FIRMS NOAA-20 and NOAA-21 VIIRS plus MODIS. Regional downloads with worldwide fallback, radius filtering, local times, distance, bearing, confidence and radiative power.
-- A theme-aware card with an offline coastal plot, optional street tiles, marker groups, satellite close-ups, source health, a wind direction arrow, fullscreen where supported and an hourly replay slider.
+- A theme-aware card with an offline coastal plot, optional street and dated NASA archive tiles, marker groups, satellite close-ups, source health, a wind direction arrow, fullscreen where supported and an hourly replay slider.
 - Optional Open-Meteo weather and CAMS PM2.5 estimates. A transparent wind alignment check flags possible smoke exposure.
 - Optional local smoke, gas and CO binary sensors and indoor PM2.5. The card keeps household reports visible during replay.
 - Six Home Assistant entities for visual automations. Optional Companion notifications with quiet hours and persistent duplicate suppression. **Phones and forecasts start off.**

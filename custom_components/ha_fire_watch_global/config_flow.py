@@ -120,6 +120,10 @@ def schema(hass, old):
             optional("zone_inner"): num(1, 500, "km"),
             optional("zone_middle"): num(1, 500, "km"),
             optional("edge_threshold"): num(1, 500, "km"),
+            field("group_alerts", False): bool,
+            optional("purifiers"): selector(
+                {"entity": {"filter": {"domain": "fan"}, "multiple": True}}
+            ),
             field("stage_sat", False): bool,
             field("stage_air", False): bool,
             field("rise_delta", 15): num(1, 500, "µg/m³"),
@@ -284,6 +288,8 @@ async def validate(hass, values):
         )
         if values.get(k)
     ]
+    if len(values.get("purifiers", [])) > 6:
+        return {"base": "purifier_count"}
     if len(values.get("rooms", [])) > 8:
         return {"base": "room_count"}
     sensors += values.get("rooms", [])
@@ -308,7 +314,7 @@ FIELDS = {
     "zones": "radius alert_radius zone_inner zone_middle edge_threshold inner activity wind_min angle lead particles change_count muted",
     "sources": "interval models world meteoalarm fwi discover authorities national south_au cross_border inpe aerosols openaq_key openaq_station hms multipoint multi_route nws wa eonet",
     "equipment": "alarms batteries maintenance",
-    "air": "station_speed station_from indoor outdoor rooms room_limit dust co co2 voc formaldehyde temp rh",
+    "air": "purifiers station_speed station_from indoor outdoor rooms room_limit dust co co2 voc formaldehyde temp rh",
     "display": "dashboard_path retention layout year",
 }
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}

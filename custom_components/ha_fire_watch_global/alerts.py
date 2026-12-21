@@ -3,6 +3,7 @@
 import asyncio
 import re
 from datetime import datetime
+from hashlib import sha256
 from time import time
 
 from .const import NAME
@@ -176,6 +177,20 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
                 log["last_error"] = now
             for key in accepted:
                 trace(rt, now, key, status, device)
+            for category in (
+                ["alarm"] if alarm else [k for k, v in routed.items() if v and k != "intelligence"]
+            ):
+                reason = (
+                    "Excluded"
+                    if not allowed(opts, category) or target in opts.get("exclude_" + category, [])
+                    else status
+                )
+                name = category + (
+                    " · " + report["id"]
+                    if category == "official" and report and "id" in report
+                    else ""
+                )
+                trace(rt, now, name, reason, device)
 
         if isinstance(routed.get("intelligence"), dict):
             for ident in routed["intelligence"]:
@@ -234,6 +249,38 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
             and (links := actions(opts, report))
         ):
             packet.setdefault("data", {})["actions"] = links
+        if (
+            opts.get("group_alerts")
+            and not alarm
+            and parts
+            and parts.get("official")
+            and report
+            and report.get("id")
+            and target not in opts.get("exclude_official", [])
+            and allowed(opts, "official")
+        ):
+            topic = sha256(
+                (str(getattr(rt, "place_id", opts["name"])) + "|" + report["id"]).encode()
+            ).hexdigest()[:20]
+            packet.setdefault("data", {})["group"] = "fwg-" + topic
+        elif (
+            opts.get("group_alerts")
+            and not alarm
+            and parts
+            and allowed(opts, "advisory")
+            and target not in opts.get("exclude_advisory", [])
+            and parts.get("advisory")
+            and signature[0] == "heat"
+            and not parts.get("official")
+        ):
+            groups = {p.get("group") for p in rt.data.get("points", []) if p["id"] in signature[1]}
+            if len(groups) == 1 and None not in groups:
+                topic = sha256(
+                    (
+                        str(getattr(rt, "place_id", opts["name"])) + "|heat|" + str(groups.pop())
+                    ).encode()
+                ).hexdigest()[:20]
+                packet.setdefault("data", {})["group"] = "fwg-" + topic
         key = (target, signature, None if alarm else getattr(rt, "place_id", opts["name"]))
         sent = vars(rt.client).setdefault("sent", {})
         for k in list(sent):

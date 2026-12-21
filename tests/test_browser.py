@@ -894,3 +894,95 @@ def test_investigation_and_replay(browser, width):
     assert p.evaluate("g.speed") == 4
     assert not errors
     p.close()
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_v12_theme_replay_and_analytics(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 900})
+    p.set_default_timeout(8500)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".out12").wait_for()
+    p.evaluate("window.app12=document.querySelector('fire-watch-global')")
+
+    def tap(key):
+        p.locator(f'[data-do="{key}"]').first.click()
+        assert p.locator("ha-card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+
+    assert p.locator(".bars12 button").count() == 24
+    tap("twelve-hour-2")
+    assert p.evaluate("app12.view==='air' && app12.hour===2")
+    tap("view-house")
+    assert "Study purifier" in p.locator("ha-card").inner_text()
+    tap("view-timeline")
+    p.evaluate("()=>{app12.d.points.forEach(p=>p.received=app12.now);app12.seek(app12.now-7200)}")
+    assert p.evaluate("app12.points.length>0")
+    tap("twelve-known")
+    assert p.evaluate("app12.points.length===0")
+    tap("twelve-known")
+    tap("twelve-start")
+    tap("eleven-compare")
+    tap("eleven-forward")
+    assert p.locator(".compare12 svg").count() == 2
+    tap("twelve-end")
+    tap("twelve-range")
+    p.wait_for_function("app12.player===null && app12.cursor===app12.end12")
+    tap("view-overview")
+    p.evaluate(
+        """()=>{app12.style.setProperty('--ha-card-background','#fdf6e3');app12.style.setProperty('--primary-text-color','#073642');app12.setConfig({widgets:['stats','body'],rate:'16'})}"""
+    )
+    assert p.locator(".out12").evaluate("e=>getComputedStyle(e).color") == "rgb(7, 54, 66)"
+    assert p.evaluate("app12.speed===16")
+    assert p.locator(".stats").evaluate(
+        "e=>!!(e.compareDocumentPosition(e.getRootNode().querySelector('.body'))&4)"
+    )
+    p.locator('[data-do="twelve-hour-1"]').focus()
+    p.keyboard.press("Enter")
+    assert p.evaluate("app12.view==='air'")
+    assert not errors
+    p.close()
+
+
+def test_v12_editor_and_group_isolation(browser):
+    p = browser.new_page()
+    p.set_default_timeout(6000)
+    p.goto(preview().as_uri())
+    p.locator(".out12").wait_for()
+    p.evaluate(
+        """()=>{const app=document.querySelector('fire-watch-global');const e=app.constructor.getConfigElement();document.body.prepend(e);e.hass=app.h;e.setConfig({});e.addEventListener('config-changed',evt=>window.cfg=evt.detail.config)}"""
+    )
+    p.locator("[data-widget=hero10] [data-offset='-1']").click()
+    assert p.evaluate("window.cfg.widgets[0]") == "hero10"
+    p.close()
+
+
+def test_v12_archive_requires_opt_in_and_falls_back(browser):
+    p = browser.new_page()
+    p.set_default_timeout(7500)
+    urls = []
+
+    def blocked(route):
+        urls.append(route.request.url)
+        route.abort()
+
+    p.route("**/*", blocked)
+    p.route(
+        "https://global.test/",
+        lambda r: r.fulfill(content_type="text/html; charset=utf-8", body=preview().read_bytes()),
+    )
+    p.goto("https://global.test/")
+    p.locator(".out12").wait_for()
+    p.evaluate(
+        """()=>{window.g12=document.querySelector('fire-watch-global');g12.h.demo=false;g12.action('view-map')}"""
+    )
+    picker = p.locator("#archive12")
+    assert picker.input_value() == "2025-09-01"
+    picker.fill("2025-08-31")
+    picker.dispatch_event("change")
+    assert not urls
+    p.locator('[data-do="twelve-image"]').click()
+    p.wait_for_function("g12.tileError&&!g12.tiles&&!g12.image12")
+    assert urls and all("gibs.earthdata.nasa.gov/" in url and "/2025-08-31/" in url for url in urls)
+    p.close()
