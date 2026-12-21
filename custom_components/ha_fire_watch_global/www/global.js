@@ -1874,7 +1874,7 @@ function timeline11(c,navigate=false){
  const seen=new Set();
  const when=p=>c.known12?p.received:p.t;
  for(const p of d.points.flatMap(p=>c.known12?editions181(p):[p]).filter(p=>Number.isFinite(when(p))).sort((a,b)=>when(a)-when(b))){
-  const k=c.known12?p.id+"|"+p.received:p.group||p.id;if(seen.has(k))continue;seen.add(k);changes.push([c.known12?p.received:p.t,p.source+' · heat group · '+c.distance(p.km),'heat'])
+  const k=navigate&&c.known12?p.id+"|"+p.received:p.group||p.id;if(seen.has(k))continue;seen.add(k);changes.push([c.known12?p.received:p.t,p.source+' · heat group · '+c.distance(p.km),'heat'])
  }
  return changes.filter(a=>(navigate||!c.cursor||a[0]<=c.cursor)&&a[0]<c.now&&a[0]>=c.now-c.hours*3600).sort((a,b)=>b[0]-a[0])
 }
