@@ -748,12 +748,15 @@ def test_stable_ui(browser, width, lang):
     p.evaluate(
         """()=>{c10.style.setProperty('--primary-color','#792347');c10.style.setProperty('--ha-card-background','#efefdf');c10.style.setProperty('--primary-text-color','#260024');}"""
     )
+    # The theme observer replaces the card. Read both styles from the same
+    # connected tree after the observer has applied the new palette.
     p.wait_for_function(
-        "getComputedStyle(c10.shadowRoot.querySelector('.focus10')).color==='rgb(38, 0, 36)'"
-    )
-    assert (
-        p.locator("ha-card").evaluate("el=>getComputedStyle(el).backgroundColor")
-        == "rgb(239, 239, 223)"
+        """()=> {
+            const card = c10.shadowRoot.querySelector('ha-card');
+            return c10.stamp === c10.themeStamp() && card?.isConnected &&
+                getComputedStyle(card.querySelector('.focus10')).color === 'rgb(38, 0, 36)' &&
+                getComputedStyle(card).backgroundColor === 'rgb(239, 239, 223)';
+        }"""
     )
     assert p.locator(".ribbon10 button").count() == 48
     click("ten-hour-4")
