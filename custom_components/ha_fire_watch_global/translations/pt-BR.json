@@ -8,7 +8,9 @@
           "name": "Nome do local",
           "location": "Centro de monitoramento",
           "zone": "Fuso horário IANA",
-          "country": "País (ISO, duas letras ou XX)"
+          "country": "País (ISO, duas letras ou XX)",
+          "quick18": "Somente satélites · pular opções avançadas",
+          "quick_radius": "Raio de vigilância por satélite"
         },
         "description": "Uma entrada por local. As coordenadas ficam locais para dados da NASA. Previsões enviam coordenadas arredondadas a 0,01° ao Open-Meteo. Calor e vento não confirmam incêndios. Avisos para celular desativados por padrão."
       },
@@ -195,7 +197,7 @@
       },
       "review": {
         "title": "8/8 · Revisar ajustes",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nCelulares · {phones} / {mode}\n\nDetectores · {detectors} · Cômodos adicionais · {rooms}\n\nTela · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nCelulares · {phones} / {mode}\n\nDetectores · {detectors} · Cômodos adicionais · {rooms}\n\nTela · {layout}\nRegião NASA · {coverage} · Disponibilidade após a instalação."
       }
     },
     "error": {
@@ -414,7 +416,7 @@
       },
       "review": {
         "title": "8/8 · Revisar ajustes",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nCelulares · {phones} / {mode}\n\nDetectores · {detectors} · Cômodos adicionais · {rooms}\n\nTela · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nCelulares · {phones} / {mode}\n\nDetectores · {detectors} · Cômodos adicionais · {rooms}\n\nTela · {layout}\nRegião NASA · {coverage} · Disponibilidade após a instalação."
       }
     },
     "error": {

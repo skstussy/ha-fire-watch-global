@@ -8,7 +8,9 @@
           "name": "Place name",
           "location": "Monitoring centre",
           "zone": "Time zone (IANA name)",
-          "country": "Country code for this place (ISO 2 letters, XX if unknown)"
+          "country": "Country code for this place (ISO 2 letters, XX if unknown)",
+          "quick18": "Satellite only · skip advanced settings",
+          "quick_radius": "Satellite-only watch radius"
         },
         "description": "Add one entry per place. Coordinates stay local for NASA downloads. Enabling forecasts sends coordinates rounded to 0.01° to Open-Meteo. Alerts use satellite heat and wind estimates, never verified fire reports. Phone alerts default to off."
       },
@@ -195,7 +197,7 @@
       },
       "review": {
         "title": "8/8 · Review settings",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}\nNASA region · {coverage} · NOAA-20, NOAA-21 and MODIS. Feed availability is checked after setup."
       }
     },
     "error": {
@@ -414,7 +416,7 @@
       },
       "review": {
         "title": "8/8 · Review settings",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nPhones · {phones} / {mode}\n\nDetectors · {detectors} · Additional rooms · {rooms}\n\nDisplay · {layout}\nNASA region · {coverage} · NOAA-20, NOAA-21 and MODIS. Feed availability is checked after setup."
       }
     },
     "error": {

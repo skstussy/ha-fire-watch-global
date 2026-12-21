@@ -356,7 +356,7 @@ def test_incident_workspace(browser):
         """()=>{const c=document.querySelector('fire-watch-global');const previous=c.base;c.draw();return !!previous&&previous===c.base}"""
     )
     p.evaluate(
-        """()=>{const c=document.querySelector('fire-watch-global');c.d.muted=['12,12'];c.draw()}"""
+        """()=>{const c=document.querySelector('fire-watch-global');c.source18.muted=['12,12'];c.draw()}"""
     )
     assert "excluded from heat" in p.locator(".view-timeline").inner_text()
     p.locator(".track input").evaluate("e=>{e.value=60;e.dispatchEvent(new Event('change'))}")
@@ -1506,4 +1506,71 @@ def test_deferred_ha_card(browser, view):
     p.locator('[data-do="rings"]').click()
     p.locator(".pin").first.wait_for(timeout=5000)
     assert y > 0 and abs(p.evaluate("scrollY") - y) < 4
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 640, 1280])
+def test_home18(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    p.locator(".brief18").wait_for(timeout=6000)
+    assert "alerts off" in p.locator(".band18").inner_text()
+    p.evaluate("""()=>{window.ctl=document.querySelector('fire-watch-global');
+      ctl.style.setProperty('--primary-color','#087f74');
+      ctl.style.setProperty('--primary-text-color','#223344');ctl.draw()}""")
+    assert p.locator(".brief18").evaluate("e=>getComputedStyle(e).color") == "rgb(34, 51, 68)"
+    if width == 640:
+        p.evaluate("document.body.style.zoom='200%'")
+    p.locator("[data-route18]").focus()
+    p.keyboard.press("Enter")
+    assert p.locator(".view-incidents").count()
+    for view in ("map", "timeline", "air", "alerts", "system", "house", "sites"):
+        p.locator(f'[data-do="view-{view}"]').click(timeout=10000)
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1"), view
+        assert "alerts off" in p.locator(".band18").inner_text()
+        if view == "map":
+            if width <= 390:
+                assert (
+                    p.locator(".map").bounding_box()["y"]
+                    < p.locator("#opacity10").bounding_box()["y"]
+                )
+            p.locator("#grid18 summary").click()
+            assert p.locator(".cells18 .gap18").count() > 0
+            p.locator("[data-cell18='0']").click()
+            assert "Cell 1 " in p.locator("#explain18").inner_text()
+        if view == "air":
+            assert p.locator(".axis18").count() == 2
+            assert "path lost" in p.locator(".review18").first.inner_text()
+        if view == "system":
+            p.locator("#redacted18 summary").click()
+            raw = p.locator("#redacted18 pre").inner_text()
+            assert "requests" in raw and "Harbour" not in raw and "lat" not in raw
+    assert not errors
+    p.close()
+
+
+def test_received18(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-timeline"]').click()
+    p.evaluate("""()=>{const c=window.ctl=document.querySelector("fire-watch-global"),t=c.now-7200;
+        c.source18.points=[{...c.d.points[0],t:t-300,received:t+60}];
+        c.source18.archive=[{t:t-300,received:t+60,wind_direction_10m:172}];
+        c.seek(t)}""")
+
+    def report():
+        import json
+
+        return json.loads(p.locator("#redacted18 pre").text_content())
+
+    assert report()["heat"] == 1 and report()["wind"] == 172
+    p.locator("#basis18").click()
+    assert report()["heat"] == 0 and report()["wind"] is None
+    p.locator("#pin18").click()
+    assert p.locator("[data-at18]").count() == 1
+    p.evaluate("""()=>{ctl.h.user={id:"second",is_admin:true};ctl.draw()}""")
+    assert p.locator("[data-at18]").count() == 0
     p.close()

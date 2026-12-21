@@ -5,6 +5,7 @@ from datetime import datetime
 from math import isfinite
 from statistics import median
 
+from . import briefing
 from .analysis import explicit_time
 from .core import DAY, available
 from .lens import rank, wind_path
@@ -448,6 +449,7 @@ def evaluate(rt, now, evidence):
         else [],
         "repeat": opt.get("repeat17", 0),
     }
+    briefing.update(rt, now, windows)
     return signals
 
 

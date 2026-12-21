@@ -75,8 +75,20 @@ async def test_install(tmp_path):
                     result = await configure(
                         result["flow_id"], values | (changes or {}).get(page, {})
                     )
+                    if result.get("errors"):
+                        return result
                 return result
 
+            quick = await e.flow.async_init(DOMAIN, context={"source": "user"})
+            initial = quick["data_schema"]({})
+            preview = await e.flow.async_configure(
+                quick["flow_id"], {**initial, "quick18": True, "quick_radius": 12}
+            )
+            assert preview["step_id"] == "review"
+            assert int(float(preview["description_placeholders"]["radius"])) == 12
+            assert preview["description_placeholders"]["mode"] == "monitor"
+            assert preview["description_placeholders"]["coverage"]
+            e.flow.async_abort(quick["flow_id"])
             for page, values, expected in [
                 ("zones", {"zone_inner": 30, "zone_middle": 10}, {"base": "zone_order"}),
                 ("notifications", {"ios": ["mobile_app_mock"]}, {"base": "platform"}),
@@ -177,7 +189,19 @@ async def test_install(tmp_path):
             assert not entry.options.get("phones") and not entry.options.get("ios")
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.options["radius"] == 70
+            # The 1.7 storage format predates receipts and household comparisons.
+            rt = entry.runtime_data
+            await rt.save()
+            legacy = await rt.store.async_load()
+            legacy["book"].setdefault("review17", {}).pop("insights", None)
+            legacy["book"]["review17"]["labels"] = {"1,2": "Industrial"}
+            await rt.store.async_save(legacy)
             assert await e.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.state == ConfigEntryState.LOADED
+            await entry.runtime_data.update()
+            assert entry.runtime_data.data["book"]["review17"]["labels"]["1,2"] == "Industrial"
+            assert "brief18" in entry.runtime_data.data
             await hass.async_block_till_done(wait_background_tasks=True)
             await e.async_remove(entry.entry_id)
             assert not any(s.attributes.get("fwg") for s in hass.states.async_all())

@@ -6,7 +6,7 @@ function demo(name,lat,lon,zone){
   const t=now-Math.round(3600*(1.1+i*.83+.28*Math.sin(i)));
   let deg=(i*137+320)%360,km=14+(i*17)%44;
   if(i%4===2){deg=43+i*.5;km=40+i%4}
-  if(i===0)km=8.7;
+  if(i===0)km=8.7;if(i===1){deg=330;km=12.4}
   return {id:String(i),t,source:names[i%3],sat:i%3===2?'A':i%3===1?'N21':'N20',km,deg,lat:lat+km*Math.cos(deg*rad)/111,lon:lon+km*Math.sin(deg*rad)/(111*Math.cos(lat*rad)),frp:12.8+i*3,conf:['high','nominal','63%','low','high','88%'][i%6]};
  });
  const Air=[11,13,16,16,21,28,24,17,14,9,12,8,8,12,15,19,22,23,26,20,14,11,9,7].map((pm2_5,i)=>({t:base+3600*i,pm2_5}));
@@ -48,7 +48,7 @@ function demo(name,lat,lon,zone){
  fwg.traces=[fwg.room_quality[1].spark];
  fwg.book={events:{'0-1':{start:now-24000,end:now-21200,below:now-20500,peak:43,name:'Living room',wind:320,heat:true}},days:{[Math.floor(now/86400)]:{pm:31,wind:29,agency:1}},scores:Object.fromEntries(Array.from({length:118},(_,j)=>[base-(j+1)*3600,[Math.round(5*Math.cos(j)),j*19%360,3]]))};
  points.forEach((p,i)=>p.received=Math.min(now,p.t+1800+(i%4)*60));
- fwg.review={version:'1.7.1',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:null,complete:48,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
+ fwg.review={version:'1.8.0',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:null,complete:48,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
  fwg.insight13={quality:{grade:2,reasons:['Local wind unverified'],sources:['NOAA-20','NOAA-21','MODIS'].map((key,i)=>({key,healthy:true,count:7+i,latest:now-2800*(i+1)}))},rooms:[{index:0,lag:900,rise:18.2,first:now-24000,recovery:2950},{index:1,lag:1800,rise:9.4,first:now-23100,recovery:2160}],scores:[7,30,90].map((days,i)=>({days,n:days*13,mae:3.5+i,bias:1.7-i})),alarms:3,reporting:3,shared:[]};
  fwg.review.screen.windows=[{start:base,end:base+10800,peak:1,highest:Math.max(...outlook.slice(0,3).map(h=>h.pm)),at:base+7200},{start:base+17*3600,end:base+20*3600,peak:2},{start:base+33*3600,end:base+39*3600,peak:1}];
  fwg.review.devices[0].summary=[{index:0,sessions:[[now-26800,now-21600,-8,-13,null]],delta:-13,runtime:5200}];
@@ -70,6 +70,10 @@ function demo(name,lat,lon,zone){
  fwg.archive16={trail:[],shared:[],density:Object.fromEntries(points.slice(0,25).map((p,i)=>[i,[1,i%4,p.lon,p.lat,2+i%7]]))};
  fwg.evolution.channels.forEach(m=>m.values.forEach((v,i)=>v.channel=['pm25','co2','rh'][i]));
  fwg.pulse={at:now,date:8,nearest:points[0].km,reports:1,windows:[fwg.lens.arrival,{...fwg.lens.arrival,km:32.6,source:'NOAA-21',deg:330,start:now+4670,end:now+6680}],total:2,score:{n:8,higher:3,excluded:2,last:[[now-72800,now-72200,6,3,1]]},factors:['Recent heat','Wind aligned','Agency context'],gaps:[],log:[[now,['Wind aligned'],[]]],issues:[],above:[],sites:[['18.5,-34',6,21,'Unreviewed']],monitors:[1,2].map(slot=>({slot,hours:147,start:now-8*86400,ok:3,flags:[],change:[now-7200,[['pm25',11,'µg/m³'],['co2',38,'ppm']]]})),lab:[[0,1,60,6,22.4,1.1]],passes:[[now+9120,'Example pass']],repeat:2};
+ const nearest={...fwg.lens.arrival,point:points[0].id,origin:points[0].group,km:points[0].km,at:points[0].t,deg:points[0].deg};
+ const earliest={...fwg.pulse.windows[1],point:points[1].id,origin:points[1].group,km:points[1].km,at:points[1].t,deg:points[1].deg,start:now+1960,end:now+3520};
+ fwg.lens.arrival=nearest;fwg.pulse.windows=[earliest,nearest];
+ fwg.brief18={nearest,earliest,policy:{mode:'monitor',quiet:[21,6],targets:0,exceptions:0},channels:[['1.1','pm25','µg/m³','Reporting',332,12,300]],sensitivity:[[now+2700,null,now+2867,now+2345],[null,now+2010,now+2178,now+1782]],review:{controls:[1,6],cases:[]},agencies:[[now-900,'NSW','Demo 17',now-1100,'Under control',false,false,null,['coast17']]]};
  return {entity_id:'sensor.'+name.split(' ')[0].toLowerCase(),state:'28',attributes:{fwg}};
 }
 const card=document.querySelector('fire-watch-global');

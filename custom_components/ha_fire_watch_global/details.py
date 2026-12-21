@@ -166,6 +166,10 @@ def layers(hass, connection, msg):
             "lifecycles": d.get("lifecycles", {}),
             "calendar": d.get("calendar"),
             "decisions": d.get("decisions", []),
+            "receipts18": d.get("book", {})
+            .get("review17", {})
+            .get("insights", {})
+            .get("receipts", {}),
             "measurements": d.get("measurements", {}),
         }
     connection.send_result(msg["id"], {"revision": rt.revision, "data": out})

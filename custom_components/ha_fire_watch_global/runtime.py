@@ -6,7 +6,7 @@ from datetime import datetime
 from time import time, time_ns
 from zoneinfo import ZoneInfo
 
-from . import lens, pulse
+from . import briefing, lens, pulse
 from .alerts import decision, deliver, previews, record, trace
 from .analysis import calendar, forecast, particles, regional_warning
 from .command import candidates, still_current, transitions, zones
@@ -176,6 +176,7 @@ class Watch:
             sources = self.journey_sources()
             if prior_sources != sources:
                 review17 = self.data["book"].get("review17", {})
+                review17.pop("insights", None)
                 if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
                     for key in ("pending", "frozen", "checks", "log"):
                         review17.pop(key, None)
@@ -464,7 +465,7 @@ class Watch:
                 for uid, p in value.items():
                     if uid in history and history[uid].get("group"):
                         p["group"] = history[uid]["group"]
-                    p = {**p, "received": history.get(uid, {}).get("received", now)}
+                    p = briefing.correction(history.get(uid, {}), p, now)
                     history[uid] = p
             else:
                 self.data[key] = value or []
@@ -1007,68 +1008,81 @@ class Watch:
     async def save(self):
         """Commit alert state and the matching watchlist atomically."""
         try:
-            await self.store.async_save(
-                {
-                    "save_failures": self.data.get("save_failures", 0),
-                    "labels": self.data["labels"],
-                    "screens": self.data["screens"],
-                    "failures": self.data["failures"],
-                    "routing_limits": [z["limit"] for z in self.data["zones"]],
-                    "brief_settings": self.brief_settings(),
-                    "analysis_options": [self.opt.get(k) for k in ("rise_delta", "hold_minutes")],
-                    "masks": self.data["masks"],
-                    "book": self.data["book"],
-                    "journey_sources": self.journey_sources(),
-                    "profile_sources": [
-                        self.opt.get(k) for k in ("zone", "indoor", "outdoor", "rooms")
-                    ],
-                    "purifiers": self.opt.get("purifiers"),
-                    "command_settings": [
-                        self.data["zones"],
-                        self.opt.get("edge_threshold"),
-                        self.opt.get("outdoor"),
-                        self.opt.get("indoor"),
-                        self.opt.get("particles"),
-                        self.data["country"],
-                    ],
-                    "history_health": self.data["history_health"],
-                    "archive": self.data["archive"],
-                    "reports": self.data["reports"],
-                    "baselines": self.data["baselines"],
-                    "versions": self.data.get("versions", {}),
-                    "ledger": self.data.get("ledger", {}),
-                    "country": self.data["country"],
-                    "days": self.days,
-                    "device_numbers": self.device_numbers,
-                    **{
-                        key: self.data[key]
-                        for key in (
-                            "lifecycles",
-                            "room_samples",
-                            "milestones",
-                            "route_log",
-                            "health_log",
-                            "feed_streak",
-                            "device_health",
-                        )
-                    },
-                    "decisions": self.data["decisions"],
-                    "control_screens": self.data["control_screens"],
-                    "journal": self.data["journal"],
-                    "indoor": self.opt.get("indoor"),
-                    "outdoor": self.opt.get("outdoor"),
-                    "predictions": self.data["predictions"],
-                    "measurements": self.data["measurements"],
-                    "indoor_log": self.data["indoor_log"],
-                    "watch": self.data["watch"],
-                    "paused": self.data["paused"],
-                    "frames": self.data["frames"],
-                    "points": self.data["points"],
-                    "limited": self.data["limited"],
-                    "identity": self.identity,
-                    "state": self.state,
-                }
-            )
+            payload = {
+                "save_failures": self.data.get("save_failures", 0),
+                "labels": self.data["labels"],
+                "screens": self.data["screens"],
+                "failures": self.data["failures"],
+                "routing_limits": [z["limit"] for z in self.data["zones"]],
+                "brief_settings": self.brief_settings(),
+                "analysis_options": [self.opt.get(k) for k in ("rise_delta", "hold_minutes")],
+                "masks": self.data["masks"],
+                "book": self.data["book"],
+                "journey_sources": self.journey_sources(),
+                "profile_sources": [
+                    self.opt.get(k) for k in ("zone", "indoor", "outdoor", "rooms")
+                ],
+                "purifiers": self.opt.get("purifiers"),
+                "command_settings": [
+                    self.data["zones"],
+                    self.opt.get("edge_threshold"),
+                    self.opt.get("outdoor"),
+                    self.opt.get("indoor"),
+                    self.opt.get("particles"),
+                    self.data["country"],
+                ],
+                "history_health": self.data["history_health"],
+                "archive": self.data["archive"],
+                "reports": self.data["reports"],
+                "baselines": self.data["baselines"],
+                "versions": self.data.get("versions", {}),
+                "ledger": self.data.get("ledger", {}),
+                "country": self.data["country"],
+                "days": self.days,
+                "device_numbers": self.device_numbers,
+                **{
+                    key: self.data[key]
+                    for key in (
+                        "lifecycles",
+                        "room_samples",
+                        "milestones",
+                        "route_log",
+                        "health_log",
+                        "feed_streak",
+                        "device_health",
+                    )
+                },
+                "decisions": self.data["decisions"],
+                "control_screens": self.data["control_screens"],
+                "journal": self.data["journal"],
+                "indoor": self.opt.get("indoor"),
+                "outdoor": self.opt.get("outdoor"),
+                "predictions": self.data["predictions"],
+                "measurements": self.data["measurements"],
+                "indoor_log": self.data["indoor_log"],
+                "watch": self.data["watch"],
+                "paused": self.data["paused"],
+                "frames": self.data["frames"],
+                "points": self.data["points"],
+                "limited": self.data["limited"],
+                "identity": self.identity,
+                "state": self.state,
+            }
+            await self.store.async_save(payload)
+            hour = time_ns() // 3_600_000_000_000
+            if getattr(self, "size_hour", None) != hour:
+                from json import dumps
+
+                def size():
+                    return len(dumps(payload, default=str, separators=(",", ":")).encode())
+
+                try:
+                    n = await self.hass.async_add_executor_job(size)
+                except AttributeError, TypeError, ValueError, RuntimeError:
+                    n = None
+                if type(n) is int:
+                    self.data["growth18"] = [n, n - self.data.get("growth18", [n])[0]]
+                    self.size_hour = hour
         except Exception:  # noqa: BLE001 - isolate external HA services
             record(self, int(time()), "Storage", "Save failed · phone delivery suspended")
             self.data["storage_error"] = True

@@ -398,6 +398,7 @@ def household(d, opt, h, states, now):
                         "start": start,
                         "end": end,
                         "pct": 100 * (before - after) / before,
+                        "before": before,
                         "during": during,
                         "outdoor": median(outdoor) if outdoor else None,
                         "wh": round(energy[-1][1] - energy[0][1], 1) if valid else None,

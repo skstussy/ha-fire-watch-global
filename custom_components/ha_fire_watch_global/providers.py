@@ -72,6 +72,7 @@ class Resource:
     stamp: int = 0
     due: int = 0
     failures: int = 0
+    retries: int = 0
     calls: int = 0
     hits: int = 0
     latency: int = 0
@@ -184,6 +185,8 @@ class Client:
             now = int(time())
             if now >= slot.due:
                 start = monotonic()
+                if slot.error:
+                    slot.retries += 1
                 slot.calls += 1
                 try:
                     value, stamp, error, delay = (
@@ -227,6 +230,7 @@ class Client:
                 interval = max(interval, 7200)
             meta = {
                 "requests": slot.calls,
+                "retries": slot.retries,
                 "hits": slot.hits,
                 "ms": slot.latency,
                 "failures": slot.failures,

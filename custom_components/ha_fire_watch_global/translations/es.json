@@ -8,7 +8,9 @@
           "name": "Nombre",
           "location": "Centro",
           "zone": "Zona horaria IANA",
-          "country": "País del lugar (ISO de dos letras, XX si se desconoce)"
+          "country": "País del lugar (ISO de dos letras, XX si se desconoce)",
+          "quick18": "Solo satélites · omitir opciones avanzadas",
+          "quick_radius": "Radio de vigilancia por satélite"
         },
         "description": "Una entrada por lugar. NASA solo recibe la región. Los pronósticos envían coordenadas redondeadas a 0,01° a Open-Meteo. El calor y el viento no confirman incendios. Los avisos al móvil están desactivados de forma predeterminada."
       },
@@ -195,7 +197,7 @@
       },
       "review": {
         "title": "8/8 · Revisar ajustes",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}\nRegión NASA · {coverage} · Disponibilidad tras la instalación."
       }
     },
     "error": {
@@ -414,7 +416,7 @@
       },
       "review": {
         "title": "8/8 · Revisar ajustes",
-        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}"
+        "description": "{place} · {country} · {zone} · {radius} km\n\nTeléfonos · {phones} / {mode}\n\nDetectores · {detectors} · Habitaciones adicionales · {rooms}\n\nPantalla · {layout}\nRegión NASA · {coverage} · Disponibilidad tras la instalación."
       }
     },
     "error": {

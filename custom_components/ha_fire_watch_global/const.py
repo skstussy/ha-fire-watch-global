@@ -2,4 +2,4 @@
 
 DOMAIN = "ha_fire_watch_global"
 NAME = "Fire Watch Global"
-VERSION = "1.7.1"
+VERSION = "1.8.0"

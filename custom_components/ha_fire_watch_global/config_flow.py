@@ -8,6 +8,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
 from .const import DOMAIN
+from .core import region
 
 
 def num(low, high, unit):
@@ -460,8 +461,55 @@ class Wizard:
                 remaining = {
                     k: v for k, v in self.answers.items() if GROUP.get(k, "notifications") != page
                 }
-                self.answers = {**remaining, **values}
-                page = PAGES[PAGES.index(page) + 1]
+                submitted = dict(values)
+                simple = submitted.pop("quick18", False) and not editing
+                if simple:
+                    radius = submitted.pop("quick_radius", 25)
+                    submitted.update(
+                        radius=radius,
+                        mode="monitor",
+                        models=False,
+                        world=False,
+                        zone_inner=min(5, radius),
+                        zone_middle=min(20, radius),
+                        alert_radius=radius,
+                        edge_threshold=1,
+                    )
+                else:
+                    submitted.pop("quick_radius", None)
+                merged = {**remaining, **submitted}
+                # Validate the submitted page against real schema defaults. Defer
+                # errors in later pages until those fields can be edited.
+                defaults = schema(self.hass, merged)({})
+                checked = {**defaults, **merged}
+                errors = await validate(self.hass, checked)
+                if errors:
+                    key, reason = next(iter(errors.items()))
+                    on_page = GROUP.get(
+                        key,
+                        {
+                            "zone_order": "zones",
+                            "station_id": "sources",
+                            "agency_required": "sources",
+                            "station": "air",
+                            "room_count": "air",
+                            "duplicate": "air",
+                            "purifier_count": "air",
+                        }.get(reason, "notifications"),
+                    )
+                    if on_page != page and not simple:
+                        errors = {}
+                self.answers = merged
+                if not errors:
+                    if simple:
+                        self.answers = checked
+                        page = "review"
+                    else:
+                        if page == "air":
+                            for i in range(1, 5):
+                                if self.answers.pop(f"discover16_{i}", None):
+                                    self.answers[f"channels{i}"] = checked[f"channels{i}"]
+                        page = PAGES[PAGES.index(page) + 1]
         ident = ("init" if editing else "user") if page == "place" else page
         if page == "review":
             a = self.answers
@@ -470,6 +518,9 @@ class Wizard:
                 data_schema=vol.Schema({}),
                 description_placeholders={
                     "place": a["name"],
+                    "coverage": region(
+                        a["location"]["latitude"], a["location"]["longitude"], a["radius"]
+                    ),
                     "country": a["country"],
                     "radius": str(a["radius"]),
                     "zone": a["zone"],
@@ -485,6 +536,9 @@ class Wizard:
         fields = {
             k: v for k, v in full.schema.items() if GROUP.get(str(k), "notifications") == page
         }
+        if page == "place" and not editing:
+            fields[vol.Optional("quick18", default=False)] = bool
+            fields[vol.Optional("quick_radius", default=25)] = num(1, 500, "km")
         return self.async_show_form(
             step_id=ident, data_schema=vol.Schema(fields), errors=errors, last_step=False
         )

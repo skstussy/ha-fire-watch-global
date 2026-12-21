@@ -1,4 +1,36 @@
-# Fire Watch Global 1.7.1 manual
+# Fire Watch Global 1.8.0 manual
+
+## Updates in 1.8.0
+
+A new theme-aware Home briefing leads with the most relevant observation and its limits. Includes quick satellite setup, source coverage, device recovery, change history, dry runs, nearest and earliest wind paths, forecast comparisons, matched acquisition cells, receipt-aware replay, expiring bookmarks, agency revisions, household and purifier comparisons, shared incidents and redacted diagnostics. No automatic enrolment in phone delivery or new external services.
+
+## How to use the new briefing
+
+**Set up a place.** On the first screen choose Satellite only, set the centre and radius, then review the NASA region before saving. This creates a monitor-only place with no phones, external forecast coordinates or agency feeds enabled. Leave the shortcut off for the eight-step wizard. Existing places retain the advanced editor. System shows the selected country, configured incident authorities and feed health. A regional feed can respond without a satellite seeing the property.
+
+**Read Home.** Current detector alarms have priority. Review evidence opens the relevant page. The activity drawer compares the retained receipt and correction times with the previous visit in this browser, separately per HA user and place. An observation acquired before that visit but received afterwards counts as late. The drawer includes recorded provider interruptions and recoveries. This summary is bounded and cannot reconstruct visits made on other browsers.
+
+**Check delivery without sending.** Notifications shows delivery mode, configured target count, local quiet hours and exception count. The routing replay estimates eligible events from retained decisions. A disabled phone policy yields zero delivery. Rehearsal never calls a notification service. Dry run applies to the preview only. To stop ordinary delivery, use Monitor only and remove phone targets. Independent HA automations have their own settings.
+
+### Wind evidence
+
+Atmosphere compares nearest and earliest on the same time scale. Each source button opens its map position. The nearest aligned group drives arrival triggers. The earliest qualifying group at issue time drives the outdoor comparison. The direction tests rotate the forecast by ten degrees either way. Speed tests multiply each interval by 0.9 or 1.1. A lost path means the adjusted inputs no longer support a complete window. These are illustrative sensitivity tests.
+
+When fresh outdoor readings exist, the original start, end, observation ID and baseline are retained. Changes of at least 15 minutes for the same group before onset appear as revisions. Two independent readings inside the original window are required to score it. A rise means at least 5 µg/m³ or 25% above the baseline, whichever is larger. The reference set uses retained non-aligned hours with at least three readings spanning the hour, the same UTC hour and a starting level within 5 µg/m³. Counts are descriptive. Weather, other sources and unequal durations limit comparisons.
+
+### Maps, history and privacy
+
+- Live map places the map before advanced controls on narrow screens. Open Matched acquisition cells to inspect seven UTC days. Counts compare paired half-hour slots by satellite using detections in the same cell. Hatching means inadequate evidence. Positive detections alone cannot establish full satellite coverage.
+- Investigation offers observation time and HA receipt time. The latter excludes undated receipts and can show the preceding retained correction. Older installations can have gaps until they accumulate receipt history. Event navigation can move to the next recorded timestamp while the evidence shown stays at the cursor. Household alarms always show the current state.
+- Session annotations are temporary. Admins can explicitly save a time in the current browser for up to seven days or the shorter retained period. Saved times are scoped to the HA user and property and pruned when opened. Local browser storage is not encrypted by this card. Use Forget saved times on shared devices.
+- Inspect the redacted preview before downloading. Replay reports still contain timestamps and measurement values. System diagnostics omit sensor names, coordinates, credentials, notes and entity IDs. Request and retry totals cover active shared cache entries. The hourly storage estimate is the serialized payload size and its change, excluding filesystem overhead.
+- Incidents separates published status revisions from nearby heat associations. Loss of a record is unresolved. Locations groups matching agency IDs but keeps each distance, acknowledgement, delivery policy and quiet period separate.
+
+### Household evidence
+
+Use Household to review separate smoke, gas and CO inputs, actual report times, batteries and maintenance. A recovered detector needs a new report. A power or network interruption can leave a device awaiting a report until the hardware publishes again. No detector is driven by the card.
+
+Monitor commissioning uses distinct, compatible measurements. Median cadence uses the last 32 intervals. The seven-day display includes hours before commissioning as hours without samples. Unsupported channels stay unassigned. Room comparisons use medians independent of occupancy and require 12 samples. Rises must be paired within 15 minutes. A gap longer than 30 minutes breaks recovery. Three complete pairs are needed for a median and range. Purifier runs are matched by fan, room, speed, and starting and outdoor PM2.5 bands of 10 µg/m³. Energy efficiency requires three complete metered runs. Unknown speed, energy gaps and changing ventilation limit interpretation.
 
 ## Updates in 1.7.1
 

@@ -102,7 +102,11 @@ def weather_log(data, now):
     hour = now // 3600 * 3600
     w = samples(data, "Weather", now).get(hour)
     if w:
-        log[hour] = {**w, "pm": samples(data, "Air", now).get(hour, {}).get("pm2_5")}
+        log[hour] = {
+            **w,
+            "received": now,
+            "pm": samples(data, "Air", now).get(hour, {}).get("pm2_5"),
+        }
     return list(log.values())
 
 
