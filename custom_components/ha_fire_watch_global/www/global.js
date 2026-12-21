@@ -2609,7 +2609,8 @@ class GlobalCard extends HTMLElement {
   }
   if(keepPosition&&previousHost&&scrollers.length){
    const restore=()=>{if(host.isConnected)for(const [node,y] of scrollers)node.scrollTop=y};
-   queueMicrotask(restore);requestAnimationFrame(restore)
+   // Restore once after HA attaches its slot. A second frame could undo a user's next scroll.
+   queueMicrotask(restore)
   }
   root.querySelector('nav').scrollLeft=navScroll;
   oldDetails.forEach(id=>{const item=root.getElementById(id);if(item)item.open=true});

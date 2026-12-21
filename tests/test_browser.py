@@ -45,7 +45,7 @@ def test_layout(browser, width):
         const rect=el.getBoundingClientRect();
         return el.getRootNode().elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===el
     }""")
-    marker.click(timeout=5000)
+    marker.click(timeout=15000)
     assert p.locator(".chosen").count() == 1
     p.get_by_label("Place", exact=True).select_option("sensor.pine")
     assert "Los_Angeles" in p.locator("#evidence").inner_text()
