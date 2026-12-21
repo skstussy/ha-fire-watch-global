@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import pairwise
 from statistics import median
 
+from . import review19
 from .core import DAY, available
 from .lens import wind_path
 
@@ -87,6 +88,8 @@ def remap(h, previous, current):
     def changed(i):
         return old[i : i + 1] != current[i : i + 1]
 
+    if any(changed(i) for i in (0, 1, 9)):
+        h.pop("review19", None)
     if changed(0):
         for k in ("agencies", "latest", "feeds", "changes"):
             h.pop(k, None)
@@ -465,3 +468,4 @@ def update(rt, now, windows):
         "pairs": room_pairs(d, opt, now),
         "matched": matched_runs(d, parent),
     }
+    review19.record(d, opt, h, now, windows)

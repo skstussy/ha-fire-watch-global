@@ -150,7 +150,30 @@ def advisory(opt, notices, sent, target, now, watch=(), inward=()):
 
 def trace(rt, now, key, status, device=0):
     rows = rt.data.setdefault("decisions", [])
-    rows.append({"t": now, "event": key[:160], "result": status, "device": device, "stable": True})
+    opts = getattr(rt, "opt", {})
+    zone = getattr(rt, "zone", None)
+    quiet = (
+        quiet_hour(opts, datetime.fromtimestamp(now, zone).hour)
+        if zone and "quiet_start" in opts and "quiet_end" in opts
+        else None
+    )
+    context = [
+        opts.get("radius"),
+        opts.get("alert_radius"),
+        quiet,
+        len(opts.get("phones", [])),
+        list(rt.data.get("pulse", {}).get("gaps", [])),
+    ]
+    rows.append(
+        {
+            "t": now,
+            "event": key[:160],
+            "result": status,
+            "device": device,
+            "stable": True,
+            "context19": context,
+        }
+    )
     del rows[:-200]
     if hasattr(rt, "revision"):
         rt.revision += 1

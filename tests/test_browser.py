@@ -1613,3 +1613,71 @@ def test_grid181(browser):
       return grid18({d,now:card.now,distance:String}).includes('1 samples')===(km<=25)
     }))""")
     p.close()
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_briefing19(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    p.set_default_timeout(9000)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda x: errors.append(x.url) if x.url.startswith("http") else None)
+    p.goto(preview().as_uri())
+    assert p.locator(".signal19 strong").count() == 4
+    p.locator("#inbox19 summary").click()
+    p.locator("#mark19").click()
+    assert "0 unreviewed" in p.locator("#inbox19").inner_text()
+    p.evaluate("""()=>{card.style.setProperty('--primary-text-color','#063151');card.draw()}""")
+    assert p.locator(".signal19").evaluate("e=>getComputedStyle(e).color") == "rgb(6, 49, 81)"
+    p.locator("#why19 summary").click()
+    p.locator("#nearest19").click()
+    assert p.locator(".view-map").count()
+    p.locator("#layers19 summary").click()
+    p.locator("#layers19 button").first.click()
+    assert p.evaluate("card.rings===false")
+    p.locator('[data-do="view-timeline"]').click()
+    assert p.locator(".twins19 svg").count() == 2
+    p.locator("#diff19").focus()
+    p.keyboard.press("Enter")
+    assert p.locator("#diff19").get_attribute("aria-pressed") == "true"
+    assert p.locator(".availability19").count() == 4
+    p.locator("#follow19 summary").click()
+    p.locator("[data-step19]").first.click()
+    assert p.evaluate("!!card.chosen")
+    assert not errors
+    p.close()
+
+
+def test_monitor19(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.evaluate(
+        """()=>{card.h.states['sensor.candidate']={state:'7',attributes:{device_class:'pm25',unit_of_measurement:'ppm'},last_updated:new Date().toISOString()};card.action('view-house')}"""
+    )
+    p.locator("#sensor19").select_option("sensor.candidate")
+    p.locator("#placement19").select_option("Indoor")
+    assert p.locator("#confirm19").is_disabled()
+    p.evaluate(
+        """()=>{card.h.states['sensor.candidate'].attributes.unit_of_measurement='µg/m³';card.draw()}"""
+    )
+    p.locator("#confirm19").click()
+    assert "Map sensor.candidate to Indoor" in p.locator("ha-card").inner_text()
+    assert not p.evaluate("card.d.indoor==='sensor.candidate'")
+    p.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_anchor19(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 840})
+    p.goto(preview().as_uri())
+    p.locator('[data-do="view-map"]').click()
+    play = p.locator('[data-do="play"]')
+    play.evaluate("x=>x.scrollIntoView({block:'center',behavior:'instant'})")
+    before = play.bounding_box()["y"]
+    play.click(timeout=9000)
+    p.wait_for_timeout(300)
+    assert abs(before - play.bounding_box()["y"]) < 5
+    play.click(timeout=9000)
+    p.locator('[data-do="live"]').click(timeout=9000)
+    assert not p.evaluate("card.cursor")
+    p.close()

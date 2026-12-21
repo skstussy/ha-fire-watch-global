@@ -1,4 +1,26 @@
-# Fire Watch Global 1.8.1 manual
+# Fire Watch Global 1.9.0 manual
+
+## Updates in 1.9.0
+
+Home brings the current finding, evidence, monitoring coverage and local map together. Compare acquisition and receipt clocks, follow a heat group, inspect wind changes, line up room and outdoor samples, review detector recovery and check a PM2.5 sensor before assigning it. Includes a place directory, decision details and user-specific review markers. No new network feeds or automatic phone enrolment.
+
+### Using the new dashboard
+
+**Overview** shows detector indications, feed freshness, agency coverage and the next conditional wind window or a material wind change. Open **Why this finding?** for timestamps, distances and settings. **Mark reviewed** only advances the local cursor for this HA user and property in this browser. It cannot acknowledge an agency report, clear a detector or silence another user. The automatic last-visit summary is independent.
+
+**Live map** puts the local map above advanced settings. Inspect layers from the map panel. The playback controls preserve their position on entry to replay where space permits. On narrow screens the layer controls open below the map. Filter and zoom settings remain local to the card.
+
+**Investigation** puts both clocks on the same 24-hour view ending at the selected time. Observed time uses the latest retained satellite edition. Receipt time selects the edition known to HA. Select **Differences only** to isolate late records or corrections. Missing receipt times and revisions beyond the retention cap can also cause differences. Use a source strip to jump to the end of the first hour with recorded checks. These strips begin after upgrade. An available feed cannot establish an overpass. **Follow a heat group** steps through nearby detections without inferring a perimeter. Household indications refer to the present connection even during playback.
+
+**Atmosphere** places original and revised windows beside measured and modelled particles. Look for the last change in the earliest eligible source, wind or coverage. Listed changes are associations, not a causal attribution. Direction and speed tests count successive qualifying forecast bins, including the partial hour at the start. Five qualifying windows and five matched reference hours are required to display a descriptive difference. This comparison is observational and uses unequal durations.
+
+**Household** records up to 48 readiness transitions or six-hour checkpoints per detector or battery over seven days. Check the time of the last real report. The room chart compares adjacent half-hour bins and omits missing data. To commission a PM2.5 monitor, pair it with HA, select its entity, verify the readings and units against the display, then confirm the placement preview. Only assign a channel in integration settings after verification. The preview is read-only and cadence needs at least two actual reports while the card is open. Existing Discover and Verify tools cover other supported measurements. Gas, CO and particulate readings have separate meanings.
+
+**Notifications** retains the outcome, target alias and decision context when available. Quiet time and radius are the settings at the recorded decision. They need not apply to every category. No decision replay sends a notification. A service accepting a request cannot prove that a phone received it.
+
+**System** and **Incidents** show configured agencies by place. The [City of Cape Town Fire and Rescue Service](https://www.capetown.gov.za/departments/fire-and-rescue-service-department/) is a manual reference. We could not verify a reusable incident feed with licensing, update cadence, revision identifiers and explicit resolutions from this source. The card makes no background requests to it. Fire Watch ZA remains separate.
+
+For an upgrade, update through Marketplace or HACS, restart HA when idle, refresh the browser and check **System → Installation**. Keep existing options and review the monitor-only indicator before testing.
 
 ## Updates in 1.8.1
 

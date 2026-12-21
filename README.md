@@ -11,9 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.7 overview with simulated observations](docs/global-17.png)
+![Global 1.9 Home with simulated observations](docs/home19.png)
+
+[Mobile](docs/mobile19.png) · [Local map](docs/map19.png) · [Two clocks](docs/clocks19.png) · [How to use the dashboard](docs/MANUAL.md#using-the-new-dashboard)
 
 [Mobile preview](docs/mobile-17.png) · [Wind and density](docs/wind-17.png) · [Playback](docs/playback-17.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.9.0
+
+Home brings the current finding, evidence, monitoring coverage and local map together. Compare acquisition and receipt clocks, follow a heat group, inspect wind changes, line up room and outdoor samples, review detector recovery and check a PM2.5 sensor before assigning it. Includes a place directory, decision details and user-specific review markers. No new network feeds or automatic phone enrolment.
 
 ## New in v1.8.1
 

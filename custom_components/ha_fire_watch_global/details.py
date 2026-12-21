@@ -166,6 +166,20 @@ def layers(hass, connection, msg):
             "lifecycles": d.get("lifecycles", {}),
             "calendar": d.get("calendar"),
             "decisions": d.get("decisions", []),
+            "hours19": d.get("book", {})
+            .get("review17", {})
+            .get("insights", {})
+            .get("review19", {})
+            .get("hours", {}),
+            "deviceLog19": {
+                k: v["rows"]
+                for k, v in d.get("book", {})
+                .get("review17", {})
+                .get("insights", {})
+                .get("review19", {})
+                .get("equipment", {})
+                .items()
+            },
             "agencyLog181": d.get("book", {})
             .get("review17", {})
             .get("insights", {})

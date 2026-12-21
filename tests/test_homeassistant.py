@@ -189,6 +189,22 @@ async def test_install(tmp_path):
             assert not entry.options.get("phones") and not entry.options.get("ios")
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.options["radius"] == 70
+            # Reload the 1.8 journal before exercising the older migration.
+            rt = entry.runtime_data
+            await rt.save()
+            existing = await rt.store.async_load()
+            saved = existing["book"].setdefault("review17", {}).setdefault("insights", {})
+            saved.pop("review19", None)
+            saved["changes"] = [[1800000000, "Recovered", "MODIS"]]
+            await rt.store.async_save(existing)
+            assert await e.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            await entry.runtime_data.update()
+            assert "review19" in entry.runtime_data.data
+            assert [1800000000, "Recovered", "MODIS"] in entry.runtime_data.data["book"][
+                "review17"
+            ]["insights"]["changes"]
+            assert not entry.options.get("phones")
             # The 1.7 storage format predates receipts and household comparisons.
             rt = entry.runtime_data
             await rt.save()
