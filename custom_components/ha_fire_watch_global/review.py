@@ -56,13 +56,15 @@ def typical(samples, now, zone):
     today = local.date()
     result = []
     for span in (7, 30, 90):
-        values = [
-            row[1]
-            for row in samples
-            if row[2] == local.hour
-            and 0 <= (today.toordinal() - row[3] - 1) < span
-            and (row[4] == (local.weekday() >= 5) or span == 7)
-        ]
+        values = list(
+            {
+                row[3]: row[1]
+                for row in samples
+                if row[2] == local.hour
+                and 0 <= (today.toordinal() - row[3] - 1) < span
+                and (row[4] == (local.weekday() >= 5) or span == 7)
+            }.values()
+        )
         result.append([span, round(median(values), 1) if len(values) >= 3 else None, len(values)])
     return result
 
@@ -72,6 +74,9 @@ def household(d, opt, states, now, zone):
     saved = b.setdefault("profiles", {})
     cadence = b.setdefault("cadence", {})
     ids = [k for k in (opt.get("indoor"), opt.get("outdoor"), *opt.get("rooms", [])[:8]) if k]
+    fine = b.setdefault("fan_samples", {})
+    if not opt.get("purifiers"):
+        fine.clear()
     metrics = []
     for i, r in enumerate(d["room_quality"]):
         k = str(i)
@@ -80,6 +85,17 @@ def household(d, opt, states, now, zone):
         times = cadence.setdefault(k, [])
         if r["status"] == "current" and t and (not times or times[-1] < t):
             times.append(t)
+            if opt.get("purifiers") and r["key"] != "outdoor":
+                samples = fine.setdefault(k, [])
+                if not samples or t > samples[-1][0]:
+                    samples.append([t, r["value"]])
+                del samples[:-2160]
+        if (
+            k in fine
+            and fine[k]
+            and (fine[k][0][0] < now - DAY * d["retention"] or fine[k][-1][0] > now)
+        ):
+            fine[k] = [p for p in fine[k] if 0 <= now - p[0] <= DAY * d["retention"]]
         times[:] = [v for v in times[-25:] if 0 <= now - v <= DAY]
         if len(times) >= 3:
             r["cadence"] = round(median(y - x for x, y in itertools.pairwise(times)))
@@ -91,7 +107,7 @@ def household(d, opt, states, now, zone):
             ]
         if r["status"] == "current" and t and (not history or t > history[-1][0]):
             at = datetime.fromtimestamp(t, zone)
-            if history and history[-1][0] // 3600 == t // 3600:
+            if history and history[-1][2:4] == [at.hour, at.date().toordinal()]:
                 history.pop()
             history.append([t, r["value"], at.hour, at.date().toordinal(), at.weekday() >= 5])
             del history[:-2160]
@@ -127,7 +143,10 @@ def household(d, opt, states, now, zone):
             log.append([now, status])
         log[:] = [a for a in log[-100:] if 0 <= now - a[0] <= DAY * d["retention"]]
         periods = []
-        for j, (start, v) in enumerate(log):
+        for j in range(len(log) - 1, -1, -1):
+            if len(periods) == 5:
+                break
+            start, v = log[j]
             if v != "on" or j == 0 or log[j - 1][1] != "off":
                 continue
             closed = j + 1 < len(log)
@@ -143,6 +162,10 @@ def household(d, opt, states, now, zone):
                     if r["key"] == "room"
                     else d["measurements"]["indoor"]
                 )
+
+                detailed = fine.get(str(idx), [])
+                if detailed:
+                    series = [p for p in series if p[0] < detailed[0][0]] + detailed
 
                 def sample(a, z, series=series):
                     values = [v for t, v in series if a <= t < z and 0 <= v <= 10000]
@@ -161,7 +184,7 @@ def household(d, opt, states, now, zone):
             {
                 "name": str(s.attributes.get("friendly_name") or key)[:80] if s else "Unavailable",
                 "status": status,
-                "periods": periods[-5:],
+                "periods": periods[::-1],
             }
         )
     d["last_fan_check"] = now
@@ -190,6 +213,7 @@ def history(d, now, evidence):
         if (
             prior
             and last - prior >= 21600
+            and not any(last - 21600 < p["t"] < last for p in points)
             and last >= now - 21600
             and any(p["id"] in valid and p["t"] == last for p in points)
         ):
@@ -290,7 +314,7 @@ def analyse(d, opt, states, now, zone, last, state, evidence, changes):
         d["event_fields"][key] = fields
 
     if old:
-        if active and active > old["window"]:
+        if active and active != old["window"]:
             add("approaching_window", start=active)
         if (
             rank is not None
@@ -316,11 +340,11 @@ def analyse(d, opt, states, now, zone, last, state, evidence, changes):
         if len(sustained) >= 2 and len(old["sustained"]) < 2 and d["focus"]["duration_indices"]:
             add("rooms_sustained", rooms=names(sustained))
         if "room_return" in changes:
-            candidates = d["event_fields"]["room_return"]["rooms"]
+            candidates = d["event_fields"]["room_return"]["indices"]
             for i, r in enumerate(d["room_quality"]):
                 if (
                     r["key"] != "outdoor"
-                    and r["name"] in candidates
+                    and i in candidates
                     and metrics[i]["delta"] is not None
                     and metrics[i]["delta"] <= 5
                 ):
@@ -329,7 +353,7 @@ def analyse(d, opt, states, now, zone, last, state, evidence, changes):
                         rooms=[
                             r["name"]
                             for i, r in enumerate(d["room_quality"])
-                            if r["name"] in candidates
+                            if i in candidates
                             and r["key"] != "outdoor"
                             and metrics[i]["delta"] is not None
                             and metrics[i]["delta"] <= 5
@@ -345,7 +369,10 @@ def analyse(d, opt, states, now, zone, last, state, evidence, changes):
         if not current["gaps"]:
             # Distinguish a stable recovery from a single successful check.
             if old["gaps"]:
-                current["pending"] = old["gaps"]
+                current.update(pending=old["gaps"], recovered_at=now)
             elif old.get("pending"):
-                add("essential_restored", sources=old["pending"])
+                if now > old.get("recovered_at", now) and now - old["recovered_at"] <= 180:
+                    add("essential_restored", sources=old["pending"])
+                else:
+                    current.update(pending=old["pending"], recovered_at=now)
     return output

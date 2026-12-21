@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-12.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.2.1
+
+Correct earlier forecast revisions, late heat arrivals, room identities, multi-incident notification groups, feed recovery timing, short fan sessions, fractional time zones, receipt-time playback and saved history validation.
+
 ## New in v1.2.0
 
 Explore the conditional 24-hour smoke outlook, indoor response times, personalised baselines and read-only fan histories. Follow tracked observations, investigate boundary changes and replay satellite heat by observation or receipt time. Includes adaptive Home Assistant layouts, opt-in satellite imagery, grouped agency updates, delivery diagnostics and 70 visual automation triggers.

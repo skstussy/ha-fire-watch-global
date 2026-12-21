@@ -1,4 +1,8 @@
-# Fire Watch Global 1.2.0 manual
+# Fire Watch Global 1.2.1 manual
+
+## Updates in 1.2.1
+
+Correct earlier forecast revisions, late heat arrivals, room identities, multi-incident notification groups, feed recovery timing, short fan sessions, fractional time zones, receipt-time playback and saved history validation.
 
 ## Updates in 1.2.0
 

@@ -208,6 +208,8 @@ class Watch:
             ]:
                 self.data["book"].pop("profiles", None)
                 self.data["book"].pop("cadence", None)
+                self.data["book"].pop("fan_samples", None)
+                self.data["book"].pop("ventilation", None)
                 self.state.pop("analysis12", None)
             if old.get("purifiers") != self.opt.get("purifiers"):
                 self.data["book"].pop("ventilation", None)
@@ -725,6 +727,7 @@ class Watch:
             for kind in signals:
                 self.dispatch(kind)
         report = targets.get("change") or targets.get("reminder")
+        subjects = {r["id"] for kind in ("changes", "reminders") for r in targets.get(kind, [])}
         if not await self.save():
             if any(parts.values()) and self.opt.get("phones"):
                 for ident in parts.get("intelligence", {}):
@@ -823,6 +826,7 @@ class Watch:
                     ]
                     if not eligible:
                         continue
+                    subjects.update(r["id"] for r in eligible)
                     prior = eligible[0]
                     value = "; ".join(f"{r['name']} · {r['status']}" for r in eligible)
                 elif key == "official":
@@ -844,7 +848,18 @@ class Watch:
                 if new_ids
                 else (self.identity[0], self.identity[1], tuple(signals), message)
             )
-            await deliver(self, message, signature, now, parts=parts, report=report)
+            # A digest has no single incident owner or acknowledgement target.
+            await deliver(
+                self,
+                message,
+                signature,
+                now,
+                parts=parts,
+                report=report
+                if len(subjects) == 1
+                or (not self.opt.get("group_alerts") and len(targets.get("changes", [])) == 1)
+                else None,
+            )
             if parts.get("intelligence"):
                 self.cooldowns(state, now)
             await self.save()
@@ -984,9 +999,39 @@ def validate_history(doc):
         "profiles",
         "ventilation",
         "cadence",
+        "fan_samples",
     ):
         if not isinstance(book.get(key, {}), dict):
             raise TypeError("Invalid investigation history")
+    for track in book.get("tracks", {}).values():
+        if not isinstance(track, dict) or type(track.get("last")) is not int:
+            raise TypeError("Invalid track history")
+    a = doc.get("state", {}).get("analysis12", {})
+    if not isinstance(a, dict) or (
+        a
+        and (
+            type(a.get("window")) is not int
+            or a.get("rank", -1) not in (None, 0, 1, 2)
+            or not all(
+                isinstance(a.get(k), list)
+                for k in ("inputs", "poor", "sustained", "gaps", "corroborated")
+            )
+            or any(not isinstance(i, str) for i in a["corroborated"] + a["gaps"])
+            or any(type(i) is not int for i in a["poor"] + a["sustained"])
+            or type(a.get("recovered_at", 0)) is not int
+        )
+    ):
+        raise TypeError("Invalid saved analysis")
+    for history in book.get("fan_samples", {}).values():
+        if not isinstance(history, list) or any(
+            not isinstance(row, list)
+            or len(row) != 2
+            or type(row[0]) is not int
+            or not isinstance(row[1], (int, float))
+            or not isfinite(row[1])
+            for row in history
+        ):
+            raise TypeError("Invalid fan observations")
     for history in book.get("profiles", {}).values():
         if not isinstance(history, list) or any(
             not isinstance(row, list)

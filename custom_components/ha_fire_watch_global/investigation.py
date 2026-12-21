@@ -289,7 +289,7 @@ def refresh(d, opt, now, last, state, expired, signals):
     if "possible_infiltration" in signals:
         emit("room_pair", rooms=[rooms[i]["name"] for i in d["focus"]["pair_indices"]])
     returned = [
-        r["name"]
+        i
         for i, r in enumerate(rooms)
         if r["returned"]
         and 0 <= now - r["returned"]["t"] <= 1800
@@ -297,7 +297,7 @@ def refresh(d, opt, now, last, state, expired, signals):
         > last.get("readiness", {}).get("episodes", {}).get(str(i), 0)
     ]
     if returned:
-        emit("room_return", rooms=returned)
+        emit("room_return", rooms=[rooms[i]["name"] for i in returned], indices=returned)
     if rapid > old["rapid"]:
         emit("outdoor_jump", delta=round(rows[-1][1] - rows[-2][1], 2))
     if len(high) >= 2 and not old["multi"]:

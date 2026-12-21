@@ -989,3 +989,21 @@ def test_v12_archive_requires_opt_in_and_falls_back(browser):
     p.wait_for_function("g12.tileError&&!g12.tiles&&!g12.image12")
     assert urls and all("gibs.earthdata.nasa.gov/" in url and "/2025-08-31/" in url for url in urls)
     p.close()
+
+
+def test_receipt_chapters(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator(".out12").wait_for()
+    p.evaluate("""()=>{
+        const c=document.querySelector("fire-watch-global");
+        const a=c.d.points[0];
+        c.d.points=[{...a,group:"A",t:c.now-800,received:c.now-100,source:"late"},
+                    {...a,group:"A",t:c.now-700,received:c.now-500,source:"first"},
+                    {...a,group:"B",t:c.now-600,received:undefined},
+                    {...a,group:"B",t:c.now-550,received:c.now-400,source:"second"}];
+        c.known12=true;c.action("view-timeline")
+    }""")
+    names = p.locator("#chapters11 button.heat").all_text_contents()
+    assert len(names) == 2 and "second" in names[0] and "first" in names[1]
+    p.close()
