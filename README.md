@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-15.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.5.1
+
+Refresh changed boundaries and live property membership, match wind to the air forecast, separate calendar coverage from gaps across midnight, protect weekly briefings on restart, mark incomplete zone counts, compare raw purifier efficiency, unify equipment counts, retain unaffected monitor history and refresh the calendar from live data.
+
 ## New in v1.5.0
 
 Explore hourly wind corridors, evidence changes, exposure calendars and sensor health. Draw property zones, compare properties and purifier runs, replay changes, and save themed workspaces. Includes 100 visual triggers. All new phone options start off.

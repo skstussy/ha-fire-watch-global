@@ -192,13 +192,14 @@ def associations(d, h, now):
                 r["out"],
                 r.get("matches"),
                 r.get("edge"),
+                hash(str(r.get("rings"))),
                 bool(r.get("expires") and now >= r["expires"]),
                 available(d["health"].get(r["agency"]), now),
             )
             for r in reports
         ],
         [
-            p["id"]
+            (p["id"], p.get("group"))
             for p in d["points"]
             if p.get("group")
             and 0 <= now - p["t"] < DAY
@@ -209,7 +210,7 @@ def associations(d, h, now):
         return
     h["signature"] = key
     groups = {}
-    valid = set(key[1])
+    valid = {k for k, _ in key[1]}
     for p in d["points"]:
         if p["id"] in valid and "lon" in p:
             groups.setdefault(p["group"], []).append(p)
@@ -281,9 +282,16 @@ def calibration(d, h, zone, now):
         else {}
     )
     ctx = h.setdefault("context", {})
-    for stamp, angle in weather.items():
-        if 3600 <= stamp - now < 7200 and angle is not None:
-            ctx[str(stamp)] = int((angle + 22.5) // 45) % 8
+    # Only bind a bearing when the matching air forecast is collected.
+    if available(d["health"].get("Air"), now):
+        for row in d["Air"]:
+            stamp = row["t"]
+            if 3600 <= stamp - now < 7200 and row.get("pm2_5") is not None:
+                angle = weather.get(stamp)
+                if angle is None:
+                    ctx.pop(str(stamp), None)
+                else:
+                    ctx[str(stamp)] = int((angle + 22.5) // 45) % 8
     for k in list(ctx):
         if not -7200 <= now - int(k) <= 90 * DAY:
             del ctx[k]
@@ -421,21 +429,42 @@ def daily(d, h, now, zone, facts):
     )
     last = h.get("tick", 0)
     delta = now - last
-    if last and date(last) == today:
-        if 0 < delta <= 180:
-            row["covered"] += delta
+    good = not d.get("limited") and not d["focus"]["gaps"] and facts["Wind aligned"] is not None
+
+    def account(record, seconds):
+        if delta <= 180 and good and h.get("good", False):
+            record["covered"] += seconds
             if h.get("aligned") and facts["Wind aligned"]:
-                row["minutes"] += delta / 60
+                record["minutes"] += seconds / 60
             if h.get("indoor") and any(
                 r["key"] != "outdoor" and r.get("event") for r in d["room_quality"]
             ):
-                row["indoor"] += delta / 60
-            if facts["Wind aligned"] is None or d["focus"]["gaps"]:
-                row["gap"] += delta
-        elif delta > 180:
-            row["gap"] += delta
+                record["indoor"] += seconds / 60
+        else:
+            record["gap"] += seconds
+
+    if last and delta > 0:
+        if date(last) != today:
+            start = int(
+                datetime.combine(
+                    calendar_date.fromisoformat(today), datetime.min.time(), zone
+                ).timestamp()
+            )
+            end = int(
+                datetime.combine(
+                    calendar_date.fromisoformat(date(last)) + timedelta(days=1),
+                    datetime.min.time(),
+                    zone,
+                ).timestamp()
+            )
+            if prior := days.get(date(last)):
+                account(prior, max(0, end - last))
+            account(row, max(0, now - start))
+        else:
+            account(row, delta)
     h.update(
         tick=now,
+        good=good,
         aligned=facts["Wind aligned"],
         indoor=any(r["key"] != "outdoor" and r.get("event") for r in d["room_quality"]),
     )
@@ -526,7 +555,7 @@ def fans(rt, h, now):
             and abs(r["outdoor"] - x["outdoor"]) <= 10
         ]
         if len(ref) >= 3:
-            trends.append([fan, idx, round(median(ref), 2), round(x["pct"], 2), x["end"]])
+            trends.append([fan, idx, median(ref), x["pct"], x["end"]])
     return trends
 
 
@@ -569,6 +598,11 @@ def advance(rt, now, evidence, state, events):
         if gained:
             emit(key, rooms=gained)
     bad = monitor_health(roll, h, now)
+    # Count a failing monitor once, even if several channels are affected.
+    roll["checks"] = sorted(
+        set(roll["bad"])
+        | {("monitor " + k.split(".")[0] if "." in k else "pair " + k) for k in bad}
+    )
     if new := sorted(set(bad) - set(prior.get("bad", []))):
         emit("channel_decline", channels=new)
     trend = fans(rt, h, now)
@@ -579,14 +613,26 @@ def advance(rt, now, evidence, state, events):
         additional := d["event_fields"].get("additional_place")
         if "additional_place" in events
         else None
-    ) and len({k[2] for k in rt.peer_memory if k[1] in additional["reports"]}) >= 2:
-        emit("property_joined", reports=additional["reports"])
+    ):
+        active = getattr(rt, "active_peers", set())
+        joined = [
+            uid
+            for uid in additional["reports"]
+            if any(
+                len({p for a, u, p in active if u == uid and a == agency}) >= 2
+                for agency, u, _ in active
+                if u == uid
+            )
+        ]
+        if joined:
+            emit("property_joined", reports=joined)
     counts = polygon_counts(
         zones,
         [p for p in evidence["points"] if available(d["health"].get(p.get("source")), now)],
         now,
     )
-    if not d["focus"]["gaps"] and not d["limited"]:
+    counted = not d["focus"]["gaps"] and not d["limited"]
+    if counted:
         before = h.get("zone_state")
         crossed = []
         for name, ids in counts.items():
@@ -633,6 +679,7 @@ def advance(rt, now, evidence, state, events):
         signals
         or not prior
         or stamp != (len(h.get("journal", [])), h.get("journal", [])[-1:])
+        or today != prior.get("date")
         or now // 3600 != prior.get("time", 0) // 3600
     ):
         rt.revision += 1
@@ -659,13 +706,16 @@ def advance(rt, now, evidence, state, events):
         "score": score,
         "complete": complete,
         "today": day,
+        "date": today,
         "bad": bad,
         "order": order,
         "trends": trend,
         "due": due,
         "bias": calibration_rows,
         "adjusted": adjusted,
-        "zones": {k: {**z, "count": len(counts.get(k, []))} for k, z in zones.items()},
+        "zones": {
+            k: {**z, "count": len(counts.get(k, [])) if counted else None} for k, z in zones.items()
+        },
         "week": text,
         "weekly": bool(opt.get("weekly")),
         "combine": bool(opt.get("combine15")),
@@ -678,8 +728,10 @@ def advance(rt, now, evidence, state, events):
         and local.weekday() == 0
         and local.hour == opt.get("digest_hour", 8)
         and state["week15"] != week
+        and prior
+        and opt.get("phones")
+        and (local.hour - opt["quiet_start"]) % 24 >= (opt["quiet_end"] - opt["quiet_start"]) % 24
     ):
         state["week15"] = week
-        if prior and opt.get("phones"):
-            rt.weekly15 = text
+        rt.weekly15 = text
     return signals

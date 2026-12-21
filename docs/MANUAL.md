@@ -1,4 +1,8 @@
-# Fire Watch Global 1.5.0 manual
+# Fire Watch Global 1.5.1 manual
+
+## Updates in 1.5.1
+
+Refresh changed boundaries and live property membership, match wind to the air forecast, separate calendar coverage from gaps across midnight, protect weekly briefings on restart, mark incomplete zone counts, compare raw purifier efficiency, unify equipment counts, retain unaffected monitor history and refresh the calendar from live data.
 
 ## Updates in 1.5.0
 

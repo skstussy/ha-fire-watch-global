@@ -187,8 +187,20 @@ class Watch:
                     self.data["book"].pop("journey", None)
             field = self.data["book"].get("field", {})
             if old.get("journey_sources") != sources:
-                field.pop("samples", None)
-                field.pop("disputes", None)
+                previous = prior_sources if isinstance(prior_sources, list) else []
+                for i in range(4):
+                    slot = str(i + 1)
+                    changed = previous[10 + i : 11 + i] != sources[10 + i : 11 + i]
+                    if changed:
+                        field["samples"] = {
+                            k: v
+                            for k, v in field.get("samples", {}).items()
+                            if not k.startswith(slot + ".")
+                        }
+                    if changed or previous[14 + i : 15 + i] != sources[14 + i : 15 + i]:
+                        field["disputes"] = [
+                            r for r in field.get("disputes", []) if slot not in r[1].split("-")
+                        ]
                 if not isinstance(prior_sources, list) or sources[:5] != prior_sources[:5]:
                     for section in ("days", "tick", "context"):
                         field.pop(section, None)

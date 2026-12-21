@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.5.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.5.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -322,7 +322,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.5.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.5.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1534,7 +1534,7 @@ function evidence15(c){
  <details><summary>Median model bias by time, season and wind</summary>${Object.entries(a.bias).map(([k,[n,b]])=>row(esc(k)+' · '+n+' h',unit13(c,b))).join('')||'Waiting for matched outdoor measurements.'}</details></section>`
 }
 function calendar15(c){
- const days=c.d.log15?.days||{},list=Object.keys(days).sort(),months=[...new Set(list.map(k=>k.slice(0,7)))].reverse();
+ const days={...c.d.log15?.days},s=c.d.studio;if(s?.date&&s.today)days[s.date]=s.today;const list=Object.keys(days).sort(),months=[...new Set(list.map(k=>k.slice(0,7)))].reverse();
  const month=months.includes(c.month15)?c.month15:months[0];
  if(!month)return '<section class="deck11 field15">Exposure calendar · waiting for local history</section>';
  const count=new Date(Date.UTC(+month.slice(0,4),+month.slice(-2),0)).getUTCDate(),week=(new Date(month+'-01T12:00:00Z').getUTCDay()+6)%7;
@@ -1556,7 +1556,7 @@ function household15(c){
  if(!found.has(r.device_id))found.set(r.device_id,[]);found.get(r.device_id).push(id)
  }
  const guidance=!live?'Check connectivity and source times.':gear.some(x=>x.status==='alarm')?'Detector reports an alarm. Review the detector and follow local emergency guidance.':a.bad.length||roll.bad.length?'Review unavailable sensors and unit mappings.':a.order.length?'Compare room and outdoor trends. Check ventilation and purifier status.':a.facts['Wind aligned']?'Review outdoor particles, the forecast and official updates.':'Review monitor reporting intervals and scheduled maintenance.';
- return `<section class="deck11 field15"><div class="bar12"><h2>Household readiness</h2><span class="flag15">${live?roll.bad.length+' input checks':'Last known status'}</span></div><p>${guidance}</p>
+ return `<section class="deck11 field15"><div class="bar12"><h2>Household readiness</h2><span class="flag15">${live?(roll.checks||roll.bad).length+' input checks':'Last known status'}</span></div><p>${guidance}</p>
  <div class="cells11">${d.room_quality.filter(r=>r.key!=='outdoor').map(r=>{
  const i=d.room_quality.indexOf(r),tag=a.order.find(x=>x[0]===i),p=r.spark||[],change=p.length>1&&p.at(-1)[0]-p.at(-2)[0]<=1800?p.at(-1)[1]-p.at(-2)[1]:null;
  return `<article><b>${esc(r.name)}</b><strong>${unit13(c,live&&r.status==='current'?r.value:null)}</strong>${chart10(p,r.limit,c.now,24)||''}${row('Last change',unit13(c,live&&r.status==='current'?change:null))}${row('Observed coverage',dur13(r.coverage))}${row('Elevated',dur13(r.elevated))}${row('Timing',live&&tag?esc(tag[1])+(tag[2]?' · '+dur13(tag[2]):''):'Inconclusive')}</article>`}).join('')}</div>
@@ -1597,8 +1597,8 @@ function globe15(c,canvas){
 function portfolio15(c){
  const a=c.all.map((e,i)=>{const d=e.attributes.fwg,s=d.studio,current=c.h.connected!==false&&e.state!=='unavailable'&&c.now>=d.focus?.at&&c.now-d.focus.at<180;
  return {i,d,s,current,rank:current?d.focus.attention==='alarm'?100:d.focus.agency_count?50:s?.score||0:25}});
- a.sort((x,y)=>c.priority15==='alignment'?(y.current?y.s?.today.minutes||0:-1)-(x.current?x.s?.today.minutes||0:-1):c.priority15==='equipment'?(y.d.evolution?.bad.length||0)-(x.d.evolution?.bad.length||0):y.rank-x.rank);
- return `<section class="deck11 field15"><div class="bar12"><h2>Property portfolio</h2><select id="rank15" aria-label="Portfolio priority">${['Attention','Alignment','Equipment'].map(x=>`<option ${c.priority15===x.toLowerCase()?'selected':''}>${x}</option>`).join('')}</select></div><div class="world15"><div><canvas id="globe15" role="img" aria-label="World map of monitored places"></canvas><small>Natural Earth · Select a marker or use the place list. Ring marks the selected place.</small></div><div class="cells11">${a.map(({i,d,s,current})=>`<article><b>${esc(d.name)}</b> · ${new Date().toLocaleTimeString(c.h.language,{timeZone:d.zone,hour:'2-digit',minute:'2-digit'})}<strong>${current?esc(d.focus.attention):'Stale'}</strong>${row('Aligned today',current&&s?Math.floor(s.today.minutes)+' min':'—')}${row('Shares / input checks',current?(d.insight13?.shared.length||0)+' / '+(d.evolution?.bad.length??'—'):'—')}${row('Feed gaps',current?d.focus.gaps.map(esc).join(' · ')||'None flagged':'Unknown')}<button data-place15="${i}">Open place</button></article>`).join('')}</div></div></section>`
+ a.sort((x,y)=>c.priority15==='alignment'?(y.current?y.s?.today.minutes||0:-1)-(x.current?x.s?.today.minutes||0:-1):c.priority15==='equipment'?((y.d.evolution?.checks||y.d.evolution?.bad)?.length||0)-((x.d.evolution?.checks||x.d.evolution?.bad)?.length||0):y.rank-x.rank);
+ return `<section class="deck11 field15"><div class="bar12"><h2>Property portfolio</h2><select id="rank15" aria-label="Portfolio priority">${['Attention','Alignment','Equipment'].map(x=>`<option ${c.priority15===x.toLowerCase()?'selected':''}>${x}</option>`).join('')}</select></div><div class="world15"><div><canvas id="globe15" role="img" aria-label="World map of monitored places"></canvas><small>Natural Earth · Select a marker or use the place list. Ring marks the selected place.</small></div><div class="cells11">${a.map(({i,d,s,current})=>`<article><b>${esc(d.name)}</b> · ${new Date().toLocaleTimeString(c.h.language,{timeZone:d.zone,hour:'2-digit',minute:'2-digit'})}<strong>${current?esc(d.focus.attention):'Stale'}</strong>${row('Aligned today',current&&s?Math.floor(s.today.minutes)+' min':'—')}${row('Shares / input checks',current?(d.insight13?.shared.length||0)+' / '+((d.evolution?.checks||d.evolution?.bad)?.length??'—'):'—')}${row('Feed gaps',current?d.focus.gaps.map(esc).join(' · ')||'None flagged':'Unknown')}<button data-place15="${i}">Open place</button></article>`).join('')}</div></div></section>`
 }
 function associations15(c){
  const d=c.d,r=d.reports.find(r=>r.id===c.caseId)||d.reports[0];if(!r)return '';
@@ -1618,7 +1618,7 @@ function draw15(c){
  const z=Object.entries(c.d.studio?.zones||{}),a=c.sketch15;
  return `<section class="deck11 field15 zones15"><div class="bar12"><b>Custom zones · ${z.length} / 12</b>${c.editable?'<button id="sketch15">'+(a?'Cancel drawing':'Draw polygon')+'</button><button id="import15">Import GeoJSON</button><input type="file" hidden id="file15" accept=".geojson,.json">':''}${z.length?'<button id="export15">Export zones</button>':''}</div>
  ${a?`<div class="bar12"><input id="zone15" maxlength="60" placeholder="Zone name" value="${esc(a.name)}" aria-label="Zone name"><label>Detections <input id="limit15" type="number" min="0" max="100" value="${a.limit}" aria-label="Zone threshold"></label><button id="undo15">Undo</button><button id="finish15" ${a.ring.length<3?'disabled':''}>Save · ${a.ring.length} vertices</button></div><small>Tap the map inside the radius. Use 3–64 points and a unique name. Zero excludes this area from custom zone counts only.</small>`:''}
- ${z.map(([k,v],i)=>row(esc(k)+(v.limit?' · '+(current10(c)?v.count??'—':'—')+' / '+v.limit:' · Exclusion'),c.editable?`<button data-remove15="${i}">Remove</button>`:'')).join('')}
+ ${z.map(([k,v],i)=>row(esc(k)+(v.limit?' · '+(current10(c)?v.count??'Coverage incomplete':'—')+' / '+v.limit:' · Exclusion'),c.editable?`<button data-remove15="${i}">Remove</button>`:'')).join('')}
  ${c.import15?.length?`<select id="pick15" aria-label="Imported polygons"><option value="" disabled selected>Choose imported polygon</option>${c.import15.map((x,i)=>`<option value="${i}">${esc(x.name)||i+1}</option>`).join('')}</select>`:''}
  <small>Counts use available detections over 24 h. Shading shows directional uncertainty. Wind speed, gusts and hourly turns change the fan. Length is illustrative, never a plume forecast.</small></section>`
 }
@@ -2036,8 +2036,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.5.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.5.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.5.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='1.5.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`

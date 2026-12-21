@@ -182,6 +182,7 @@ def shared(rt, now):
         or peers[k][1][(agency, uid)][1] > peers[key][1][(agency, uid)][1]
     }
     known.update(dict.fromkeys(active, now))
+    rt.active_peers = active
     rt.peer_memory = known
     return sorted({uid for _, uid, _ in active})
 

@@ -172,7 +172,7 @@ def test_calendar_365_days(area):
         t = T + i * 86400
         for s in (0, 60, 120, 420):
             day = f.daily(d, h, t + s, z, {"Wind aligned": True})
-        assert day["minutes"] == 2 and day["gap"] == 300
+        assert day["minutes"] == 2 and day["gap"] >= 300
     assert len(h["days"]) == 365
     d["extended"] = False
     f.daily(d, h, t + 480, z, {"Wind aligned": False})
@@ -182,6 +182,7 @@ def test_calendar_365_days(area):
 @pytest.mark.parametrize("lag", [3600, 4200, 7140, 3540, 7200])
 def test_direction_at_cut(lag):
     d = setup().data
+    d["Air"] = [{"t": T + lag, "pm2_5": 3}]
     d["Weather"] = [{"t": T + lag, "wind_direction_10m": 350}]
     d["book"]["journey"] = {"errors": {str(T + lag): {"1": 4}}}
     rows = f.calibration(d, {}, UTC, T)

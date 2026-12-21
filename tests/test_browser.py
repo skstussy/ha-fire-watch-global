@@ -1238,3 +1238,14 @@ def test_geojson15(browser):
     p.locator("#finish15").click()
     assert "Valley" in p.locator(".zones15").inner_text()
     p.close()
+
+
+def test_live_calendar151(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.locator("#space15").select_option("air")
+    p.evaluate(
+        """()=>{const x=document.querySelector('fire-watch-global'),d=x.d;d.studio.date=Object.keys(d.log15.days).sort().at(-1);d.studio.today={...d.log15.days[d.studio.date],minutes:537};x.draw()}"""
+    )
+    assert "537 min" in p.locator(".calwrap15").inner_text()
+    p.close()
