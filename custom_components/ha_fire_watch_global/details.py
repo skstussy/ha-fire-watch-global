@@ -157,6 +157,7 @@ def layers(hass, connection, msg):
                 "mask",
                 "unmask",
                 "snooze30",
+                "reminder",
             ]
         ),
         vol.Required("uid"): str,
@@ -204,6 +205,21 @@ async def edit_watch(hass, connection, msg):
 
                 draft.update(book=deepcopy(rt.data["book"]), masks=deepcopy(rt.data["masks"]))
                 modify(draft, msg, int(time()))
+            elif msg["action"] == "reminder":
+                if msg["uid"] not in draft["watch"] or msg.get("delay") not in (
+                    -1,
+                    0,
+                    1,
+                    3,
+                    6,
+                    12,
+                    24,
+                ):
+                    raise ValueError
+                if msg["delay"] == -1:
+                    draft["watch"][msg["uid"]].pop("hours", None)
+                else:
+                    draft["watch"][msg["uid"]]["hours"] = msg["delay"]
             elif msg["action"] == "snooze30":
                 draft["paused"] = int(time()) + 1800
             elif msg["action"] == "route":

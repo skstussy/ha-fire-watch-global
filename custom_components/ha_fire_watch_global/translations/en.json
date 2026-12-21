@@ -79,7 +79,10 @@
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
           "rooms": "Additional indoor PM2.5 rooms (up to 8)",
-          "purifiers": "Purifiers and fans to observe (up to six)"
+          "purifiers": "Purifiers and fans to observe (up to six)",
+          "aqi": "Manufacturer AQI (context only)",
+          "lag_minutes": "Minimum outdoor to indoor delay",
+          "excess_pm": "Outdoor forecast exceedance margin"
         }
       },
       "notifications": {
@@ -239,7 +242,10 @@
           "station_speed": "Local station wind speed",
           "station_from": "Local wind from (°)",
           "rooms": "Additional indoor PM2.5 rooms (up to 8)",
-          "purifiers": "Purifiers and fans to observe (up to six)"
+          "purifiers": "Purifiers and fans to observe (up to six)",
+          "aqi": "Manufacturer AQI (context only)",
+          "lag_minutes": "Minimum outdoor to indoor delay",
+          "excess_pm": "Outdoor forecast exceedance margin"
         }
       },
       "notifications": {
@@ -945,6 +951,96 @@
     "essential_restored": {
       "name": "All essential satellite feeds usable again",
       "description": "All essential satellite feeds usable again.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "window_earlier": {
+      "name": "Wind alignment moves at least one hour earlier",
+      "description": "Wind alignment moves at least one hour earlier.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "wind_turns": {
+      "name": "Wind turns from a previously observed heat source towards this place",
+      "description": "Wind turns from a previously observed heat source towards this place.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "wind_disagreement": {
+      "name": "Station and model disagree on heat alignment",
+      "description": "Station and model disagree on heat alignment.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "forecast_exceeded": {
+      "name": "Measured outdoor PM2.5 exceeds the saved forecast by the configured margin",
+      "description": "Measured outdoor PM2.5 exceeds the saved forecast by the configured margin.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "timed_entry": {
+      "name": "Indoor PM2.5 rise follows an outdoor rise after the configured delay",
+      "description": "Indoor PM2.5 rise follows an outdoor rise after the configured delay.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "rooms_unusual": {
+      "name": "Multiple rooms exceed personal baselines",
+      "description": "Multiple rooms exceed personal baselines.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "fan_measured": {
+      "name": "Fan session has comparable particle measurements",
+      "description": "Fan session has comparable particle measurements.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "detector_gap": {
+      "name": "Detector reporting becomes incomplete",
+      "description": "Detector reporting becomes incomplete.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "shared_report": {
+      "name": "Multiple places share an active agency report",
+      "description": "Multiple places share an active agency report.",
+      "fields": {
+        "device_id": {
+          "name": "Monitoring place"
+        }
+      }
+    },
+    "quality_fell": {
+      "name": "Forecast evidence drops to limited or unavailable",
+      "description": "Forecast evidence drops to limited or unavailable.",
       "fields": {
         "device_id": {
           "name": "Monitoring place"

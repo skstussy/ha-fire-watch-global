@@ -561,6 +561,7 @@ class Watch:
             state,
             evidence,
             signals,
+            self,
         )
         if self.state.get("readiness", {}).get("samples") != state["readiness"]["samples"]:
             self.revision += 1
@@ -855,6 +856,7 @@ class Watch:
                 signature,
                 now,
                 parts=parts,
+                subjects=subjects,
                 report=report
                 if len(subjects) == 1
                 or (not self.opt.get("group_alerts") and len(targets.get("changes", [])) == 1)
@@ -1003,6 +1005,12 @@ def validate_history(doc):
     ):
         if not isinstance(book.get(key, {}), dict):
             raise TypeError("Invalid investigation history")
+    for tracked in doc.get("watch", {}).values():
+        if not isinstance(tracked, dict) or (
+            "hours" in tracked
+            and (type(tracked["hours"]) is not int or tracked["hours"] not in (0, 1, 3, 6, 12, 24))
+        ):
+            raise TypeError("Invalid reminder interval")
     for track in book.get("tracks", {}).values():
         if not isinstance(track, dict) or type(track.get("last")) is not int:
             raise TypeError("Invalid track history")

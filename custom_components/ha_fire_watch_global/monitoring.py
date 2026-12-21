@@ -8,6 +8,7 @@ METRICS = {
     "outdoor": ("pm25", {"µg/m³", "μg/m³", "ug/m³"}),
     "indoor": ("pm25", {"µg/m³", "μg/m³", "ug/m³"}),
     "dust": ("pm10", {"µg/m³", "μg/m³", "ug/m³"}),
+    "aqi": ("aqi", {None, "", "AQI"}),
     "co": ("carbon_monoxide", {"ppm"}),
     "co2": ("carbon_dioxide", {"ppm"}),
     "temp": ("temperature", {"°C", "°F"}),

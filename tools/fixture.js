@@ -13,7 +13,7 @@ function demo(name,lat,lon,zone){
  const Weather=[{t:base,temperature_2m:27,wind_direction_10m:318,wind_speed_10m:22,wind_gusts_10m:39,relative_humidity_2m:32,precipitation:0}];
  Weather.push(...Array.from({length:47},(_,i)=>({...Weather[0],t:base+(i+1)*3600,wind_direction_10m:(318+i*9)%360})));
  Air.push(...Air.map(s=>({t:s.t+86400,pm2_5:s.pm2_5+4})));
- const outlook=Array.from({length:48},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,aligned:i<3||i>=17&&i<20}));
+ const outlook=Array.from({length:48},(_,i)=>({t:base+3600*i,pm:Air[i].pm2_5,aligned:i<3||i>=17&&i<20||i>=33&&i<39}));
  const archive=Array.from({length:165},(_,i)=>({...Weather[0],wind_direction_10m:(318+i*16)%360,t:base-i*3600,pm:Air[i%12].pm2_5}));
  const world={};
  names.slice(0,3).forEach((key,i)=>{world[key]={meta:health[key],cells:[[23,-101,10+i],[42,-120,15],[63,110,9],[-25,25,6],[30,81,6],[-34,151,23],[41,24,11],[-15,-58,4]]}});
@@ -42,13 +42,16 @@ function demo(name,lat,lon,zone){
  fwg.control={paired:15,rises:2};fwg.decisions=[{t:now-2700,event:'Demo 17 · Middle',result:'Quiet hours'}];
  fwg.brief={at:now-30,comparable:true,previous:6,recent:9,multiple:2,count:2,facts:{wind:true,outdoor:false,model:true,plume:null},groups:[{id:points[0].group,last:points[0].t,trend:'more',bins:[1,3,5,6],feeds:['NOAA-20','NOAA-21']}]};
  fwg.room_quality=['Living room','Bedroom','Outdoor'].map((name,i)=>({name,at:now-180,status:'current',baseline:6+i,value:7.2+1.2*i,days:6}));
- fwg.focus={attention:'watch',reasons:['agency','heat','signals'],at:now,gaps:[],layout:'standard',policy:'home',maintenance:'2027-05-15',equipment:[{name:'Hall smoke alarm',kind:'smoke',at:now-420,status:'reporting'},{name:'Hall battery',kind:'battery',at:now-420,status:'reporting',value:94}],possible:[],sustained:[]};
+ fwg.focus={attention:'watch',reasons:['agency','heat','signals'],at:now,gaps:[],layout:'standard',policy:'home',maintenance:'2027-05-15',equipment:[{name:'Hall smoke alarm',kind:'smoke',at:now-420,status:'reporting'},{name:'Study smoke alarm',kind:'smoke',at:now-125,status:'reporting'},{name:'Kitchen gas alarm',kind:'gas',at:now-90,status:'reporting'},{name:'Hall battery',kind:'battery',at:now-420,status:'reporting',value:94}],possible:[],sustained:[]};
  fwg.room_quality.forEach((r,i)=>Object.assign(r,{key:i===2?'outdoor':i?'room':'indoor',limit:35,history:[{start:now-24000,end:now-21200}],coverage:81900,peak:43+i,elevated:2700,spark:Array.from({length:96},(_,j)=>[now-(95-j)*900,Math.round(7+i+3*Math.sin(j/5)+32*Math.exp(-Math.pow((j-66-i)/4,2)))])}));
  fwg.exposure={level:'Multiple clues',facts:{...fwg.brief.facts,heat:true,paired:false}};
  fwg.traces=[fwg.room_quality[1].spark];
  fwg.book={events:{'0-1':{start:now-24000,end:now-21200,below:now-20500,peak:43,name:'Living room',wind:320,heat:true}},days:{[Math.floor(now/86400)]:{pm:31,wind:29,agency:1}},scores:Object.fromEntries(Array.from({length:118},(_,j)=>[base-(j+1)*3600,[Math.round(5*Math.cos(j)),j*19%360,3]]))};
  points.forEach((p,i)=>p.received=Math.min(now,p.t+1800+(i%4)*60));
- fwg.review={version:'1.2.1',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:true,complete:24,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.slice(0,24).map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
+ fwg.review={version:'1.3.0',grouping:false,metrics:fwg.room_quality.map((r,i)=>({stats:[[7,6+i,5],[30,7+i,16],[90,8+i,55]],delta:r.value-8-i})),devices:[{name:'Study purifier',status:'off',periods:[[now-26800,now-21600,[[0,22,14,9],[1,18,12,10]]]]}],screen:{rank:1,local:null,complete:48,windows:fwg.windows||[{start:base,end:base+10800,peak:1}],hours:outlook.map((a,i)=>[a.t,a.aligned?1:0,a.pm,Weather[i].wind_direction_10m,Weather[i].wind_speed_10m])}};
+ fwg.insight13={quality:{grade:2,reasons:['Local wind unverified'],sources:['NOAA-20','NOAA-21','MODIS'].map((key,i)=>({key,healthy:true,count:7+i,latest:now-2800*(i+1)}))},rooms:[{index:0,lag:900,rise:18.2,first:now-24000,recovery:2950},{index:1,lag:1800,rise:9.4,first:now-23100,recovery:2160}],scores:[7,30,90].map((days,i)=>({days,n:days*13,mae:3.5+i,bias:1.7-i})),alarms:3,reporting:3,shared:[]};
+ fwg.review.screen.windows=[{start:base,end:base+10800,peak:1,highest:Math.max(...outlook.slice(0,3).map(h=>h.pm)),at:base+7200},{start:base+17*3600,end:base+20*3600,peak:2},{start:base+33*3600,end:base+39*3600,peak:1}];
+ fwg.review.devices[0].summary=[{index:0,sessions:[[now-26800,now-21600,-8,-13,null]],delta:-13,runtime:5200}];
  fwg.book.tracks={coast17:{first:points[7].t,last:points[0].t,count:2,nearest:8.7,sources:['NOAA-20','NOAA-21'],reports:['Demo 17'],status:'Repeated',bins:[0,1,0,1]}};
  fwg.lifecycles={'Demo 17':{first:now-44800,last:now-500,closest:17.4,closest_at:now-500,changes:[[now-44800,'agency','Reported'],[now-500,'boundary',17.4]]}};
  fwg.health_log=Object.fromEntries(names.map(k=>[k,{checks:32,usable:31}]));

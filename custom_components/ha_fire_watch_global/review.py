@@ -12,7 +12,7 @@ from .core import DAY, available
 def exposure(d, now, evidence):
     """Conditional hourly screening. Missing model data stays unknown."""
     hours = []
-    for h in evidence["outlook"][:24]:
+    for h in evidence["outlook"][:48]:
         wind = h["aligned"]
         pm = h.get("pm")
         high = None if pm is None else pm >= d["threshold"]
@@ -256,7 +256,7 @@ def history(d, now, evidence):
     return sorted(back)[:50]
 
 
-def analyse(d, opt, states, now, zone, last, state, evidence, changes):
+def analyse(d, opt, states, now, zone, last, state, evidence, changes, rt=None):
     old = last.get("analysis12", {})
     display = exposure(d, now, d)
     screen = display if evidence is d else exposure(d, now, evidence)
@@ -375,4 +375,8 @@ def analyse(d, opt, states, now, zone, last, state, evidence, changes):
                     add("essential_restored", sources=old["pending"])
                 else:
                     current.update(pending=old["pending"], recovered_at=now)
+    if rt:
+        from .perspective import evaluate_local
+
+        output += evaluate_local(rt, now, evidence, screen)
     return output

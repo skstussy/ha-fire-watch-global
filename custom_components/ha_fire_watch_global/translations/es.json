@@ -79,7 +79,10 @@
           "station_speed": "Velocidad del viento local",
           "station_from": "Dirección de procedencia (°)",
           "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
-          "purifiers": "Purificadores y ventiladores (hasta seis)"
+          "purifiers": "Purificadores y ventiladores (hasta seis)",
+          "aqi": "ICA del fabricante (solo referencia)",
+          "lag_minutes": "Intervalo mínimo entre exterior e interior",
+          "excess_pm": "Margen sobre el pronóstico exterior"
         }
       },
       "notifications": {
@@ -239,7 +242,10 @@
           "station_speed": "Velocidad del viento local",
           "station_from": "Dirección de procedencia (°)",
           "rooms": "Sensores PM2,5 interiores adicionales (hasta 8)",
-          "purifiers": "Purificadores y ventiladores (hasta seis)"
+          "purifiers": "Purificadores y ventiladores (hasta seis)",
+          "aqi": "ICA del fabricante (solo referencia)",
+          "lag_minutes": "Intervalo mínimo entre exterior e interior",
+          "excess_pm": "Margen sobre el pronóstico exterior"
         }
       },
       "notifications": {
@@ -945,6 +951,96 @@
     "essential_restored": {
       "name": "Todas las fuentes esenciales disponibles",
       "description": "Todas las fuentes esenciales disponibles.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "window_earlier": {
+      "name": "Alineación del viento adelantada una hora o más",
+      "description": "Alineación del viento adelantada una hora o más.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "wind_turns": {
+      "name": "El viento gira desde un foco observado hacia este lugar",
+      "description": "El viento gira desde un foco observado hacia este lugar.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "wind_disagreement": {
+      "name": "Estación y modelo discrepan sobre la dirección respecto al foco",
+      "description": "Estación y modelo discrepan sobre la dirección respecto al foco.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "forecast_exceeded": {
+      "name": "Las PM2.5 exteriores superan el pronóstico por el margen configurado",
+      "description": "Las PM2.5 exteriores superan el pronóstico por el margen configurado.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "timed_entry": {
+      "name": "Aumento interior de PM2.5 tras el exterior con la demora configurada",
+      "description": "Aumento interior de PM2.5 tras el exterior con la demora configurada.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "rooms_unusual": {
+      "name": "Varias habitaciones superan sus valores habituales",
+      "description": "Varias habitaciones superan sus valores habituales.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "fan_measured": {
+      "name": "Sesión de ventilador con mediciones comparables",
+      "description": "Sesión de ventilador con mediciones comparables.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "detector_gap": {
+      "name": "Faltan informes de detectores",
+      "description": "Faltan informes de detectores.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "shared_report": {
+      "name": "Varios lugares comparten un informe oficial activo",
+      "description": "Varios lugares comparten un informe oficial activo.",
+      "fields": {
+        "device_id": {
+          "name": "Lugar"
+        }
+      }
+    },
+    "quality_fell": {
+      "name": "Evidencia de pronóstico limitada o no disponible",
+      "description": "Evidencia de pronóstico limitada o no disponible.",
       "fields": {
         "device_id": {
           "name": "Lugar"

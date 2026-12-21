@@ -94,7 +94,10 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if ok:
+        vars(hass.data[DOMAIN]).get("active_reports", {}).pop(entry.entry_id, None)
+    return ok
 
 
 async def async_remove_entry(hass, entry):

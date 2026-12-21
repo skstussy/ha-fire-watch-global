@@ -11,9 +11,15 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 **Heat detections are unconfirmed.** An empty map, a low particle estimate or missing satellite passes cannot establish safety or fire extinction. Use official local guidance and dedicated alarms for emergencies.
 
-![Global 1.2 overview with simulated observations](docs/global-12.png)
+![Global 1.3 overview with simulated observations](docs/global-13.png)
 
-[Mobile preview](docs/mobile-12.png) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+[Mobile preview](docs/mobile-13.png) · [Getting started with 1.3](docs/MANUAL.md#start-with-the-48-hour-outlook) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
+
+## New in v1.3.0
+
+Explore a conditional 48-hour smoke outlook, wind shifts and model checks, compare monitored rooms and fan sessions, and replay paired maps with agency history. Includes air monitor setup, equipment readiness, per-incident reminders, adaptive Home Assistant styling and 80 visual triggers.
+
+Keep the theme on automatic to follow Home Assistant. Hourly wind alignment assumes recent heat persists. Monitor readings and fan comparisons are observational. Testing used simulated hardware, a 91-day accelerated history and a test HA instance. The regional review adds references only.
 
 ## New in v1.2.1
 

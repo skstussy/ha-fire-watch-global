@@ -145,7 +145,7 @@ def trace(rt, now, key, status, device=0):
         rt.revision += 1
 
 
-async def deliver(rt, message, signature, now, alarm=False, parts=None, report=None):
+async def deliver(rt, message, signature, now, alarm=False, parts=None, report=None, subjects=()):
     opts = rt.opt
 
     async def send(target):
@@ -185,6 +185,10 @@ async def deliver(rt, message, signature, now, alarm=False, parts=None, report=N
                     if not allowed(opts, category) or target in opts.get("exclude_" + category, [])
                     else status
                 )
+                if category == "official" and len(subjects) > 1:
+                    for uid in sorted(subjects):
+                        trace(rt, now, "official · " + uid, "Digest · " + reason, device)
+                    continue
                 name = category + (
                     " · " + report["id"]
                     if category == "official" and report and "id" in report

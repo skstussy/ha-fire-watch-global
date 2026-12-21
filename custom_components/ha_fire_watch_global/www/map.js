@@ -90,9 +90,11 @@ export function plot(card, points, weather, tone) {
    const [x,y]=pos(p.lat,p.lon),axis=(weather.wind_direction_10m+90)*rad;
    const len=Math.min(240,Math.max(55,ppm*20));
    const fade=c.createRadialGradient(x,y,0,x,y,len);
-   fade.addColorStop(0,'#f8c78c80');fade.addColorStop(1,'#fac27400');
+   fade.addColorStop(0,card.paint[6]);fade.addColorStop(1,'transparent');
    c.beginPath();c.moveTo(x,y);c.arc(x,y,len,axis-(card.d.angle??30)*rad,axis+(card.d.angle??30)*rad);c.closePath();
-   c.save();c.globalAlpha*=card.opacity11/100;c.fillStyle=fade;c.fill();c.restore();
+   c.save();c.globalAlpha*=card.opacity11/210;c.fillStyle=fade;c.fill();
+   c.strokeStyle=card.paint[6];c.lineWidth=1;c.setLineDash([4,4]);c.stroke();
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+len*Math.cos(axis),y+len*Math.sin(axis));c.stroke();c.restore();
   }
  }
  if(!card.cursor)for(const m of Object.values(card.d.masks||{})){

@@ -312,7 +312,7 @@ def change(d, action, uid, now, expected=None):
 def review(d, opt, now, targets=None):
     changes = []
     reminders = []
-    delay = opt.get("remind", 0) * 3600
+
     for r in d.get("reports", []):
         tracked = d["watch"].get(r["id"])
         if (
@@ -337,6 +337,7 @@ def review(d, opt, now, targets=None):
         else:
             if prior[3] is None and token[3] is not None:
                 tracked["token"] = token
+        delay = tracked.get("hours", opt.get("remind", 0)) * 3600
         if delay and not tracked["ack"] and not r["out"] and now - tracked["at"] >= delay:
             tracked["at"] = now
             if targets is not None:

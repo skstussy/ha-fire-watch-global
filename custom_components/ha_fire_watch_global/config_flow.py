@@ -145,6 +145,8 @@ def schema(hass, old):
             optional("outdoor"): selector(
                 {"entity": {"filter": {"domain": "sensor", "device_class": "pm25"}}}
             ),
+            field("lag_minutes", 15): num(1, 120, "min"),
+            field("excess_pm", 10): num(1, 500, "µg/m³"),
             field("room_limit", 35): num(1, 500, "µg/m³"),
             optional("batteries"): selector(
                 {
@@ -158,6 +160,7 @@ def schema(hass, old):
         }
     )
     for metric, kind in [
+        ("aqi", "aqi"),
         ("dust", "pm10"),
         ("co", "carbon_monoxide"),
         ("co2", "carbon_dioxide"),
@@ -278,6 +281,7 @@ async def validate(hass, values):
             "station_from",
             "indoor",
             "outdoor",
+            "aqi",
             "dust",
             "co",
             "co2",
@@ -314,7 +318,7 @@ FIELDS = {
     "zones": "radius alert_radius zone_inner zone_middle edge_threshold inner activity wind_min angle lead particles change_count muted",
     "sources": "interval models world meteoalarm fwi discover authorities national south_au cross_border inpe aerosols openaq_key openaq_station hms multipoint multi_route nws wa eonet",
     "equipment": "alarms batteries maintenance",
-    "air": "purifiers station_speed station_from indoor outdoor rooms room_limit dust co co2 voc formaldehyde temp rh",
+    "air": "purifiers station_speed station_from indoor outdoor rooms room_limit aqi lag_minutes excess_pm dust co co2 voc formaldehyde temp rh",
     "display": "dashboard_path retention layout year",
 }
 GROUP = {k: page for page, keys in FIELDS.items() for k in keys.split()}

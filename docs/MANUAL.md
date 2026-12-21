@@ -1,4 +1,58 @@
-# Fire Watch Global 1.2.1 manual
+# Fire Watch Global 1.3.0 manual
+
+## Updates in 1.3.0
+
+Explore a conditional 48-hour smoke outlook, wind shifts and model checks, compare monitored rooms and fan sessions, and replay paired maps with agency history. Includes air monitor setup, equipment readiness, per-incident reminders, adaptive Home Assistant styling and 80 visual triggers.
+
+### Start with the 48-hour outlook
+
+On **Overview**, select **Now – 24 h** or **24 – 48 h**, then choose an hourly bar to open **Atmosphere**. The first column represents the current model hour. Each window shows its duration and, when available, the highest modelled PM2.5 and its time. This is conditional screening. It holds the locations of recent satellite detections fixed while the wind changes. No future detection, smoke arrival, fire growth or clearance is established.
+
+- **Evidence quality** grades the available inputs. An unknown current alignment or fewer than 12 hours with both alignment and particles gives *Insufficient*. Local wind disagreement or at least three limitations gives *Limited*. Other limitations give *Moderate*. *Strong* requires complete input checks. Available inputs can still be inaccurate.
+- **Atmosphere** lists the underlying limitations and the available satellite feeds. The last detection is the latest retained local observation. Its age does not measure the satellite revisit interval. Regional model error uses completed hours with an outdoor reading and an earlier forecast saved at least an hour ahead. Positive bias means the forecast was higher. Mean absolute error ignores direction. The 90-day option needs extended history. Low counts reduce comparability.
+- On **Live map**, select the station or an hourly model wind. Shaded sectors around detections illustrate a direction and angular tolerance. Their lengths have no travel-time or plume-distance meaning. Animated wind respects reduced motion. **Locations** compares evidence, detector reporting and modelled particles using the currently selected place clock.
+- Leave the card theme on automatic for Home Assistant colour, font, spacing and border settings. Keyboard focus, text, marker shapes and hatching supplement colour. The offline preview uses synthetic readings. See the [mobile dashboard](mobile-13.png) and [forecast view](atmosphere-13.png).
+
+### Set up a monitor and compare rooms
+
+1. Use **Home safety → Connect an air monitor → Discover** as an administrator. Pair your monitor through its own HA integration before discovery. Verify names and units against the physical display. Discovery only reads accessible entities.
+2. Choose **Map** and open the integration settings. Configure the intended place. PM2.5, PM10, CO, CO₂, VOC, HCHO, temperature, humidity and manufacturer AQI are optional. Leave unsupported channels blank. Manufacturer AQI is context only. A particulate monitor cannot substitute for a dedicated alarm.
+3. Choose **Verify** and check the latest readings. Review the report interval, invalid units and constant data. The dashboard counts configured detectors separately from battery and monitor sensors. No physical Tuya device has been verified for this release.
+4. Compare rooms by first elevated sample, largest rise or outdoor lag. A paired rise uses time-ordered sustained readings, with a maximum two-hour lag. Indoor activity can also contribute. The personal baseline now groups observations by local date and hour, including in fractional-offset zones.
+5. Fan statistics require an observed off → on → off session, comparable readings before and after, and at least two readings with no gap over 30 minutes during operation. Medians are observational. Post-run statistics can change as readings arrive. Up to 2,160 recent reports per indoor channel are retained for fan comparisons when enabled, within your configured retention. The integration never controls the purifier.
+
+### Investigate and replay
+
+In **Incidents**, select an agency record to compare status, distance, nearby observations, monitored places and recorded changes. For repeated heat, assign a local classification and optionally defer the next visual review by seven days. Review dates are local to this browser and user. Classifications do not establish a cause.
+
+In **Timeline**, move to the first frame and choose **Set A**. Seek, play or enter a second UTC date and time for B. The north-up maps share a scale and location. Coastlines, observations and retained agency outlines are shown where available. A stays pinned while B follows playback. The heat receipt filter excludes observations whose receipt time is unknown. Other layers keep their individual source times. An absent outline is not a resolution.
+
+In **Notifications**, choose a review schedule for each watched report. Use the place default, turn reminders off for this incident, or select 1, 3, 6, 12 or 24 hours. Check the routing and cooldown rules below. Acknowledgement applies to the current revision. Resolution requires an explicit agency status. A combined digest has no single notification group when it includes multiple reports. Its service result appears against the covered records. This does not verify phone receipt.
+
+### Ten additional Home Assistant triggers
+
+| Trigger | Condition |
+| --- | --- |
+| Earlier outlook | Next conditional alignment advances at least an hour |
+| Wind turns | Changed model wind aligns with previously received nearby heat |
+| Wind disagreement | Station and model newly disagree on alignment |
+| Outdoor forecast exceeded | Reading crosses the saved model value plus the configured margin, default 10 µg/m³ |
+| Timed indoor rise | A new paired rise meets the minimum delay, default 15 minutes |
+| Unusual rooms | At least two indoor sensors newly exceed their personal baselines |
+| Fan comparison | A finished run has sufficient comparable samples |
+| Detector gap | Previously complete detector reporting becomes incomplete |
+| Shared agency report | Another current place sees the same active agency and report ID |
+| Evidence declines | Input quality falls to limited or insufficient |
+
+The first evaluation and gaps over three minutes initialise the new transition checks without sending a backlog. Thresholds are under **Air and weather sensors**. These triggers do not enable phone messages. Diagnostics include sample counts and quality indicators without raw sensor histories.
+
+### Regional review for 1.3
+
+**System → Regional references** opens the following sources on request. No extra background polling or new automatic incident feed was introduced.
+
+- [ACT ESA](https://esa.act.gov.au/be-emergency-ready/warnings-alerts) distinguishes CAD dispatches from warnings. [Tasmania Fire Service](https://www.fire.tas.gov.au/Show?pageId=xmlFeedsHome) requires update timestamps and a disclaimer on republished feed content. Retain references until wildfire identity, updates and explicit resolution can be verified.
+- [Alberta](https://www.alberta.ca/wildfire-maps-and-data) describes account requirements for its geospatial portal. [Fire and Emergency New Zealand](https://www.fireandemergency.nz/incidents-and-news/incident-reports/) publishes seven-day reports. Neither reference enables a new live incident lifecycle.
+- [EFFIS](https://forest-fire.emergency.copernicus.eu/downloads-instructions) publishes map services. [INPE](https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_downloads/dados-abertos/) distinguishes hotspot downloads and provisional fire-event products. Existing optional coverage is unchanged.
 
 ## Updates in 1.2.1
 
@@ -17,7 +71,7 @@ Open **Overview** and select any hourly column to inspect the corresponding wind
 After pairing a monitor with Home Assistant, open the integration options. Map **only** the entities that actually appear, verify units, then compare reports on **Home safety** with the device display. Check the report interval, age and changes over time. Tuya availability varies by model. This workflow was tested with simulated entities. No particular monitor or gas alarm is certified by this integration.
 
 - Compare changes in outdoor and room PM2.5 by time. A lag describes observations and does not establish infiltration or causation.
-- The baseline retains the last eligible observation per UTC hour. A comparison needs at least three prior observations for that local hour. Seven days includes all days. The 30-day and optional extended 90-day medians match weekdays or weekends. An unusual reading exceeds or equals the longest available median plus the greater of 10 µg/m³ and 50% of that median.
+- The baseline retains the last eligible observation per local date and hour. A comparison needs at least three prior observations for that local hour. Seven days includes all days. The 30-day and optional extended 90-day medians match weekdays or weekends. An unusual reading exceeds or equals the longest available median plus the greater of 10 µg/m³ and 50% of that median.
 - Optionally select up to six fan entities for purifiers. After observing off then on, Global shows PM2.5 medians from the preceding 30 minutes, the run and the following 30 minutes, where available. Gaps over three minutes and restarts interrupt observation. The five latest eligible sessions provide context only. Global never starts or stops a fan.
 
 ### Investigating a change

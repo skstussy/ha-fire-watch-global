@@ -645,6 +645,7 @@ def test_fixed_extent_and_failed_map(browser):
     p.get_by_text("Regional forecast or legend unavailable.", exact=False).first.wait_for(
         timeout=5000
     )
+    assert all("VERSION=1.1.1&" in u for u in requests)
     assert requests and all("50.1234" not in u and "120.4321" not in u for u in requests)
     p.close()
 
@@ -1006,4 +1007,66 @@ def test_receipt_chapters(browser):
     }""")
     names = p.locator("#chapters11 button.heat").all_text_contents()
     assert len(names) == 2 and "second" in names[0] and "first" in names[1]
+    p.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 1440])
+def test_thirteen_dashboard(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 950}, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("request", lambda req: errors.append(req.url) if req.url.startswith("http") else None)
+    p.set_default_timeout(7500)
+    p.goto(preview().as_uri())
+    p.locator(".pulse13").wait_for()
+    p.evaluate("window.c13=document.querySelector('fire-watch-global')")
+
+    def click(key):
+        p.locator(f'[data-do="{key}"]').first.click()
+        assert p.locator("ha-card").evaluate("a=>a.scrollWidth<=a.clientWidth+1"), key
+
+    click("view-system")
+    assert p.locator("#regions13 a").count() == 6
+    click("view-map")
+    p.locator("#wind13").select_option("36")
+    assert p.evaluate("c13.wind11===36 && c13.corridor")
+    click("view-overview")
+    click("v13-day2")
+    click("twelve-hour-36")
+    assert p.evaluate("c13.hour===36 && c13.view==='air'")
+    assert "Mean absolute error" in p.locator(".panel13").first.inner_text()
+    click("view-overview")
+    click("v13-open-house")
+    click("v13-rise")
+    click("v13-guide1")
+    click("v13-guide2")
+    assert "mapped readings current" in p.locator("ha-card").inner_text()
+    click("view-timeline")
+    click("eleven-back")
+    click("eleven-compare")
+    assert p.locator(".compare12 svg path").count() >= 4
+    p.evaluate(
+        """()=>{const a=c13.shadowRoot.querySelector('[data-stamp13="0"]');a.value=new Date((c13.now-10800)*1000).toISOString().slice(0,16);a.dispatchEvent(new Event('change'))}"""
+    )
+    assert p.evaluate("Math.abs(c13.now-c13.compare11-10800)<61")
+    click("live")
+    click("view-incidents")
+    click("watch-0")
+    click("view-alerts")
+    p.locator("[data-remind13]").select_option("3")
+    assert p.evaluate("c13.d.watch['Demo 17'].hours===3")
+    click("view-incidents")
+    assert p.locator("#case13").count() == 1
+    click("view-sites")
+    assert "Compare monitored places" in p.locator("ha-card").inner_text()
+    click("view-overview")
+    for bg, fg in [("#131017", "#faf4fc"), ("#f8f4ec", "#121511"), ("#000000", "#ffffff")]:
+        p.evaluate(
+            """([bg,fg])=>{c13.style.setProperty('--ha-card-background',bg);c13.style.setProperty('--primary-text-color',fg)}""",
+            [bg, fg],
+        )
+        p.wait_for_function(
+            """()=>{const card=c13.shadowRoot.querySelector("ha-card");return c13.stamp===c13.themeStamp()&&getComputedStyle(card.querySelector('.pulse13 strong')).color===getComputedStyle(card).color}"""
+        )
+    assert not errors
     p.close()

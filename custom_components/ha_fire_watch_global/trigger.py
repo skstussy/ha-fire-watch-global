@@ -103,5 +103,15 @@ async def async_get_triggers(hass):
             "watch_combined",
             "monitor_unreliable",
             "essential_restored",
+            "window_earlier",
+            "wind_turns",
+            "wind_disagreement",
+            "forecast_exceeded",
+            "timed_entry",
+            "rooms_unusual",
+            "fan_measured",
+            "detector_gap",
+            "shared_report",
+            "quality_fell",
         )
     }

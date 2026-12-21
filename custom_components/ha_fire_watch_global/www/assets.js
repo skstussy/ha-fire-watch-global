@@ -367,4 +367,29 @@ ha-card{--heat12:var(--warning-color,#ee932b);--alert12:var(--error-color,#e4544
 @container(max-width:640px){.out12,.view-air .out12{margin:10px;grid-template-columns:1fr auto;padding:12px;gap:9px}.lead12{gap:7px}.hours12,.key12{grid-column:1/-1}.out12>button{grid-column:2;grid-row:1;max-width:92px;font-size:12px;min-height:42px}.out12 .eyebrow{font-size:10px}.lead12 small{font-size:11px}.key12{font-size:10px}.bars12{gap:2px}.bars12 button{height:29px}.theme12 .time12 button{min-height:42px}.phoneMap12 .screen11{order:1}.phoneMap12 .body{order:0}.phoneMap12 .hero10{order:2}.view-air .lead12{grid-column:1/-1}}
 @container(max-width:370px){.bearing12{display:none}.out12 .bar12{gap:3px}.bars12 button{height:25px}.out12{margin-inline:8px}}
 @media(forced-colors:active){.bars12 button i{background:ButtonText}.bars12 .possible{outline:1px solid Highlight}.out12{border:1px solid CanvasText}}
+.theme12{--r13:var(--ha-card-border-radius,18px);--gap13:var(--grid-card-gap,10px);--shade13:color-mix(in srgb,var(--accent) 7%,var(--paper));--high13:var(--warning-color,#f79539);--heat12:color-mix(in srgb,var(--high13) 85%,var(--ink));--alert12:var(--error-color,#db4545);font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,inherit))}
+.theme12 #wind13{max-width:100%;min-width:0;background:var(--paper);color:var(--ink);padding:7px;border:1px solid var(--hair);border-radius:var(--ha-button-border-radius,10px)}
+.theme12 .panel13,.theme12 .out12,.pulse13 button{border-radius:var(--r13);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--hair))}
+.pulse13{margin:9px 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap13)}
+.pulse13 button{min-width:0;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start;background:linear-gradient(115deg,var(--shade13),var(--paper));font-size:12px;color:var(--muted);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.pulse13 button:hover{border-color:var(--accent);background:var(--shade13)}
+.pulse13 button svg{width:26px;flex:none;stroke:color-mix(in srgb,var(--aqua),var(--ink) 25%);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none}
+.pulse13 button.p13-1 svg{stroke:var(--heat12)}
+.pulse13 button strong{display:block;color:var(--ink);font-family:var(--ha-font-family-heading,inherit);font-size:clamp(15px,1.6cqw,20px);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.pulse13 button small{font-size:11px}
+.switch13{display:flex;align-items:center;gap:4px;margin-block:6px}
+.switch13 button{padding:4px 12px;border:0;background:transparent;font-size:11px;min-height:28px;color:var(--muted)}
+.switch13 button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--paper));color:var(--ink);font-weight:700}
+.panel13 article,.compare12 article{background:var(--shade13);border:1px solid var(--hair);border-radius:var(--r13);padding:13px;min-width:0;overflow-wrap:anywhere}
+.panel13 select,.panel13 button,.compare12 input{min-width:0;max-width:100%;font:inherit;background:var(--paper);border:1px solid var(--hair);color:var(--ink);padding:8px;border-radius:10px}
+.panel13 button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.panel13 .line,.panel13 label,.compare12 label{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.panel13 article+article{margin-top:5px}.panel13 .cells11 article{margin-top:0}
+.theme12 .compare12 svg{max-height:360px;border-radius:12px;background:var(--ocean);display:block;margin-block:9px}
+.theme12 .compare12 small{display:block;margin-bottom:8px}
+.theme12 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@container(max-width:960px){.pulse13{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:640px){.pulse13{margin:8px 10px;gap:6px}.pulse13 button{padding:10px;gap:7px;font-size:11px}.pulse13 button svg{width:19px}.pulse13 button small{font-size:10px}.compare12 input{width:100%}.theme12 .compare12{grid-template-columns:1fr}.panel13 .cells11{grid-template-columns:1fr}.theme12 .bars12 button{height:38px}.theme12 .switch13 button{min-height:34px}}
+@container(max-width:400px){.pulse13 button svg{display:none}.switch13 button{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.theme12 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 `;

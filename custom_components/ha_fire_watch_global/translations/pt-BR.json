@@ -79,7 +79,10 @@
           "station_speed": "Estação local, velocidade do vento",
           "station_from": "Estação local, direção de origem (°)",
           "rooms": "Sensores internos de PM2,5 adicionais (até 8)",
-          "purifiers": "Purificadores e ventiladores (até seis)"
+          "purifiers": "Purificadores e ventiladores (até seis)",
+          "aqi": "IQA do fabricante (apenas referência)",
+          "lag_minutes": "Intervalo mínimo entre exterior e interior",
+          "excess_pm": "Margem acima da previsão externa"
         }
       },
       "notifications": {
@@ -239,7 +242,10 @@
           "station_speed": "Estação local, velocidade do vento",
           "station_from": "Estação local, direção de origem (°)",
           "rooms": "Sensores internos de PM2,5 adicionais (até 8)",
-          "purifiers": "Purificadores e ventiladores (até seis)"
+          "purifiers": "Purificadores e ventiladores (até seis)",
+          "aqi": "IQA do fabricante (apenas referência)",
+          "lag_minutes": "Intervalo mínimo entre exterior e interior",
+          "excess_pm": "Margem acima da previsão externa"
         }
       },
       "notifications": {
@@ -945,6 +951,96 @@
     "essential_restored": {
       "name": "Todas as fontes essenciais disponíveis",
       "description": "Todas as fontes essenciais disponíveis.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "window_earlier": {
+      "name": "Alinhamento do vento antecipado em uma hora ou mais",
+      "description": "Alinhamento do vento antecipado em uma hora ou mais.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "wind_turns": {
+      "name": "Vento muda de um foco observado para este local",
+      "description": "Vento muda de um foco observado para este local.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "wind_disagreement": {
+      "name": "Estação e modelo divergem sobre o alinhamento com o foco",
+      "description": "Estação e modelo divergem sobre o alinhamento com o foco.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "forecast_exceeded": {
+      "name": "PM2.5 externo supera a previsão pela margem configurada",
+      "description": "PM2.5 externo supera a previsão pela margem configurada.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "timed_entry": {
+      "name": "Aumento interno de PM2.5 após o externo com o atraso configurado",
+      "description": "Aumento interno de PM2.5 após o externo com o atraso configurado.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "rooms_unusual": {
+      "name": "Vários ambientes acima dos valores habituais",
+      "description": "Vários ambientes acima dos valores habituais.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "fan_measured": {
+      "name": "Sessão de ventilação com medições comparáveis",
+      "description": "Sessão de ventilação com medições comparáveis.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "detector_gap": {
+      "name": "Faltam dados dos detectores",
+      "description": "Faltam dados dos detectores.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "shared_report": {
+      "name": "Vários locais compartilham um informe oficial ativo",
+      "description": "Vários locais compartilham um informe oficial ativo.",
+      "fields": {
+        "device_id": {
+          "name": "Local monitorado"
+        }
+      }
+    },
+    "quality_fell": {
+      "name": "Evidência da previsão limitada ou indisponível",
+      "description": "Evidência da previsão limitada ou indisponível.",
       "fields": {
         "device_id": {
           "name": "Local monitorado"
