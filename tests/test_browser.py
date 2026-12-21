@@ -1137,3 +1137,18 @@ def test_fourteen_history_and_layouts(browser, width):
     )
     assert not errors
     p.close()
+
+
+def test_visible_revision_and_separate_automation(browser):
+    p = browser.new_page()
+    p.set_default_timeout(6000)
+    p.goto(preview().as_uri())
+    p.locator(".out12").wait_for()
+    p.evaluate("""()=>{const c=document.querySelector("fire-watch-global"),s=c.d.story;
+    s.changes.push({...s.changes.at(-1),id:"other",kinds:["withdrawn"]});s.history.push([c.now-120,"Trigger","wind_variable"]);c.draw()}""")
+    assert "earlier" in p.locator("[data-do=v14-air]").inner_text()
+    p.locator("[data-do=view-timeline]").click()
+    v = p.locator(".at14").inner_text()
+    assert "fan 1" in v.split("Automation")[0]
+    assert "wind variable" in v.split("Automation")[1]
+    p.close()

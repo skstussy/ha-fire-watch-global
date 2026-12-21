@@ -1,4 +1,8 @@
-# Fire Watch Global 1.4.0 manual
+# Fire Watch Global 1.4.1 manual
+
+## Updates in 1.4.1
+
+Fix forecast splits and coverage gaps, wind and outdoor sensor reconnects, multi-place alert identity, dense heat grouping, purifier threshold precision, settings history retention and dashboard revision and playback labels.
 
 ## Updates in 1.4.0
 

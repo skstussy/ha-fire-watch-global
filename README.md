@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-14.png) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.4.1
+
+Fix forecast splits and coverage gaps, wind and outdoor sensor reconnects, multi-place alert identity, dense heat grouping, purifier threshold precision, settings history retention and dashboard revision and playback labels.
+
 ## New in v1.4.0
 
 Follow forecast revisions, explore 1–48 hour model accuracy, compare four monitor profiles, investigate household and agency events, and customise the themed dashboard. Adds optional briefings, regional feed checks and 90 visual automation triggers.

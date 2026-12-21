@@ -211,7 +211,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.4.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.4.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -322,7 +322,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.4.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.4.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1502,9 +1502,10 @@ function wind11(c,weather){
 }
 
 function change14(x){return x.kinds.join(' · ')+' / '+x.id.slice(0,5)}
-function ribbon14(c){
+function ribbon14(c,first){
  const e=c.d.evolution;if(!e||!current10(c))return '';
- const x=c.d.story?.changes?.at(-1);
+ const visible=e.active?.find(a=>a.start===first?.start&&a.end===first?.end);
+ const x=visible&&c.d.story?.changes?.findLast(v=>v.id===visible.id);
  return button('v14-air',e.uncertain?'Limited outlook ↗':x?'Forecast · '+esc(x.kinds.join(' + '))+' ↗':'Compare outlooks ↗','Review conditional forecasts and revisions')
 }
 function air14(c){
@@ -1532,11 +1533,11 @@ function monitors14(c){
  <h3>Purifier sessions</h3><div class="cells11">${e.sessions.slice(-12).reverse().map(s=>`<article><b>${esc(d.review.devices[s.fan]?.name)} · ${name(s.index)}</b>${row(c.date(s.start),dur13(s.end-s.start))}${row('After vs before',c.fmt(-s.pct)+'%')}${row('During / outdoors',unit13(c,s.during)+' / '+unit13(c,s.outdoor))}${row('Energy',s.wh==null?'—':c.fmt(s.wh)+' Wh')}</article>`).join('')||'No comparable completed runs.'}</div><small>Observed associations only. Other sources and ventilation can affect the result.</small></section>`
 }
 function chapters14(d){
- return [...(d.story?.changes||[]).map(x=>[x.t,'Forecast · '+change14(x),'forecast']),...(d.story?.history||[]).map(([t,k,v])=>[t,k+' · '+v.replaceAll('_',' '),'equipment']),...(d.story?.relations||[]).map(([t,a,b,k])=>[t,'Heat · '+a+' / '+b+' · '+k,'association']),...(d.decisions||[]).map(v=>[v.t,v.event+' · '+v.result,'delivery'])]
+ return [...(d.story?.changes||[]).map(x=>[x.t,'Forecast · '+change14(x),'forecast']),...(d.story?.history||[]).map(([t,k,v])=>[t,k+' · '+v.replaceAll('_',' '),k==='Trigger'?'automation':'equipment']),...(d.story?.relations||[]).map(([t,a,b,k])=>[t,'Heat · '+a+' / '+b+' · '+k,'association']),...(d.decisions||[]).map(v=>[v.t,v.event+' · '+v.result,'delivery'])]
 }
 function at14(c,t,changes){
  const events=changes.filter(x=>x[0]<=t);
- return `<div class="at14"><h3>At cursor · ${c.date(t)}</h3>${[['Forecast','forecast'],['Household','equipment'],['Delivery decision','delivery'],['Agency','agency']].map(([name,key])=>{const v=events.find(x=>x[2]===key);return row(name,v?c.date(v[0])+' · '+esc(v[1]):'No earlier record')}).join('')}</div>`
+ return `<div class="at14"><h3>At cursor · ${c.date(t)}</h3>${[['Forecast','forecast'],['Household','equipment'],['Automation','automation'],['Delivery decision','delivery'],['Agency','agency']].map(([name,key])=>{const v=events.find(x=>x[2]===key);return row(name,v?c.date(v[0])+' · '+esc(v[1]):'No earlier record')}).join('')}</div>`
 }
 function thread14(c,places=false){
  const d=c.d,reports=d.reports,r=reports.find(x=>x.id===c.caseId)||reports[0];
@@ -1736,7 +1737,7 @@ function outlook12(c,full=false){
  const ring=`<svg class="bearing12" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="none" stroke="currentColor" stroke-dasharray="1 3.84" stroke-width="4"/><circle cx="40" cy="40" r="30" stroke="currentColor" stroke-opacity=".3" fill="none"/>${hh[0]?.[3]!=null?`<path d="M40 13L48 48L40 42L32 48Z" transform="rotate(${Number(hh[0][3])} 40 40)" fill="currentColor"/>`:''}<circle cx="40" cy="40" r="4" fill="var(--paper)" stroke="currentColor"/></svg>`;
  return `<section class="out12 m-${mode}"><div class="lead12">${ring}<div><small class="eyebrow">${full?'Atmosphere':mode==='incidents'?esc(report.agency)+' · agency update':'Local briefing'}</small><strong>${full?'Smoke outlook':esc(headline[mode])}</strong><small>${mode==='incidents'&&!full?esc(report.status)+' · '+c.distance(report.edge??report.km):hh[0]?.[3]!=null?'Wind from '+compass(hh[0][3])+' · '+c.fmt(hh[0][4])+' km/h':'Model wind unavailable'}</small></div></div>
  <div class="hours12"><div class="bar12"><b>${s&&c.usable('Weather')?first?title+' → '+c.date(first.end,false):s.complete===48?title:'Limited forecast':'Outlook unavailable'}</b><small>${s?.complete??0}/48 h · wind + PM</small></div>
- <div class="switch13">${button("v13-day1","Now – 24 h","First forecast day",!offset)}${button("v13-day2","24 – 48 h","Second forecast day",!!offset)}${full?'':ribbon14(c)}</div><div class="bars12">${chart||'<small>Awaiting current data</small>'}</div><div class="axis12">${[0,6,12,18,24].map(n=>'<span>'+(n+offset?'+'+(n+offset)+' h':'Now')+'</span>').join('')}</div></div>
+ <div class="switch13">${button("v13-day1","Now – 24 h","First forecast day",!offset)}${button("v13-day2","24 – 48 h","Second forecast day",!!offset)}${full?'':ribbon14(c,first)}</div><div class="bars12">${chart||'<small>Awaiting current data</small>'}</div><div class="axis12">${[0,6,12,18,24].map(n=>'<span>'+(n+offset?'+'+(n+offset)+' h':'Now')+'</span>').join('')}</div></div>
  ${full?'':act12('jump-'+(['summary','offline'].includes(mode)?mode==='offline'?'system':'air':mode),label[mode])}
  <div class="key12"><span>Wind alignment · conditional</span><span>Bar height · model PM2.5</span>${s?.conflict?'<b>Station and model disagree</b>':s?.local!=null?'Station '+(s.local?'aligned':'not aligned'):'Local wind unavailable'}</div></section>
  ${full?`<section class="deck11"><h2>What could change?</h2>${windows.map(x=>row(c.date(x.start)+' → '+c.date(x.end),c.fmt((x.end-Math.max(x.start,c.now))/3600)+' h · '+(x.peak>1?'elevated particle forecast':'wind aligned')+(x.at?' · peak '+unit13(c,x.highest)+' at '+c.date(x.at,false):''))).join('')||'No usable alignment window identified.'}
@@ -1835,8 +1836,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.4.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.4.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.4.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='1.4.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`

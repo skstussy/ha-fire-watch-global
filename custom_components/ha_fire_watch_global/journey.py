@@ -139,7 +139,14 @@ def revision(log, screen, now, complete, visible=()):
         active.append(row)
         kinds = []
         if not prev:
-            kinds = ["new" if uninterrupted and a < log.get("horizon", 0) else "first"]
+            overlaps = any(x < b and a < y for x, y in prior)
+            kinds = [
+                "split"
+                if uninterrupted and overlaps
+                else "new"
+                if uninterrupted and a < log.get("horizon", 0)
+                else "first"
+            ]
         elif not uninterrupted:
             if log.get("gap") or row != prev:
                 kinds = ["resumed"]
@@ -158,6 +165,9 @@ def revision(log, screen, now, complete, visible=()):
             events.append({**row, "t": now, "kinds": kinds})
     for i, r in enumerate(old):
         if i not in links.values() and r["end"] > now:
+            if not uninterrupted:
+                events.append({**r, "t": now, "kinds": ["coverage gap"]})
+                continue
             joined = any(a < r["end"] and b > r["start"] for a, b in spans)
             kind = (
                 "combined"
@@ -387,7 +397,7 @@ def household(d, opt, h, states, now):
                         "index": idx,
                         "start": start,
                         "end": end,
-                        "pct": round(100 * (before - after) / before, 1),
+                        "pct": 100 * (before - after) / before,
                         "during": during,
                         "outdoor": median(outdoor) if outdoor else None,
                         "wh": round(energy[-1][1] - energy[0][1], 1) if valid else None,
@@ -407,16 +417,20 @@ def lineage(h, d, now):
         return
     h["points"] = stamps
     links = []
+    separated = set()
+    prior = set(h.get("links", []))
     for a, b in combinations(sorted(stamps), 2):
         x, y = points[a], points[b]
         distance = geo(x["lat"], x["lon"], y["lat"], y["lon"])[0]
+        key = a + "|" + b
         if distance <= 3:
-            links.append(a + "|" + b)
-            if len(links) == 150:
-                break
-    prior = set(h.get("links", []))
+            links.append(key)
+        elif key in prior:
+            separated.add(key)
+    # Prefer retained links over new candidates when the journal is saturated.
+    links = sorted(links, key=lambda k: k not in prior)[:150]
     journal = h.setdefault("relations", [])
-    for key in sorted(prior.symmetric_difference(links)):
+    for key in sorted((set(links) - prior) | separated):
         a, b = key.split("|")
         if a in points and b in points:
             journal.append([now, a, b, "linked" if key in links else "separated"])
@@ -538,16 +552,14 @@ def summarise(rt, now, evidence, state):
         if not r["missing"] and not r["out"] and available(d["health"].get(r["agency"]), now):
             fresh[r["id"]] = now
     shared = d["insight13"]["shared"]
-    high = base["high"] if base and base["high"] is not None else old.get("high")
+    high = base["high"] if base and base["high"] is not None else None
     current = rt.last14 = {
         "time": now,
         "values": values,
         "bad": bad,
         "fresh": fresh,
         "shared": shared,
-        "variable": swing >= opt.get("turn_angle", 60)
-        if swing is not None
-        else old.get("variable"),
+        "variable": swing >= opt.get("turn_angle", 60) if swing is not None else None,
         "high": high,
         "slow": slow,
         "pairs": [r["pair"] for r in pairs if r["disagree"]],
@@ -598,7 +610,7 @@ def summarise(rt, now, evidence, state):
             add(event, items=gained)
     if runs := [run for run in current["fans"] if run not in old["fans"]]:
         add("fan_reduction", sessions=runs)
-    if extra := sorted((set(shared) - set(old["shared"])) & old["fresh"].keys()):
+    if extra := sorted(set(getattr(rt, "new_peers", ())) & old["fresh"].keys()):
         add("additional_place", reports=extra)
     if len(h["history"]) > 320:
         del h["history"][:-320]

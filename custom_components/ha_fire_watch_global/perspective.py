@@ -151,16 +151,39 @@ def shared(rt, now):
     }
     peers = vars(rt.client).setdefault("active_reports", {})
     key = getattr(rt, "place_id", id(rt))
-    peers[key] = (now, own)
-    return sorted(
+    previous = peers.get(key, (0, {}))[1]
+    peers[key] = (
+        now,
         {
-            uid
-            for k, (stamp, reports) in peers.items()
-            if k != key and 0 <= now - stamp <= 180
-            for (agency, uid), until in reports.items()
-            if until > now and (agency, uid) in own
-        }
+            token: (until, previous[token][1] if token in previous else now)
+            for token, until in own.items()
+        },
     )
+    active = {
+        (agency, uid, k)
+        for k, (stamp, reports) in peers.items()
+        if k != key and 0 <= now - stamp <= 180
+        for (agency, uid), (until, _) in reports.items()
+        if until > now and (agency, uid) in own
+    }
+    # Current availability and remembered membership have different lifetimes.
+    closed = {(r["agency"], r["id"]) for r in rt.data["reports"] if r["out"]}
+    known = {
+        k: t
+        for k, t in getattr(rt, "peer_memory", {}).items()
+        if k[:2] not in closed and 0 <= now - t < DAY
+    }
+    # Simultaneous startup reports belong to the initial shared baseline.
+    prior_tokens = {pair[:2] for pair in known}
+    rt.new_peers = {
+        uid
+        for agency, uid, k in active - known.keys()
+        if (agency, uid) not in prior_tokens
+        or peers[k][1][(agency, uid)][1] > peers[key][1][(agency, uid)][1]
+    }
+    known.update(dict.fromkeys(active, now))
+    rt.peer_memory = known
+    return sorted({uid for _, uid, _ in active})
 
 
 def align(row, point, d):
@@ -260,7 +283,7 @@ def evaluate_local(rt, now, evidence, alert_screen):
         "unusual": unusual,
         "reporting": d["insight13"]["reporting"],
         "alarms": len(alarms),
-        "shared": shared_ids if old else [],
+        "shared": sorted({v[1] for v in rt.peer_memory}) if old else [],
         "grade": quality["grade"],
         "fans": ready,
         "pairs": {str(p["index"]): p["at"] for p in lagged},

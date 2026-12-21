@@ -170,8 +170,20 @@ class Watch:
             if old.get("country") == self.data["country"]:
                 self.data["lifecycles"] = old.get("lifecycles", {})
             self.data.update(book=old.get("book", {}), masks=old.get("masks", {}))
-            if old.get("journey_sources") != self.journey_sources():
-                self.data["book"].pop("journey", None)
+            prior_sources = old.get("journey_sources")
+            sources = self.journey_sources()
+            if prior_sources != sources:
+                if isinstance(prior_sources, list) and prior_sources[:10] == sources[:10]:
+                    log = self.data["book"].get("journey", {})
+                    for i in range(4):
+                        if any(
+                            prior_sources[k : k + 1] != sources[k : k + 1] for k in (10 + i, 14 + i)
+                        ):
+                            for pair in list(log.get("pairs", {})):
+                                if str(i + 1) in pair.split("-"):
+                                    del log["pairs"][pair]
+                else:
+                    self.data["book"].pop("journey", None)
             if self.opt.get("outdoor") != old.get("outdoor"):
                 for key in ("scores", "graded_models", "graded_sample", "graded"):
                     self.data["book"].pop(key, None)
