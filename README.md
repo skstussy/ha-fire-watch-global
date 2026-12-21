@@ -15,6 +15,10 @@ Watch satellite heat near any saved place in Home Assistant. Compare the latest 
 
 [Mobile preview](docs/mobile-17.png) · [Wind and density](docs/wind-17.png) · [Playback](docs/playback-17.png) · [Portfolio](docs/portfolio-15.png) · [Workspaces](docs/MANUAL.md#workspaces-and-playback) · [Forecast revisions](docs/MANUAL.md#review-forecast-revisions) · [Monitor profiles](docs/MANUAL.md#map-real-monitor-channels) · [Dashboard layouts](docs/MANUAL.md#configure-layouts-and-briefings) · [Investigation tools](docs/MANUAL.md#using-the-investigation-tools) · [Regional feed review](docs/MANUAL.md#regional-feed-review)
 
+## New in v1.8.1
+
+Twelve reliability fixes cover coverage headlines, disconnected alarms, precise detector recovery, isolated history repair, per-frame particle receipts, agency playback, multiple satellite corrections, severity changes, map edges, comparison-hour coverage, monitor cadence and independent settings history. Corrections retain up to eight editions. Earlier unavailable editions appear as gaps. Legacy single-sample control hours are excluded from comparison.
+
 ## New in v1.8.0
 
 A new theme-aware Home briefing leads with the most relevant observation and its limits. Includes quick satellite setup, source coverage, device recovery, change history, dry runs, nearest and earliest wind paths, forecast comparisons, matched acquisition cells, receipt-aware replay, expiring bookmarks, agency revisions, household and purifier comparisons, shared incidents and redacted diagnostics. No automatic enrolment in phone delivery or new external services.

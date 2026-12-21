@@ -57,7 +57,8 @@ def test_comparison_requires_full_control():
         "measurements": {"outdoor": [[T, 9], [T + 1200, 16], [T + 2900, 12]]},
     }
     h = {"issued": [{"result": "rise", "start": T - 86400, "base": 10}]}
-    b.matching(d, h, T, [])
+    for delta in (0, 900, 1800, 2700):
+        b.matching(d, h, T + delta, [])
     assert b.matching(d, h, T + 3600, [])["controls"] == [1, 1]
     d["pulse"]["gaps"] = ["Wind"]
     assert b.matching(d, {}, T, [])["controls"] == [0, 0]

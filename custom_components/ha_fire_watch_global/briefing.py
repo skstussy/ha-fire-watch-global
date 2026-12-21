@@ -10,13 +10,108 @@ from .lens import wind_path
 H = 3600
 
 
+def repair_history(h):
+    """Quarantine invalid optional sections without dropping independent evidence."""
+    from math import isfinite
+
+    def num(x):
+        return type(x) in (float, int) and isfinite(x)
+
+    def case(r):
+        return (
+            isinstance(r, dict)
+            and isinstance(r.get("origin"), str)
+            and all(num(r.get(k)) for k in ("start", "end", "issued", "base"))
+            and isinstance(r.get("revisions"), list)
+            and len(r["revisions"]) <= 6
+            and all(
+                isinstance(v, list) and len(v) == 4 and all(map(num, v[:3])) for v in r["revisions"]
+            )
+        )
+
+    if not isinstance(h.get("insights", {}), dict):
+        h.pop("insights")
+        return ["insights"]
+    d = h.get("insights", {})
+    broken = []
+    tables = {
+        "controls": (
+            168,
+            lambda r: (
+                len(r) in (2, 4) and num(r[0]) and type(r[1]) is bool and all(map(num, r[2:]))
+            ),
+        ),
+        "issued": (60, case),
+        "agencies": (100, lambda r: len(r) in (9, 10) and num(r[0]) and isinstance(r[8], list)),
+        "changes": (
+            120,
+            lambda r: len(r) == 3 and num(r[0]) and all(isinstance(x, str) for x in r[1:]),
+        ),
+    }
+    for k, (cap, check) in tables.items():
+        rows = d.get(k, [])
+        if (
+            not isinstance(rows, list)
+            or len(rows) > cap
+            or not all(isinstance(r, dict if k == "issued" else list) and check(r) for r in rows)
+        ):
+            broken.append(k)
+        elif k == "controls":
+            # Legacy single observations cannot establish an hour of coverage.
+            d[k] = [r for r in rows if len(r) == 4]
+    for k in ("receipts", "latest", "feeds", "counts", "last", "cadence"):
+        obj = d.get(k, {})
+        if (
+            not isinstance(obj, dict)
+            or k in ("counts", "receipts")
+            and any(
+                not isinstance(m, dict)
+                or any(not str(t).isdecimal() or not num(v) for t, v in m.items())
+                for m in obj.values()
+            )
+            or k == "cadence"
+            and any(
+                not isinstance(m, list) or len(m) > 33 or not all(map(num, m)) for m in obj.values()
+            )
+        ):
+            broken.append(k)
+    for k in broken:
+        d.pop(k, None)
+    return broken
+
+
+def remap(h, previous, current):
+    """Reset only evidence derived from a changed input."""
+    old = previous if isinstance(previous, list) else []
+
+    def changed(i):
+        return old[i : i + 1] != current[i : i + 1]
+
+    if changed(0):
+        for k in ("agencies", "latest", "feeds", "changes"):
+            h.pop(k, None)
+    if any(changed(i) for i in (0, 1, 4, 9)):
+        for k in ("issued", "controls"):
+            h.pop(k, None)
+    for i, k in ((2, "indoor"), (4, "outdoor")):
+        if changed(i):
+            h.get("receipts", {}).pop(k, None)
+    for i in range(4):
+        if changed(10 + i):
+            for k in ("counts", "last", "cadence"):
+                mapping = h.get(k, {})
+                for channel in list(mapping):
+                    if channel.startswith(str(i + 1) + "."):
+                        del mapping[channel]
+
+
 def readiness(states, ids, prior, now):
     rows = []
     for eid in ids:
         s = states.get(eid)
         old = prior.get(eid, {})
         at = (
-            int((getattr(s, "last_reported", None) or s.last_updated).timestamp())
+            (getattr(s, "last_reported", None) or s.last_updated).timestamp()
             if s and getattr(s, "last_updated", None)
             else 0
         )
@@ -116,13 +211,15 @@ def matching(d, h, now, windows):
         and not active
     )
     if not controls or controls[-1][0] != hour:
-        controls.append([hour, reliable])
-    elif not reliable:
-        controls[-1][1] = False
+        controls.append([hour, reliable and now % H <= 900, now, now])
+    else:
+        row = controls[-1]
+        row[1] = row[1] and reliable and 0 <= now - row[3] <= 1200
+        row[3] = now
     del controls[:-168]
     comparison = []
-    for k, ok in controls:
-        if not ok or k >= hour or not log:
+    for k, ok, first, last in controls:
+        if first - k * H > 900 or last - k * H < 2700 or not ok or k >= hour or not log:
             continue
         rows = [(t, v) for t, v in samples if t // H == k]
         if len(rows) < 3 or rows[0][0] - k * H > 900 or rows[-1][0] - k * H < 2700:
@@ -268,7 +365,9 @@ def cadence(d, h, now):
             h["counts"][key] = counts = {
                 k: n for k, n in counts.items() if 0 <= now // H - int(k) < 168
             }
-            logs[key] = rows = [t for t in rows if 0 <= now - t < DAY * 7][-33:]
+            logs[key] = rows = [t for t in rows if 0 <= now - t and 0 <= now // H - t // H < 168][
+                -33:
+            ]
             out.append(
                 [
                     key,
@@ -291,10 +390,13 @@ def journal(d, h, now):
     for r in d.get("reports", []):
         key = r["agency"] + "|" + r["id"]
         state = [r.get("date"), r.get("status"), r.get("out"), r.get("missing"), r.get("published")]
+        state.append(r.get("level"))
         if last.get(key) == state:
             continue
         last[key] = state
-        agencies.append([now, r["agency"], r["id"], *state, (r.get("matches") or [])[:8]])
+        agencies.append(
+            [now, r["agency"], r["id"], *state[:5], (r.get("matches") or [])[:8], state[5]]
+        )
     del agencies[:-100]
     if len(last) > 250:
         h["latest"] = dict(list(last.items())[-250:])
@@ -312,16 +414,13 @@ def correction(old, p, now):
     if old and any(
         p.get(k) != old.get(k) for k in ("t", "km", "deg", "lat", "lon", "conf", "frp", "power")
     ):
-        return {
-            **p,
-            "received": now,
-            "corrected": now,
-            "before": {k: v for k, v in old.items() if k != "before"},
-        }
+        prior = {k: v for k, v in old.items() if k not in ("before", "editions")}
+        editions = [*old.get("editions", []), *([old["before"]] if old.get("before") else [])]
+        return {**p, "received": now, "corrected": now, "before": prior, "editions": editions[-6:]}
     return {
         **p,
         "received": old.get("received", now),
-        **{k: old[k] for k in ("corrected", "before") if k in old},
+        **{k: old[k] for k in ("corrected", "before", "editions") if k in old},
     }
 
 

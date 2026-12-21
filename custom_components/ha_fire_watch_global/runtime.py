@@ -159,6 +159,9 @@ class Watch:
             ):
                 raise TypeError("Invalid place history")
             validate_history(old)
+            self.data["repaired_history"] = briefing.repair_history(
+                old.get("book", {}).get("review17", {})
+            )
             self.data.update(
                 points=old["points"], limited=old["limited"], archive=old.get("archive", [])
             )
@@ -176,7 +179,7 @@ class Watch:
             sources = self.journey_sources()
             if prior_sources != sources:
                 review17 = self.data["book"].get("review17", {})
-                review17.pop("insights", None)
+                briefing.remap(review17.get("insights", {}), prior_sources, sources)
                 if not isinstance(prior_sources, list) or prior_sources[:5] != sources[:5]:
                     for key in ("pending", "frozen", "checks", "log"):
                         review17.pop(key, None)

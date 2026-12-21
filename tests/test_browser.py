@@ -1574,3 +1574,42 @@ def test_received18(browser):
     p.evaluate("""()=>{ctl.h.user={id:"second",is_admin:true};ctl.draw()}""")
     assert p.locator("[data-at18]").count() == 0
     p.close()
+
+
+def test_coverage181(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    p.evaluate(
+        """()=>{const c=card,d=c.d;d.points=[];d.reports=[];d.alarms=[];d.pulse.nearest=null;d.pulse.gaps=['Satellite coverage'];c.draw()}"""
+    )
+    assert "coverage incomplete" in p.locator(".brief18").inner_text()
+    p.evaluate(
+        """()=>{const c=card;c.d.alarms=['binary_sensor.test'];c.h.states['binary_sensor.test']={state:'on',attributes:{device_class:'smoke'},last_updated:new Date().toISOString()};c.h.connected=false;c.draw()}"""
+    )
+    for sel in (".brief18", ".band18"):
+        assert "Last known alarm" in p.locator(sel).inner_text()
+    p.evaluate("card.seek(card.now-400)")
+    assert "Disconnected" in p.locator(".band18").inner_text()
+    p.close()
+
+
+def test_snapshots181(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    assert p.evaluate("""()=>{
+      const t=card.now-7200,a={id:'x',agency:'A',seen:t+100,date:t+80,out:true,status:'resolved',history:[[t-100,'open',1],[t+100,'resolved',2]]};
+      const d={reports:[a],points:[{t:t-330,received:t+200,frp:3,before:{t:t-330,received:t+60,frp:2},editions:[{t:t-330,received:t-60,frp:1}]}],measurements:{indoor:[[t-100,55]]},receipts18:{indoor:{[t-100]:t+90}},brief18:{agencies:[[t-100,'A','x',t-120,'open',false,false,null,[],1],[t+100,'A','x',t+80,'resolved',true,false,null,[],2]]}};
+      const snap=snapshot18(d,t,true), c={d:snapshot18(d,t+120,true),source18:d,known12:true};
+      return [frame17(c,t).indoor,frame17(c,t+110).indoor,snap.reports[0].status,snap.reports[0].out,snapshot18(d,t+110,true).reports[0].out,...[t,t+60,t+250].map(x=>snapshot18(d,x,true).points[0].frp)]
+    }""") == [None, 55, "open", False, True, 1, 2, 3]
+    p.close()
+
+
+def test_grid181(browser):
+    p = browser.new_page()
+    p.goto(preview().as_uri())
+    assert p.evaluate("""()=>[0,45,90,135,180,225,270,315].every(deg=>[24.999,25,25.001].every(km=>{
+      const d={points:[{km,deg,t:card.now,source:'A'}],radius:25};
+      return grid18({d,now:card.now,distance:String}).includes('1 samples')===(km<=25)
+    }))""")
+    p.close()

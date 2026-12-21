@@ -7,8 +7,8 @@ import {css,icon} from './assets.js';
 function status18(c){
  const d=c.d,pol=d.brief18?.policy,off=d.delivery==='Off'||pol?.mode==='monitor'||pol?.targets===0;
  const alarms=d.alarms.filter(id=>{const s=c.h.states[id];return s?.state==='on'&&!s.attributes?.restored});
- const alarm=alarms.length?`<strong role="alert">▲ ${c.online?'Detector alarm':'Last known alarm'} · ${alarms.map(x=>esc(c.h.states[x].attributes?.friendly_name||x)).join(' · ')}</strong>`:'';
- return `<div class="band18 ${alarm?'urgent18':''}">${alarm}<span>${off?'Monitor only · phone alerts off':'Phone policy · '+esc(d.delivery)}${c.view==='alerts'?' · Dry run only':''}</span><span>${esc(d.country)} · ${c.distance(d.radius)} · ${c.cursor?'REPLAY · household stays live':c.online?'Live view':'Disconnected'}</span></div>`
+ const alarm=alarms.length?`<strong role="alert">▲ ${alarms.every(id=>alarm181(c,id))?'Last known alarm':'Detector alarm'} · ${alarms.map(x=>esc(c.h.states[x].attributes?.friendly_name||x)+(alarm181(c,x)?' · last report '+c.date(Date.parse(c.h.states[x].last_reported||c.h.states[x].last_updated)/1000):'')).join(' · ')}</strong>`:'';
+ return `<div class="band18 ${alarm?'urgent18':''}">${alarm}<span>${off?'Monitor only · phone alerts off':'Phone policy · '+esc(d.delivery)}${c.view==='alerts'?' · Dry run only':''}</span><span>${esc(d.country)} · ${c.distance(d.radius)} · ${c.cursor?(c.online?'REPLAY · household stays live':'REPLAY · Disconnected · last reports'):c.online?'Live view':'Disconnected'}</span></div>`
 }
 function history18(c){
  const d=c.d,h=d.brief18||{},id=key11(c,'visit18');
@@ -22,9 +22,9 @@ function history18(c){
  const ok=!!d.pulse&&live17(c),pulse=d.pulse;
  const heat=ok&&pulse?.nearest!=null,wind=ok&&h.earliest&&!pulse.gaps.includes('Wind')&&!pulse.gaps.includes('Satellite coverage');
  const agency=ok&&d.reports.find(r=>!r.missing&&!r.out&&(!r.expires||r.expires>c.now)&&current8(d.health[r.agency],c.online,c.now));
- const alarm=d.alarms.find(x=>c.h.states[x]?.state==='on'&&!c.h.states[x]?.attributes?.restored);
- const [headline,detail,view]=alarm?['Detector alarm','Check the live household readings','house']:!ok?['Waiting for current data','Review sources and last reports','system']:agency?['Agency update',agency.agency+' · '+agency.status+' · location and status from the reporting authority','incidents']:wind?['Wind aligns with heat','Conditional only · smoke has not been verified','air']:heat?['Satellite heat · '+c.distance(pulse.nearest),'A heat signal cannot confirm fire','map']:['No recent heat match','Satellite passes can miss fires','system'];
- const stamp=alarm?Date.parse(c.h.states[alarm].last_updated)/1000:agency?agency.date||agency.seen:ok?pulse.at:d.updated;
+ const alarm=[...d.alarms].sort((a,b)=>Number(!!alarm181(c,a))-Number(!!alarm181(c,b))).find(x=>c.h.states[x]?.state==='on'&&!c.h.states[x]?.attributes?.restored);
+ const [headline,detail,view]=alarm?(alarm181(c,alarm)?['Last known alarm','Check detector and connection · last report','house']:['Detector alarm','Check the live household readings','house']):!ok?['Waiting for current data','Review sources and last reports','system']:agency?['Agency update',agency.agency+' · '+agency.status+' · location and status from the reporting authority','incidents']:wind?['Wind aligns with heat','Conditional only · smoke has not been verified','air']:heat?['Satellite heat · '+c.distance(pulse.nearest),'A heat signal cannot confirm fire','map']:pulse.gaps.includes('Satellite coverage')||!['MODIS','NOAA-20','NOAA-21'].every(k=>current8(d.health[k],c.online,c.now)&&!d.health[k]?.error)?['Satellite coverage incomplete','Check feed status · heat may be missing','system']:['No recent heat match · 6 h','Satellite passes can miss fires','system'];
+ const stamp=alarm?Date.parse(c.h.states[alarm].last_reported||c.h.states[alarm].last_updated)/1000:agency?agency.date||agency.seen:ok?pulse.at:d.updated;
  return `<section class="brief18"><div><small>${esc(d.name)} / ${stamp?c.date(stamp):'Starting'}</small>
  <h2>${esc(headline)}</h2><div>${esc(detail)}${pulse?.gaps.length?' · Gaps in '+esc(pulse.gaps.join(', ')):''}</div></div>
  <button data-route18="${view}">Review evidence ↗</button></section>
@@ -82,8 +82,8 @@ function grid18(c){
    const age=day-Math.floor(p.t/86400);
    if(age<0||age>6||p.t>(c.cursor||c.now))continue;
    const x=Math.floor(5.5+5.5*p.km*Math.sin(p.deg*Math.PI/180)/d.radius),y=Math.floor(5.5-5.5*p.km*Math.cos(p.deg*Math.PI/180)/d.radius);
-   if(x<0||y<0||x>10||y>10)continue;
-   const index=x+11*y,slot=p.source+':'+Math.floor((p.t%86400)/1800);
+   if(p.km>d.radius||p.km<0)continue;
+   const index=Math.min(10,Math.max(0,x))+11*Math.min(10,Math.max(0,y)),slot=p.source+':'+Math.floor((p.t%86400)/1800);
    if(!bins.has(index))bins.set(index,new Map());
    const bin=bins.get(index);if(!bin.has(slot))bin.set(slot,new Map());
    const times=bin.get(slot);times.set(age,(times.get(age)||0)+1)
@@ -103,11 +103,11 @@ function grid18(c){
  <div><b id="explain18">${explain(c.cell18??60)}</b><p>North up · centre is the selected property. Each cell spans ${c.distance(d.radius*2/11)}. Compare the selected day with earlier days only where both have a detection from the same satellite in the same 30-minute UTC slot.</p><small>Hatching means no comparable sample. Detections cannot measure overpass coverage or absence of fire. Repeated pairs can include the same sample.</small></div></div></details>`
 }
 function agency18(c){
- const changes=(c.d.brief18?.agencies||[]).filter(a=>a[0]<=(c.cursor||c.now));
- return section18('Agency record · revision history',changes.slice().reverse().map(([at,k,id,date,status,out,missing,published,matches])=>`<article><b>${esc(k)} · ${esc(id)}</b>
+ const changes=(c.d.agencyLog181||c.d.brief18?.agencies||[]).filter(a=>a[0]<=(c.cursor||c.now));
+ return section18('Agency record · revision history',changes.slice().reverse().map(([at,k,id,date,status,out,missing,published,matches,level])=>`<article><b>${esc(k)} · ${esc(id)}</b>
  ${row('HA received',c.date(at))}${row('Source update',date?c.date(date):'Unknown')}
  ${row(missing?'Missing · no new resolution':out?'Resolution published by '+esc(k):'Reported status',esc(status||'Unknown'))}
- ${row('Nearby satellite groups',matches.map(esc).join(', ')||'No retained association')}</article>`).join('')||'No retained agency revisions. Missing reports cannot establish resolution.')
+ ${row('Published level',esc(level||'Unknown'))}${row('Nearby satellite groups',matches.map(esc).join(', ')||'No retained association')}</article>`).join('')||'No retained agency revisions. Missing reports cannot establish resolution.')
 }
 function portfolio18(c){
  const groups=new Map();
@@ -124,7 +124,7 @@ function portfolio18(c){
 }
 function report18(c,health=false){
  const d=c.d,feeds=Object.values(d.health),sum=k=>feeds.reduce((a,v)=>a+(+v[k]||0),0),t=c.cursor||c.now;
- if(health)return {version:'1.8.0',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
+ if(health)return {version:'1.8.1',feeds:feeds.length,requests:sum('requests'),retries:sum('retries'),failed:feeds.filter(x=>x.error).length,storageBytes:d.growth18?.[0]??null,growthBytes:d.growth18?.[1]??null,gaps:d.pulse?.gaps||[],saveFailures:d.save_failures||0};
  const f=frame17(c,t);
  return {asOf:new Date(t*1000).toISOString(),basis:c.known12?'received':'observed',heat:f.observations,wind:f.windFrom,indoor:f.indoor,outdoor:f.outdoor,decisions:f.decisions.length,events:timeline11(c).filter(a=>a[0]<=t).slice(0,100).map(a=>[a[0],a[2]]),bookmarks:marks17(c).filter(a=>a[0]<=t).map(a=>a[0])}
 }
@@ -163,7 +163,7 @@ function extras18(c){
  case 'incidents':return agency18(c);
  case 'sites':return portfolio18(c);
  case 'alerts':return section18('Dry run · no delivery',p?row('Configured targets',p.targets)+row('Quiet hours · local',p.quiet[0]===p.quiet[1]?'Disabled':p.quiet.join('–'))+row('Inner-zone exceptions',p.exceptions)+row('Mode',esc(p.mode))+`<p>${c.d.delivery==='Off'?'Expected phone volume · 0':c.result9?c.result9.filter(r=>r.reason==='Would advise').length+' eligible events in retained history':'Choose Estimate volume to replay retained decisions.'}</p>`:'Use the local rehearsal below.');
- case 'system':return coverage18(c)+preview18(c,true)
+ case 'system':return (c.d.repaired_history?.length?section18('History recovery','Invalid sections isolated · '+esc(c.d.repaired_history.join(', '))):'')+coverage18(c)+preview18(c,true)
  }
  return ''
 }
@@ -187,11 +187,37 @@ function bind18(c,root){
  click('export18',()=>export15('global-review.json',report18(c,c.view==='system')));
 }
 
+function alarm181(c,id){
+ const s=c.h.states[id],at=Date.parse(s?.last_reported||s?.last_updated)/1000;
+ const status=c.d.brief18?.detectors?.[c.d.alarms.indexOf(id)]?.status;
+ return !c.online||!(at>=c.now-86400&&at<=c.now+60)||status&&!['current','restored'].includes(status);
+}
+function editions181(p){
+ return [...(p.editions||[]),p.before,p].filter(Boolean);
+}
+function agency181(d,a,t,known){
+ const history=(a.history||[]).filter(r=>r[0]<=t);
+ const rows=(d.agencyLog181||d.brief18?.agencies||[]).filter(r=>r[1]===a.agency&&r[2]===a.id);
+ const at=r=>known||r[6]?r[0]:r[3]||r[0];
+ const row=rows.filter(r=>at(r)<=t).at(-1);
+ if(row){
+  const [seen,,,date,status,out,missing,published,matches,level]=row;
+  const old=row!==rows.at(-1)||a.seen>t;
+  return {...a,...(old?{rings:[],edge:null,prior:null,boundary:null}:{}),seen,date,status,out,missing,published,matches,level:level??history.at(-1)?.[2]??'',history}
+ }
+ if(rows.length&&known&&rows[0][0]>t&&!history.length)return null;
+ if(history.length&&a.seen>t){
+  const [seen,status,level]=history.at(-1);
+  const same=history.length===a.history.length&&(!a.date||a.date<=t)&&!a.missing;
+  return {...a,history,seen,status,level,out:same&&a.out,missing:false,date:same?a.date:null,prior:null,rings:[],boundary:null,published:null,edge:null,matches:[]}
+ }
+ return (known?a.seen:a.date||a.seen)<=t?{...a,history}:null;
+}
 function snapshot18(d,t,known){
- const points=d.points.map(p=>known&&p.received>t?p.before:p).filter(p=>p&&p.t<=t&&(!known||p.received<=t));
+ const points=d.points.map(p=>known&&p.received>t?editions181(p).filter(x=>x.received<=t).at(-1):p).filter(p=>p&&p.t<=t&&(!known||p.received<=t));
  const archive=(d.archive||[]).filter(x=>x.t<=t&&(!known||x.received<=t));
  const measurements=Object.fromEntries(Object.entries(d.measurements||{}).map(([k,v])=>[k,v.filter(([a])=>a<=t&&(!known||d.receipts18?.[k]?.[a]<=t))]));
- return {...d,points,archive,measurements,decisions:(d.decisions||[]).filter(x=>x.t<=t),reports:d.reports.filter(a=>(known?a.seen:a.date||a.seen)<=t).map(a=>({...a,history:(a.history||[]).filter(r=>r[0]<=t)}))};
+ return {...d,points,archive,measurements,decisions:(d.decisions||[]).filter(x=>x.t<=t),reports:d.reports.map(a=>agency181(d,a,t,known)).filter(Boolean)};
 }
 const css18=`.band18,.brief18,.review18{margin:0 16px 12px;min-width:0;max-width:100%;overflow-wrap:anywhere;color:var(--ink)}
 .band18,.brief18{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
@@ -364,7 +390,7 @@ function allWatches(c){
  }).join('')||'<p>No watched reports. Choose Watch on an active incident.</p>'}</section>`
 }
 function sampleAt(c,key,t){
- return (c.d.measurements?.[key]||[]).filter(([s])=>s<=t&&t-s<=1800).at(-1)
+ return (c.d.measurements?.[key]||[]).filter(([s])=>s<=t&&t-s<=1800&&(!c.known12||c.d.receipts18?.[key]?.[s]<=t)).at(-1)
 }
 function particle(c,v){return Number.isFinite(v)?c.fmt(v)+' µg/m³':'—'}
 function airDesk(c,weather,air,aligned){
@@ -429,7 +455,7 @@ function diagnostics(c){
  <small>Export includes version, aggregate counts, storage status and source availability. No coordinates, names, detector IDs or raw readings.</small></section>`
 }
 function exportHealth(c){
- const d=c.d,report={version:'1.8.0',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
+ const d=c.d,report={version:'1.8.1',saveFailures:d.save_failures||0,storageError:!!d.storage_error,heat:d.retained_count??d.points.length,boundaryFrames:d.frame_count??d.frames?.length??0,providers:Object.values(d.health).length,available:Object.keys(d.health).filter(k=>c.usable(k)).length,connected:c.online,failedCycles:Object.values(d.failures||{}).reduce((n,x)=>n+x.count,0)};
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));link.download='fire-watch-global-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 function playbackDesk(c,t,wind){
@@ -540,7 +566,7 @@ function notifications(c){
  <p>Silent preview · no phone, sound, HA event or state change</p>
  <div class="row">${['heat','alarm','smoke','agency','intelligence'].map(k=>button('sim-'+k,k==='heat'?'Heat':k==='alarm'?'Alarm':k==='agency'?'Agency':k==='intelligence'?'Evidence':'Wind','Preview '+k,c.sim===k)).join('')}</div>
  ${c.sim?`<div class="preview" role="status"><b>SIMULATION · ${esc(d.name)}</b><p>${{intelligence:'Wind and measured particles coincide. Source unknown.',agency:'Agency report updated. Review the official source.',heat:'1 new satellite heat detection, nearest 3.2 km. Fire unconfirmed.',alarm:'Household alarm · Example smoke detector',smoke:'Wind aligns with recent heat. Smoke exposure is possible, unverified.'}[c.sim]}</p><small>No notification sent</small>${routesPreview(c)}</div>`:''}
- ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.8.0/FireWatch.wav">Download FireWatch.wav ↓</a>'}
+ ${c.h.demo?'':'<a class="link" download="FireWatch.wav" href="/ha_fire_watch_global_v1.8.1/FireWatch.wav">Download FireWatch.wav ↓</a>'}
  </article><article><span class="eyebrow">Delivery decisions · last 40 events</span><div class="journal">${(d.journal||[]).map(r=>row(c.date(r.t)+' · '+esc(r.kind),esc(r.status))).join('')||'No recorded activity yet.'}</div></article></section>`;
 }
 function windPanel(c,weather,wind){
@@ -1556,7 +1582,7 @@ function replay11(c,t){
   const latest=samples.at(-1);
   return `<article><b>${esc(r.name)}</b>${row('At cursor',particle(c,latest&&t-latest[0]<=1800?latest[1]:null))}${chart10(samples,r.limit,t,hours)||'No samples'}</article>`
  }).join('');
- const compare=v=>{const w=d.archive?.find(a=>a.t<=v&&v-a.t<3600);return `<article><b>${c.date(v)}</b>${row('Heat · preceding hour',d.points.filter(p=>p.t<=v&&v-p.t<3600&&(!c.known12||p.received<=v)).length+' observed')}${row('Model wind',w?compass(w.wind_direction_10m):'—')}${row('Outdoor PM2.5',particle(c,sampleAt(c,'outdoor',v)?.[1]))}</article>`};
+ const compare=v=>{const d=snapshot18(c.source18||c.d,v,c.known12);const w=d.archive?.find(a=>a.t<=v&&v-a.t<3600);return `<article><b>${c.date(v)}</b>${row('Heat · preceding hour',d.points.filter(p=>p.t<=v&&v-p.t<3600&&(!c.known12||p.received<=v)).length+' observed')}${row('Model wind',w?compass(w.wind_direction_10m):'—')}${row('Outdoor PM2.5',particle(c,sampleAt(c,'outdoor',v)?.[1]))}</article>`};
  return `<div class="deck11"><div class="bar11">${b11('back','−1 h')}${b11('forward','+1 h')}${b11('pause','Pause at events',!!c.pause11)}${b11('bookmark','Save session')}${b11('compare',c.compare11?'Clear A':'Set A')}</div>
  ${at14(c,t,changes)}${tools12(c,t)}${c.compare11?comparison12(c,t):''}${c.compare11?'<div class="cells11">'+compare(c.compare11)+compare(t)+'</div>':''}
  ${Array.isArray(marks)?marks.filter(a=>a.t<c.now&&a.t>=c.now-c.hours*3600).map(a=>b11('resume-'+Number(a.t),'↺ '+c.date(a.t))).join(''):''}
@@ -1821,6 +1847,7 @@ function investigation17(c){
  <select aria-label="Interpretation ${i+1}" id="site17-${i}" ${c.editable?'':'disabled'}>${['Unreviewed','Industrial','Agricultural','Other'].map(a=>`<option ${a===label?'selected':''}>${a}</option>`).join('')}</select>${c.editable?`<button data-site17="${i}">Save label</button>`:''}</div>`).join('')}</details>`)
 }
 function frame17(c,t){
+ c={...c,d:snapshot18(c.source18||c.d,t,c.known12)};
  const pts=c.d.points.filter(a=>a.t<=t&&t-(c.known12?a.received:a.t)<3600&&(!c.known12||a.received<=t));
  const met=c.d.archive?.find(r=>r.t<=t&&t-r.t<3600&&(!c.known12||r.received<=t));
  const decisions=(c.d.decisions||[]).filter(r=>r.t<=t&&t-r.t<3600).map(r=>[r.t,r.device,r.result]);
@@ -2216,7 +2243,7 @@ function bind15(c,root){
  on('tour',()=>{c.theatre10=true;c.pause11=true;c.view='timeline';c.stop();c.cursor=c.cursor||c.now-c.hours*3600;c.action('play');c.draw()});
 }
 function replay15(c,t){
- const points=c.d.points.filter(x=>x.t<=t&&t-x.t<=86400&&(!c.known12||x.received<=t)),wind=c.d.archive?.find(r=>r.t<=t&&t-r.t<3600),index=(c.d.story?.history||[]).filter(x=>x[0]<=t&&x[1]!=='Trigger');
+ const asOf=snapshot18(c.source18||c.d,t,c.known12),points=asOf.points.filter(x=>x.t<=t&&t-x.t<=86400&&(!c.known12||x.received<=t)),wind=asOf.archive?.find(r=>r.t<=t&&t-r.t<3600),index=(c.d.story?.history||[]).filter(x=>x[0]<=t&&x[1]!=='Trigger');
  const evt=timeline11(c).filter(x=>x[0]<=t&&x[2]!=='heat').slice(0,4);
  return `<section class="deck11 field15"><div class="bar12"><h2>Incident playback</h2><button id="tour15">Play to next event</button><button id="summary15">Export review</button></div>
  <div class="facts15">${[['24 h observations',points.length],['Model wind',wind?compass(wind.wind_direction_10m):'—'],['Model PM2.5',unit13(c,wind?.pm)],['Equipment changes',index.length],['Cursor',c.date(t,false)]].map(([k,v])=>`<article><small>${k}</small><strong>${v}</strong></article>`).join('')}</div>
@@ -2520,7 +2547,7 @@ function comparison12(c,t){
  const d=c.d,cut=c.now-c.hours*3600;
  const stamps=[c.compare11,t];
  return `<small>Same scale · A stays fixed while B follows playback. Dashed outlines are archived agency boundaries. Times below each plot can be entered in UTC.</small><div class="cells11 compare12">${stamps.map((stamp,j)=>{
- const map=compareMap13(c,stamp,j);const points=d.points.filter(p=>p.t<=stamp&&p.t>stamp-86400&&(!c.known12||p.received<=stamp));
+ const map=compareMap13(c,stamp,j);const points=snapshot18(c.source18||c.d,stamp,c.known12).points.filter(p=>p.t<=stamp&&p.t>stamp-86400&&(!c.known12||p.received<=stamp));
  return `<article><b>${j?'B':'A'} · ${c.date(stamp)}</b><svg viewBox="-110 -110 220 220" role="img" aria-label="North-up heat comparison"><circle r="100" fill="var(--sea)" stroke="var(--hair)"/>${map.svg}<circle r="50" fill="none" stroke="var(--hair)"/><text x="0" y="-85" text-anchor="middle" fill="currentColor" font-size="10">N</text>
  ${points.map(p=>`<circle cx="${Math.sin(p.deg*rad)*p.km*100/d.radius}" cy="${-Math.cos(p.deg*rad)*p.km*100/d.radius}" r="3.3" fill="${tone(p)}" stroke="var(--ink)" stroke-width=".5"/>`).join('')}<circle r="4" fill="var(--accent)" stroke="var(--ink)"/></svg>
  <small>${points.length} observed · ${c.distance(d.radius)} · ${stamp-cut<86400?'Partial history':'24 h'}</small>${map.detail}</article>`
@@ -2573,8 +2600,8 @@ function recurring12(c){
 function system12(c){
  const d=c.d,ver=d.review?.version;
  const size=new TextEncoder().encode(JSON.stringify(d.book||{})).length;
- return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.8.0 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
- ${ver!=='1.8.0'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
+ return `<section class="deck11"><div class="bar12"><h2>Installation</h2><b>Card 1.8.1 · Core integration ${esc(ver||'awaiting refresh')}</b></div>
+ ${ver!=='1.8.1'?'<p class="warn">Check the installed version and reload the dashboard after updating.</p>':''}
  ${row('Journal & analysis loaded',Math.round(size/1024)+' KiB')+row('Heat observations',d.retained_count??d.points.length)+row('Last successful save',c.date(d.saved_at))+row('Failed saves',d.save_failures||0)}
  ${row('Hourly baseline samples',d.review?.total??'—')}${row('Stored sample growth · UTC day',d.review?.growth??'—')}
  <small>Snapshot size excludes private baseline samples. Back up before upgrading and check sensor mappings after restore.</small></section>`
@@ -2665,7 +2692,7 @@ class GlobalCard extends HTMLElement {
    const age=now-Date.parse(state?.last_reported||state?.last_updated)/1000;
    const status=this.d.brief18?.detectors?.[d.alarms.indexOf(id)]?.status;
    const valid=(!status||['current','restored'].includes(status))&&online&&state&&!a.restored&&age>=-60&&age<=(pm?1800:86400)&&(pm?a.device_class==='pm25'&&['µg/m³','μg/m³','ug/m³'].includes(a.unit_of_measurement)&&state.state.trim()!==''&&Number.isFinite(+state.state)&&+state.state>=0:['smoke','gas','carbon_monoxide'].includes(a.device_class)&&state.state==='off');
-   html+=`<span class="${alarm?'alert':valid?'hint':'warn'}">${name} · <b>${alarm?'ALARM'+(!online||age>86400?' (last report)':''):!valid?'Check source':pm?this.fmt(state.state)+' µg/m³':'Off'}</b></span>`;
+   html+=`<span class="${alarm?'alert':valid?'hint':'warn'}">${name} · <b>${alarm?'ALARM'+(alarm181(this,id)?' (last report)':''):!valid?'Check source':pm?this.fmt(state.state)+' µg/m³':'Off'}</b></span>`;
   }
   return html?`<div class="strip device"><b>${online?'Household · current':'Household · last report'}</b>${html}</div>`:'';
  }

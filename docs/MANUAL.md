@@ -1,4 +1,8 @@
-# Fire Watch Global 1.8.0 manual
+# Fire Watch Global 1.8.1 manual
+
+## Updates in 1.8.1
+
+Twelve reliability fixes cover coverage headlines, disconnected alarms, precise detector recovery, isolated history repair, per-frame particle receipts, agency playback, multiple satellite corrections, severity changes, map edges, comparison-hour coverage, monitor cadence and independent settings history. Corrections retain up to eight editions. Earlier unavailable editions appear as gaps. Legacy single-sample control hours are excluded from comparison.
 
 ## Updates in 1.8.0
 
